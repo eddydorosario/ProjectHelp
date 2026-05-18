@@ -44,6 +44,8 @@ export interface Story {
   slug: string;
   excerpt: string | null;
   cover_image: string | null;
+  cover_focal_desktop: string | null;
+  cover_focal_mobile: string | null;
   category: StoryCategory | null;
   emotional_tag: string | null;
   published: boolean;

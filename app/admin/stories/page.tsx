@@ -181,6 +181,8 @@ export default function StoriesAdmin() {
       slug,
       excerpt: editing.excerpt?.trim() ?? '',
       cover_image: editing.cover_image ?? '',
+      cover_focal_desktop: editing.cover_focal_desktop?.trim() || null,
+      cover_focal_mobile: editing.cover_focal_mobile?.trim() || null,
       category: (editing.category as StoryCategory) || null,
       emotional_tag: editing.emotional_tag?.trim() ?? '',
       read_time_minutes: editing.read_time_minutes ?? null,
@@ -584,6 +586,22 @@ export default function StoriesAdmin() {
                     folder="stories"
                     aspectRatio="cover"
                   />
+                  <div className="grid grid-cols-2 gap-3">
+                    <AdminInput
+                      label="Focal point desktop"
+                      placeholder="center 22%"
+                      value={editing.cover_focal_desktop ?? ''}
+                      onChange={e => setEditing(prev => ({ ...prev!, cover_focal_desktop: e.target.value || null }))}
+                      hint="CSS object-position voor brede schermen"
+                    />
+                    <AdminInput
+                      label="Focal point mobiel"
+                      placeholder="center top"
+                      value={editing.cover_focal_mobile ?? ''}
+                      onChange={e => setEditing(prev => ({ ...prev!, cover_focal_mobile: e.target.value || null }))}
+                      hint="Voorkomt afsnijden van gezicht op mobiel"
+                    />
+                  </div>
                 </div>
 
                 {/* Story sections */}
