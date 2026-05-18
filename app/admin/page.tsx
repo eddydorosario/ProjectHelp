@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import AdminShell from '@/components/admin/AdminShell';
-import { BookOpen, Video, CalendarDays, Heart, Image as ImageIcon, ArrowRight, LayoutGrid, FileText, Images, ClipboardList, Mail, Check, CircleAlert as AlertCircle, Loader as Loader2, Languages, ChartBar as BarChart2 } from 'lucide-react';
+import { BookOpen, Video, CalendarDays, Heart, Image as ImageIcon, ArrowRight, LayoutGrid, FileText, Images, ClipboardList, Mail, Check, CircleAlert as AlertCircle, Loader as Loader2, Languages, ChartBar as BarChart2, Ticket } from 'lucide-react';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
@@ -16,6 +16,13 @@ const SECTIONS = [
     title: 'Analytics',
     description: 'Bezoekersstatistieken, populaire content, taalinteresse en device gebruik.',
     accent: 'ocean',
+  },
+  {
+    href: '/admin/events',
+    icon: Ticket,
+    title: 'Events',
+    description: 'Maak en beheer workshops en evenementen. Bekijk inschrijvingen en capaciteit.',
+    accent: 'ember',
   },
   {
     href: '/admin/website-inhoud',

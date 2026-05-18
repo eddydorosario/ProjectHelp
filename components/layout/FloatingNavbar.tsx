@@ -20,6 +20,7 @@ const ALL_NAV_LINKS = [
   { path: '/verborgen-gevechten', label: 'Hidden Battles',   moduleSlug: 'hidden_battles' },
   { path: '/video-verhalen',      label: 'Video Verhalen',   moduleSlug: 'video_verhalen' },
   { path: '/dagelijks',           label: 'Dagelijkse steun', moduleSlug: 'dagelijkse_steun' },
+  { path: '/events',              label: 'Events',           moduleSlug: null },
   { path: '/groei',               label: 'Workshops',        moduleSlug: 'workshops' },
   { path: '/galerijen',           label: 'Galerijen',        moduleSlug: 'galerijen' },
   { path: '/live',                label: 'Live',             moduleSlug: 'live' },

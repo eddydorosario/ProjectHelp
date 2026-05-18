@@ -5,11 +5,12 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
-import { BookOpen, Video, CalendarDays, Heart, Image as ImageIcon, Menu, X, LayoutDashboard, ArrowLeft, LayoutGrid, FileText, Images, ClipboardList, Languages, ChartBar as BarChart2 } from 'lucide-react';
+import { BookOpen, Video, CalendarDays, Heart, Image as ImageIcon, Menu, X, LayoutDashboard, ArrowLeft, LayoutGrid, FileText, Images, ClipboardList, Languages, ChartBar as BarChart2, Ticket } from 'lucide-react';
 
 const NAV = [
   { href: '/admin',                    label: 'Overzicht',        icon: LayoutDashboard },
   { href: '/admin/analytics',          label: 'Analytics',        icon: BarChart2 },
+  { href: '/admin/events',             label: 'Events',           icon: Ticket },
   { href: '/admin/website-inhoud',     label: 'Website Inhoud',   icon: FileText },
   { href: '/admin/stories',            label: 'Verhalen',         icon: BookOpen },
   { href: '/admin/videos',      label: 'Video verhalen',   icon: Video },
