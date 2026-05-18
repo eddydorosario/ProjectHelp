@@ -89,39 +89,52 @@ function Lightbox({
       exit={{ opacity: 0 }}
       transition={{ duration: 0.25 }}
     >
-      {/* Backdrop */}
+      {/* Backdrop — click to close */}
       <div
         className="absolute inset-0 bg-black/92 backdrop-blur-xl"
         onClick={onClose}
       />
 
-      {/* Controls */}
+      {/*
+       * Close button — fixed position, above everything, respects iOS safe area.
+       * z-[110] ensures it clears the content wrapper (z-[101]) on all viewports.
+       */}
       <button
         onClick={onClose}
-        className="absolute top-5 right-5 z-10 w-10 h-10 rounded-xl bg-white/8 border border-white/12 flex items-center justify-center text-white/70 hover:text-white hover:bg-white/12 transition-all"
+        className="fixed top-4 right-4 z-[110] w-11 h-11 rounded-xl bg-black/60 border border-white/18 backdrop-blur-md flex items-center justify-center text-white/80 hover:text-white hover:bg-black/80 hover:border-white/30 transition-all duration-200 shadow-lg"
+        style={{ top: 'max(1rem, env(safe-area-inset-top, 1rem))' }}
+        aria-label="Sluiten"
       >
-        <X className="w-4 h-4" />
+        <X className="w-5 h-5" />
       </button>
 
+      {/* Prev / Next — vertically centred, above backdrop */}
       {items.length > 1 && (
         <>
           <button
-            onClick={onPrev}
-            className="absolute left-4 z-10 w-11 h-11 rounded-xl bg-white/8 border border-white/12 flex items-center justify-center text-white/70 hover:text-white hover:bg-white/12 transition-all"
+            onClick={(e) => { e.stopPropagation(); onPrev(); }}
+            className="fixed left-3 sm:left-5 z-[110] w-11 h-11 rounded-xl bg-black/60 border border-white/18 backdrop-blur-md flex items-center justify-center text-white/70 hover:text-white hover:bg-black/80 hover:border-white/30 transition-all duration-200 shadow-lg"
+            style={{ top: '50%', transform: 'translateY(-50%)' }}
+            aria-label="Vorige"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
           <button
-            onClick={onNext}
-            className="absolute right-4 z-10 w-11 h-11 rounded-xl bg-white/8 border border-white/12 flex items-center justify-center text-white/70 hover:text-white hover:bg-white/12 transition-all"
+            onClick={(e) => { e.stopPropagation(); onNext(); }}
+            className="fixed right-3 sm:right-5 z-[110] w-11 h-11 rounded-xl bg-black/60 border border-white/18 backdrop-blur-md flex items-center justify-center text-white/70 hover:text-white hover:bg-black/80 hover:border-white/30 transition-all duration-200 shadow-lg"
+            style={{ top: '50%', transform: 'translateY(-50%)' }}
+            aria-label="Volgende"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
         </>
       )}
 
-      {/* Content */}
-      <div className="relative z-10 max-w-5xl w-full mx-4 flex flex-col items-center gap-4">
+      {/* Image / video content — centred, pointer-events blocked on wrapper so backdrop click still works */}
+      <div
+        className="relative z-[101] max-w-5xl w-full mx-14 sm:mx-20 flex flex-col items-center gap-3 pointer-events-none"
+        onClick={(e) => e.stopPropagation()}
+      >
         <AnimatePresence mode="wait">
           <motion.div
             key={item.id}
@@ -129,41 +142,31 @@ function Lightbox({
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 1.02 }}
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="relative w-full rounded-2xl overflow-hidden shadow-2xl"
-            style={{ maxHeight: '75vh' }}
+            className="relative w-full rounded-2xl overflow-hidden shadow-2xl pointer-events-auto"
+            style={{ maxHeight: '80vh' }}
           >
             {item.type === 'video' ? (
               <div style={{ aspectRatio: '16/9' }} className="bg-black rounded-2xl overflow-hidden">
                 <VideoPlayer url={item.file_url} poster={item.thumbnail_url} />
               </div>
             ) : (
-              <div className="relative flex items-center justify-center bg-black rounded-2xl overflow-hidden" style={{ maxHeight: '75vh' }}>
+              <div className="relative flex items-center justify-center bg-black rounded-2xl overflow-hidden" style={{ maxHeight: '80vh' }}>
                 <Image
                   src={item.file_url}
-                  alt={item.alt_text ?? item.title ?? ''}
+                  alt={item.alt_text ?? ''}
                   width={1280}
                   height={720}
-                  className="object-contain max-h-[75vh] w-auto"
-                  style={{ maxHeight: '75vh' }}
+                  className="object-contain w-auto"
+                  style={{ maxHeight: '80vh', maxWidth: '100%' }}
                 />
               </div>
             )}
           </motion.div>
         </AnimatePresence>
 
-        {(item.title || item.description) && (
-          <div className="text-center max-w-xl">
-            {item.title && (
-              <p className="text-white/75 font-heading font-semibold text-sm">{item.title}</p>
-            )}
-            {item.description && (
-              <p className="text-white/40 font-body text-xs mt-1">{item.description}</p>
-            )}
-          </div>
-        )}
-
+        {/* Counter only — no filenames */}
         {items.length > 1 && (
-          <p className="text-white/25 font-body text-xs">
+          <p className="text-white/30 font-body text-xs tabular-nums pointer-events-none select-none">
             {index + 1} / {items.length}
           </p>
         )}
