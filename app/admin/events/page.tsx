@@ -31,6 +31,9 @@ interface Event {
   published: boolean;
   gallery_images: string[];
   video_url: string | null;
+  event_type: string | null;
+  price_cents: number | null;
+  age_group: string | null;
   created_at: string;
 }
 
@@ -87,6 +90,9 @@ function emptyEvent(): Partial<Event> {
     published: false,
     gallery_images: [],
     video_url: '',
+    event_type: null,
+    price_cents: 0,
+    age_group: '',
   };
 }
 
@@ -235,6 +241,9 @@ export default function AdminEventsPage() {
       published: editing.published ?? false,
       gallery_images: editing.gallery_images ?? [],
       video_url: editing.video_url?.trim() || null,
+      event_type: editing.event_type?.trim() || null,
+      price_cents: editing.price_cents ?? 0,
+      age_group: editing.age_group?.trim() || null,
       updated_at: new Date().toISOString(),
     };
 
@@ -422,6 +431,41 @@ export default function AdminEventsPage() {
                     folder="events"
                     aspectRatio="cover"
                   />
+
+                  <AdminDivider label="Badges & type" />
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="block text-xs font-medium text-white/40 font-body uppercase tracking-wide">Type event</label>
+                      <select
+                        value={editing.event_type ?? ''}
+                        onChange={e => setEditing(prev => ({ ...prev!, event_type: e.target.value || null }))}
+                        className="w-full px-3 py-3 rounded-xl bg-white/[0.05] border border-white/8 text-white/80 text-sm font-body outline-none focus:border-ember-500/40 transition-all appearance-none"
+                      >
+                        <option value="">Kies type…</option>
+                        <option value="workshop">Workshop</option>
+                        <option value="event">Evenement</option>
+                        <option value="training">Training</option>
+                        <option value="webinar">Webinar</option>
+                        <option value="seminar">Seminar</option>
+                        <option value="meetup">Meetup</option>
+                      </select>
+                    </div>
+                    <AdminInput
+                      label="Prijs (euro cents)"
+                      type="number"
+                      min={0}
+                      value={editing.price_cents ?? 0}
+                      onChange={e => setEditing(prev => ({ ...prev!, price_cents: parseInt(e.target.value) || 0 }))}
+                      placeholder="0 = Gratis"
+                      hint="€5 = 500, €10 = 1000"
+                    />
+                    <AdminInput
+                      label="Leeftijdsgroep"
+                      value={editing.age_group ?? ''}
+                      onChange={e => setEditing(prev => ({ ...prev!, age_group: e.target.value }))}
+                      placeholder="18+, Alle leeftijden…"
+                    />
+                  </div>
 
                   <AdminDivider label="Na het event (optioneel)" />
                   <AdminInput
