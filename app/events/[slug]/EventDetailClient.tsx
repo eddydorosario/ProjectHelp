@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
-import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -58,14 +57,18 @@ const EVENT_TYPE_LABELS: Record<string, string> = {
 
 function fmtDate(iso: string | null) {
   if (!iso) return null;
-  return new Intl.DateTimeFormat('nl-NL', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-  }).format(new Date(iso));
+  try {
+    return new Intl.DateTimeFormat('nl-NL', {
+      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+    }).format(new Date(iso));
+  } catch { return iso; }
 }
 
 function fmtTime(iso: string | null) {
   if (!iso) return null;
-  return new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+  try {
+    return new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+  } catch { return null; }
 }
 
 function fmtPrice(cents: number | null) {
@@ -155,7 +158,7 @@ function ExternalCTA({ text, url }: { text: string; url: string }) {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={viewportOnce}
       transition={{ duration: 0.5 }}
-      className="p-6 rounded-2xl border border-ember-500/20 bg-gradient-to-br from-ember-950/40 to-black/40"
+      className="p-6 rounded-2xl border border-ember-500/20 bg-gradient-to-br from-ember-900/40 to-black/40"
     >
       <p className="text-white/45 font-body text-xs uppercase tracking-[0.18em] mb-3">Externe aanmelding</p>
       <a
@@ -493,7 +496,23 @@ export default function EventDetailClient() {
     })();
   }, [slug, loadCounts]);
 
-  if (notFound404) return notFound();
+  if (notFound404) {
+    return (
+      <AppLayout>
+        <div className="min-h-screen flex flex-col items-center justify-center bg-[#080a0e] px-5 text-center">
+          <div className="w-16 h-16 rounded-2xl bg-white/[0.04] border border-white/8 flex items-center justify-center mb-6">
+            <CalendarDays className="w-7 h-7 text-white/25" />
+          </div>
+          <h1 className="font-heading font-bold text-white text-2xl mb-3">Event niet gevonden</h1>
+          <p className="text-white/40 font-body text-sm mb-8 max-w-sm">Dit event bestaat niet of is niet langer beschikbaar.</p>
+          <Link href="/events" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium text-white/70 border border-white/10 bg-white/[0.04] hover:bg-white/[0.07] hover:text-white transition-all duration-200">
+            <ArrowLeft className="w-4 h-4" />
+            Terug naar events
+          </Link>
+        </div>
+      </AppLayout>
+    );
+  }
   if (event === 'loading') {
     return (
       <AppLayout>
@@ -512,7 +531,7 @@ export default function EventDetailClient() {
   return (
     <AppLayout>
       {/* ── Hero ── */}
-      <section className="relative flex flex-col overflow-hidden" style={{ height: 'clamp(540px, 75svh, 900px)' }}>
+      <section className="relative flex flex-col overflow-hidden" style={{ height: 'clamp(540px, 75vh, 900px)' }}>
         {event.cover_image ? (
           <Image src={event.cover_image} alt={event.title} fill sizes="100vw"
             className="object-cover object-center" priority style={{ opacity: 0.55 }} />
