@@ -161,31 +161,35 @@ export default function EventsPreview() {
 
   useEffect(() => {
     (async () => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const sb = supabase as any;
-      const { data } = await sb
-        .from('events')
-        .select('id,title,slug,short_description,cover_image,city,location_name,start_date,max_participants,featured,event_type,price_cents')
-        .eq('published', true)
-        .order('featured', { ascending: false })
-        .order('start_date', { ascending: true, nullsFirst: false })
-        .limit(4);
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const sb = supabase as any;
+        const { data } = await sb
+          .from('events')
+          .select('id,title,slug,short_description,cover_image,city,location_name,start_date,max_participants,featured,event_type,price_cents')
+          .eq('published', true)
+          .order('featured', { ascending: false })
+          .order('start_date', { ascending: true, nullsFirst: false })
+          .limit(4);
 
-      const list: EventRow[] = data ?? [];
-      setEvents(list);
+        const list: EventRow[] = data ?? [];
+        setEvents(list);
 
-      if (list.length > 0) {
-        const { data: regData } = await sb
-          .from('event_registrations')
-          .select('event_id')
-          .in('event_id', list.map((e: EventRow) => e.id))
-          .eq('status', 'confirmed');
-        const counts: Record<string, number> = {};
-        for (const r of (regData ?? [])) counts[r.event_id] = (counts[r.event_id] ?? 0) + 1;
-        setRegCounts(counts);
+        if (list.length > 0) {
+          const { data: regData } = await sb
+            .from('event_registrations')
+            .select('event_id')
+            .in('event_id', list.map((e: EventRow) => e.id))
+            .eq('status', 'confirmed');
+          const counts: Record<string, number> = {};
+          for (const r of (regData ?? [])) counts[r.event_id] = (counts[r.event_id] ?? 0) + 1;
+          setRegCounts(counts);
+        }
+      } catch {
+        // Silently fail — hide section if events can't load
+      } finally {
+        setLoading(false);
       }
-
-      setLoading(false);
     })();
   }, []);
 

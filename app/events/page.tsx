@@ -26,14 +26,18 @@ interface Event {
 
 function formatDate(iso: string | null) {
   if (!iso) return null;
-  return new Intl.DateTimeFormat('nl-NL', {
-    weekday: 'short', day: 'numeric', month: 'long', year: 'numeric',
-  }).format(new Date(iso));
+  try {
+    return new Intl.DateTimeFormat('nl-NL', {
+      weekday: 'short', day: 'numeric', month: 'long', year: 'numeric',
+    }).format(new Date(iso));
+  } catch { return iso; }
 }
 
 function formatTime(iso: string | null) {
   if (!iso) return null;
-  return new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+  try {
+    return new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+  } catch { return null; }
 }
 
 function EventCard({ event, index, registrationCounts }: {
@@ -157,33 +161,37 @@ export default function EventsPage() {
 
   useEffect(() => {
     (async () => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const sb = supabase as any;
-      const { data: eventsData } = await sb
-        .from('events')
-        .select('id,title,slug,short_description,cover_image,city,location_name,start_date,end_date,max_participants,reservations_enabled,featured')
-        .eq('published', true)
-        .order('start_date', { ascending: true, nullsFirst: false });
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const sb = supabase as any;
+        const { data: eventsData } = await sb
+          .from('events')
+          .select('id,title,slug,short_description,cover_image,city,location_name,start_date,end_date,max_participants,reservations_enabled,featured')
+          .eq('published', true)
+          .order('start_date', { ascending: true, nullsFirst: false });
 
-      const list: Event[] = eventsData ?? [];
-      setEvents(list);
+        const list: Event[] = eventsData ?? [];
+        setEvents(list);
 
-      if (list.length > 0) {
-        const ids = list.map(e => e.id);
-        const { data: regData } = await sb
-          .from('event_registrations')
-          .select('event_id')
-          .in('event_id', ids)
-          .eq('status', 'confirmed');
+        if (list.length > 0) {
+          const ids = list.map(e => e.id);
+          const { data: regData } = await sb
+            .from('event_registrations')
+            .select('event_id')
+            .in('event_id', ids)
+            .eq('status', 'confirmed');
 
-        const counts: Record<string, number> = {};
-        for (const r of (regData ?? [])) {
-          counts[r.event_id] = (counts[r.event_id] ?? 0) + 1;
+          const counts: Record<string, number> = {};
+          for (const r of (regData ?? [])) {
+            counts[r.event_id] = (counts[r.event_id] ?? 0) + 1;
+          }
+          setRegistrationCounts(counts);
         }
-        setRegistrationCounts(counts);
+      } catch {
+        // Silently fail — show empty state
+      } finally {
+        setLoading(false);
       }
-
-      setLoading(false);
     })();
   }, []);
 
