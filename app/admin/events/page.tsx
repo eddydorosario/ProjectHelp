@@ -1,14 +1,20 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import AdminShell from '@/components/admin/AdminShell';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import AdminCard from '@/components/admin/AdminCard';
-import { AdminInput, AdminTextarea, AdminField, AdminDivider } from '@/components/admin/AdminField';
+import { AdminInput, AdminField, AdminDivider } from '@/components/admin/AdminField';
 import ImageUpload from '@/components/admin/ImageUpload';
 import { supabase } from '@/lib/supabase';
-import { Plus, Eye, EyeOff, Pencil, Trash2, X, Check, CalendarDays, MapPin, Users, Star, Loader as Loader2, CircleAlert as AlertCircle, ChevronDown, ChevronUp } from 'lucide-react';
+import {
+  Plus, Eye, EyeOff, Pencil, Trash2, X, Check,
+  CalendarDays, MapPin, Users, Star, Loader as Loader2,
+  CircleAlert as AlertCircle, ChevronDown, ChevronUp,
+  Bold, Italic, Heading1, Heading2, Heading3,
+  List, ListOrdered, Quote, Link as LinkIcon, Minus,
+} from 'lucide-react';
 
 // ─── Types ────────────────────────────────────────────────────
 
@@ -34,6 +40,9 @@ interface Event {
   event_type: string | null;
   price_cents: number | null;
   age_group: string | null;
+  cta_enabled: boolean;
+  cta_text: string | null;
+  cta_url: string | null;
   created_at: string;
 }
 
@@ -49,11 +58,7 @@ interface Registration {
 // ─── Helpers ──────────────────────────────────────────────────
 
 function slugify(s: string) {
-  return s.toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, '')
-    .trim()
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-');
+  return s.toLowerCase().replace(/[^a-z0-9\s-]/g, '').trim().replace(/\s+/g, '-').replace(/-+/g, '-');
 }
 
 function toDatetimeLocal(iso: string | null) {
@@ -73,30 +78,148 @@ function fmtDate(iso: string | null) {
 
 function emptyEvent(): Partial<Event> {
   return {
-    title: '',
-    slug: '',
-    description: '',
-    short_description: '',
-    cover_image: '',
-    city: '',
-    location_name: '',
-    location_address: '',
-    google_maps_url: '',
-    start_date: null,
-    end_date: null,
-    max_participants: null,
-    reservations_enabled: true,
-    featured: false,
-    published: false,
-    gallery_images: [],
-    video_url: '',
-    event_type: null,
-    price_cents: 0,
-    age_group: '',
+    title: '', slug: '', description: '', short_description: '',
+    cover_image: '', city: '', location_name: '', location_address: '',
+    google_maps_url: '', start_date: null, end_date: null,
+    max_participants: null, reservations_enabled: true,
+    featured: false, published: false, gallery_images: [], video_url: '',
+    event_type: null, price_cents: 0, age_group: '',
+    cta_enabled: false, cta_text: '', cta_url: '',
   };
 }
 
-// ─── Participant drawer ────────────────────────────────────────
+// ─── Rich text editor ──────────────────────────────────────────
+
+interface ToolbarButtonProps {
+  onClick: () => void;
+  title: string;
+  active?: boolean;
+  children: React.ReactNode;
+}
+
+function ToolbarBtn({ onClick, title, active, children }: ToolbarButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={title}
+      className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all text-xs font-bold ${
+        active
+          ? 'bg-ember-500/25 border border-ember-500/40 text-ember-300'
+          : 'bg-white/[0.04] border border-white/8 text-white/40 hover:text-white/75 hover:bg-white/[0.08]'
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function RichTextEditor({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const editorRef = useRef<HTMLDivElement>(null);
+  const isHtml = value && /<[a-z][\s\S]*>/i.test(value);
+
+  // Initialise editor content on mount or when value changes externally
+  useEffect(() => {
+    if (!editorRef.current) return;
+    if (editorRef.current.innerHTML !== value) {
+      editorRef.current.innerHTML = value ?? '';
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // only on mount — input changes come from user typing
+
+  const exec = (cmd: string, arg?: string) => {
+    editorRef.current?.focus();
+    document.execCommand(cmd, false, arg);
+    sync();
+  };
+
+  const sync = () => {
+    if (editorRef.current) onChange(editorRef.current.innerHTML);
+  };
+
+  // If content was plain text, wrap in <p> on first edit
+  const handleInput = () => sync();
+
+  const insertLink = () => {
+    const url = prompt('URL:');
+    if (url) exec('createLink', url);
+  };
+
+  const tools: { icon: React.ElementType; cmd?: string; arg?: string; label: string; special?: 'link' | 'hr' }[] = [
+    { icon: Bold,          cmd: 'bold',              label: 'Vet' },
+    { icon: Italic,        cmd: 'italic',            label: 'Cursief' },
+    { icon: Heading1,      cmd: 'formatBlock',       arg: 'H1', label: 'H1' },
+    { icon: Heading2,      cmd: 'formatBlock',       arg: 'H2', label: 'H2' },
+    { icon: Heading3,      cmd: 'formatBlock',       arg: 'H3', label: 'H3' },
+    { icon: List,          cmd: 'insertUnorderedList', label: 'Lijst' },
+    { icon: ListOrdered,   cmd: 'insertOrderedList',  label: 'Genummerde lijst' },
+    { icon: Quote,         cmd: 'formatBlock',       arg: 'BLOCKQUOTE', label: 'Citaat' },
+    { icon: LinkIcon,      special: 'link',           label: 'Link' },
+    { icon: Minus,         special: 'hr',             label: 'Scheidslijn' },
+  ];
+
+  return (
+    <div className="space-y-1.5">
+      <label className="block text-xs font-medium text-white/40 font-body uppercase tracking-wide">
+        Volledige beschrijving
+      </label>
+      <div className="rounded-xl border border-white/8 overflow-hidden bg-white/[0.03]">
+        {/* Toolbar */}
+        <div className="flex items-center gap-1 flex-wrap px-3 py-2 border-b border-white/6 bg-white/[0.02]">
+          {tools.map(({ icon: Icon, cmd, arg, label, special }) => (
+            <ToolbarBtn
+              key={label}
+              title={label}
+              onClick={() => {
+                if (special === 'link') { insertLink(); return; }
+                if (special === 'hr') { exec('insertHorizontalRule'); return; }
+                if (cmd) exec(cmd, arg);
+              }}
+            >
+              <Icon className="w-3.5 h-3.5" />
+            </ToolbarBtn>
+          ))}
+          {!isHtml && value?.trim() && (
+            <span className="ml-auto text-[10px] text-amber-400/60 font-body">Plain text — begint te formatteren zodra je typt</span>
+          )}
+        </div>
+
+        {/* Editor area */}
+        <div
+          ref={editorRef}
+          contentEditable
+          suppressContentEditableWarning
+          onInput={handleInput}
+          onBlur={sync}
+          className="rich-content min-h-[200px] max-h-[500px] overflow-y-auto px-4 py-4 outline-none text-white/75 text-sm leading-relaxed focus:bg-white/[0.02] transition-colors"
+          style={{ fontFamily: 'var(--font-inter), system-ui, sans-serif' }}
+          data-placeholder="Beschrijf het event..."
+        />
+      </div>
+      <p className="text-white/18 text-[10px] font-body">
+        Gebruik de toolbar voor opmaak. HTML wordt opgeslagen en mooi weergegeven op de eventpagina.
+      </p>
+    </div>
+  );
+}
+
+// ─── Toggle switch ─────────────────────────────────────────────
+
+function Toggle({ checked, onChange, label }: { checked: boolean; onChange: () => void; label: string }) {
+  return (
+    <label className="flex items-center gap-2.5 cursor-pointer">
+      <div
+        onClick={onChange}
+        className={`w-9 h-5 rounded-full border transition-all duration-200 relative flex-shrink-0 cursor-pointer ${checked ? 'bg-ember-500 border-ember-400' : 'bg-white/[0.04] border-white/12'}`}
+      >
+        <div className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all duration-200 ${checked ? 'left-[18px]' : 'left-0.5'}`} />
+      </div>
+      <span className="text-xs text-white/55 font-body">{label}</span>
+    </label>
+  );
+}
+
+// ─── Participant drawer ─────────────────────────────────────────
 
 function ParticipantDrawer({ event, onClose }: { event: Event; onClose: () => void }) {
   const [regs, setRegs] = useState<Registration[]>([]);
@@ -106,10 +229,8 @@ function ParticipantDrawer({ event, onClose }: { event: Event; onClose: () => vo
     (async () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data } = await (supabase as any)
-        .from('event_registrations')
-        .select('id,full_name,email,phone,status,created_at')
-        .eq('event_id', event.id)
-        .order('created_at');
+        .from('event_registrations').select('id,full_name,email,phone,status,created_at')
+        .eq('event_id', event.id).order('created_at');
       setRegs(data ?? []);
       setLoading(false);
     })();
@@ -118,10 +239,8 @@ function ParticipantDrawer({ event, onClose }: { event: Event; onClose: () => vo
   const confirmed = regs.filter(r => r.status === 'confirmed');
 
   return (
-    <motion.div
-      className="fixed inset-0 z-50 flex items-start justify-end"
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-    >
+    <motion.div className="fixed inset-0 z-50 flex items-start justify-end"
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       <motion.div
         className="relative w-full max-w-md h-full bg-[#06080f] border-l border-white/6 flex flex-col"
@@ -139,9 +258,7 @@ function ParticipantDrawer({ event, onClose }: { event: Event; onClose: () => vo
         </div>
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-2">
           {loading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-5 h-5 animate-spin text-white/20" />
-            </div>
+            <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-white/20" /></div>
           ) : regs.length === 0 ? (
             <p className="text-white/20 text-sm font-body text-center py-12">Nog geen inschrijvingen.</p>
           ) : (
@@ -153,10 +270,7 @@ function ParticipantDrawer({ event, onClose }: { event: Event; onClose: () => vo
                     <p className="text-xs text-white/35 font-body truncate">{r.email}</p>
                     {r.phone && <p className="text-xs text-white/25 font-body">{r.phone}</p>}
                   </div>
-                  <span className={`flex-shrink-0 text-[10px] px-2 py-0.5 rounded-md font-body font-medium ${
-                    r.status === 'confirmed' ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25'
-                    : 'bg-white/[0.04] text-white/30 border border-white/8'
-                  }`}>
+                  <span className={`flex-shrink-0 text-[10px] px-2 py-0.5 rounded-md font-body font-medium ${r.status === 'confirmed' ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25' : 'bg-white/[0.04] text-white/30 border border-white/8'}`}>
                     {r.status}
                   </span>
                 </div>
@@ -170,7 +284,7 @@ function ParticipantDrawer({ event, onClose }: { event: Event; onClose: () => vo
   );
 }
 
-// ─── Main page ─────────────────────────────────────────────────
+// ─── Main page ──────────────────────────────────────────────────
 
 export default function AdminEventsPage() {
   const [events, setEvents] = useState<Event[]>([]);
@@ -191,16 +305,12 @@ export default function AdminEventsPage() {
     setEvents(list);
 
     if (list.length > 0) {
-      const { data: regData } = await sb
-        .from('event_registrations')
-        .select('event_id')
-        .in('event_id', list.map(e => e.id))
-        .eq('status', 'confirmed');
+      const { data: regData } = await sb.from('event_registrations')
+        .select('event_id').in('event_id', list.map(e => e.id)).eq('status', 'confirmed');
       const counts: Record<string, number> = {};
       for (const r of (regData ?? [])) counts[r.event_id] = (counts[r.event_id] ?? 0) + 1;
       setRegCounts(counts);
     }
-
     setLoading(false);
   }, []);
 
@@ -211,11 +321,7 @@ export default function AdminEventsPage() {
   const closeEditor = () => { setEditing(null); setEditingId(null); setSaveError(''); };
 
   const handleTitleChange = (val: string) => {
-    setEditing(prev => ({
-      ...prev!,
-      title: val,
-      slug: editingId ? prev!.slug ?? '' : slugify(val),
-    }));
+    setEditing(prev => ({ ...prev!, title: val, slug: editingId ? prev!.slug ?? '' : slugify(val) }));
   };
 
   const save = async () => {
@@ -244,6 +350,9 @@ export default function AdminEventsPage() {
       event_type: editing.event_type?.trim() || null,
       price_cents: editing.price_cents ?? 0,
       age_group: editing.age_group?.trim() || null,
+      cta_enabled: editing.cta_enabled ?? false,
+      cta_text: editing.cta_text?.trim() || null,
+      cta_url: editing.cta_url?.trim() || null,
       updated_at: new Date().toISOString(),
     };
 
@@ -257,9 +366,7 @@ export default function AdminEventsPage() {
       if (error) { setSaveError(error.message); setSaving(false); return; }
     }
 
-    setSaving(false);
-    closeEditor();
-    load();
+    setSaving(false); closeEditor(); load();
   };
 
   const deleteEvent = async (id: string) => {
@@ -280,17 +387,12 @@ export default function AdminEventsPage() {
     <AdminShell>
       <div className="px-5 sm:px-8 lg:px-10 py-8 max-w-4xl">
         <div className="flex items-center justify-between mb-8">
-          <AdminPageHeader
-            title="Events"
-            description="Beheer workshops en evenementen. Stel data, locatie en capaciteit in."
-          />
-          <button
-            onClick={openNew}
+          <AdminPageHeader title="Events" description="Beheer workshops en evenementen. Stel data, locatie en capaciteit in." />
+          <button onClick={openNew}
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium font-body text-white transition-all duration-200"
             style={{ background: 'linear-gradient(135deg, #ea580c, #f97316)' }}
           >
-            <Plus className="w-4 h-4" />
-            Nieuw event
+            <Plus className="w-4 h-4" />Nieuw event
           </button>
         </div>
 
@@ -298,10 +400,8 @@ export default function AdminEventsPage() {
         <AnimatePresence>
           {editing && (
             <motion.div
-              initial={{ opacity: 0, y: -12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.35 }}
+              initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35 }}
               className="mb-8"
             >
               <AdminCard>
@@ -310,134 +410,112 @@ export default function AdminEventsPage() {
                     {editingId ? 'Event bewerken' : 'Nieuw event'}
                   </p>
 
+                  {/* ── Basis ── */}
                   <AdminDivider label="Basis" />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <AdminInput
-                      label="Titel"
-                      required
-                      value={editing.title ?? ''}
-                      onChange={e => handleTitleChange(e.target.value)}
-                      placeholder="Naam van het event"
-                    />
-                    <AdminInput
-                      label="Slug"
-                      required
-                      value={editing.slug ?? ''}
+                    <AdminInput label="Titel" required value={editing.title ?? ''}
+                      onChange={e => handleTitleChange(e.target.value)} placeholder="Naam van het event" />
+                    <AdminInput label="Slug" required value={editing.slug ?? ''}
                       onChange={e => setEditing(prev => ({ ...prev!, slug: e.target.value }))}
-                      placeholder="event-slug"
-                      hint="URL: /events/slug"
-                    />
+                      placeholder="event-slug" hint="URL: /events/slug" />
                   </div>
 
-                  <AdminInput
-                    label="Korte beschrijving"
+                  <AdminInput label="Korte beschrijving"
                     value={editing.short_description ?? ''}
                     onChange={e => setEditing(prev => ({ ...prev!, short_description: e.target.value }))}
-                    placeholder="Kort en krachtig (max 2 zinnen)"
-                  />
+                    placeholder="Kort en krachtig — verschijnt in hero en cards" />
 
-                  <AdminTextarea
-                    label="Volledige beschrijving"
+                  {/* Rich text editor */}
+                  <RichTextEditor
                     value={editing.description ?? ''}
-                    onChange={e => setEditing(prev => ({ ...prev!, description: e.target.value }))}
-                    placeholder="Beschrijf het event in detail..."
-                    rows={5}
+                    onChange={v => setEditing(prev => ({ ...prev!, description: v }))}
                   />
 
+                  {/* ── Datum & locatie ── */}
                   <AdminDivider label="Datum & locatie" />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <AdminInput
-                      label="Startdatum & tijd"
-                      type="datetime-local"
+                    <AdminInput label="Startdatum & tijd" type="datetime-local"
                       value={toDatetimeLocal(editing.start_date ?? null)}
-                      onChange={e => setEditing(prev => ({ ...prev!, start_date: fromDatetimeLocal(e.target.value) }))}
-                    />
-                    <AdminInput
-                      label="Einddatum & tijd"
-                      type="datetime-local"
+                      onChange={e => setEditing(prev => ({ ...prev!, start_date: fromDatetimeLocal(e.target.value) }))} />
+                    <AdminInput label="Einddatum & tijd" type="datetime-local"
                       value={toDatetimeLocal(editing.end_date ?? null)}
-                      onChange={e => setEditing(prev => ({ ...prev!, end_date: fromDatetimeLocal(e.target.value) }))}
-                    />
+                      onChange={e => setEditing(prev => ({ ...prev!, end_date: fromDatetimeLocal(e.target.value) }))} />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <AdminInput
-                      label="Stad"
-                      value={editing.city ?? ''}
-                      onChange={e => setEditing(prev => ({ ...prev!, city: e.target.value }))}
-                      placeholder="Amsterdam"
-                    />
-                    <AdminInput
-                      label="Locatienaam"
-                      value={editing.location_name ?? ''}
+                    <AdminInput label="Stad" value={editing.city ?? ''}
+                      onChange={e => setEditing(prev => ({ ...prev!, city: e.target.value }))} placeholder="Amsterdam" />
+                    <AdminInput label="Locatienaam" value={editing.location_name ?? ''}
                       onChange={e => setEditing(prev => ({ ...prev!, location_name: e.target.value }))}
-                      placeholder="Naam van de locatie"
-                    />
+                      placeholder="Naam van de locatie" />
                   </div>
-                  <AdminInput
-                    label="Adres"
-                    value={editing.location_address ?? ''}
+                  <AdminInput label="Adres" value={editing.location_address ?? ''}
                     onChange={e => setEditing(prev => ({ ...prev!, location_address: e.target.value }))}
-                    placeholder="Straatnaam 1, 1234 AB Stad"
-                  />
-                  <AdminInput
-                    label="Google Maps link"
-                    value={editing.google_maps_url ?? ''}
+                    placeholder="Straatnaam 1, 1234 AB Stad" />
+                  <AdminInput label="Google Maps link" value={editing.google_maps_url ?? ''}
                     onChange={e => setEditing(prev => ({ ...prev!, google_maps_url: e.target.value }))}
-                    placeholder="https://maps.google.com/..."
-                  />
+                    placeholder="https://maps.google.com/..." />
 
+                  {/* ── Externe CTA ── */}
+                  <AdminDivider label="Externe CTA knop" />
+                  <div className="p-4 rounded-xl border border-white/6 bg-white/[0.02] space-y-4">
+                    <p className="text-xs text-white/35 font-body">
+                      Gebruik dit voor externe aanmelding (bibliotheek, Eventbrite, etc.) of ticketverkoop. Vervangt de inschrijfknop.
+                    </p>
+                    <Toggle
+                      checked={editing.cta_enabled ?? false}
+                      onChange={() => setEditing(prev => ({ ...prev!, cta_enabled: !prev!.cta_enabled }))}
+                      label="CTA knop inschakelen"
+                    />
+                    {editing.cta_enabled && (
+                      <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.25 }} className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1"
+                      >
+                        <AdminInput label="Knoptekst" value={editing.cta_text ?? ''}
+                          onChange={e => setEditing(prev => ({ ...prev!, cta_text: e.target.value }))}
+                          placeholder="Meld je aan, Koop tickets, Inschrijven…" />
+                        <AdminInput label="Externe URL" value={editing.cta_url ?? ''}
+                          onChange={e => setEditing(prev => ({ ...prev!, cta_url: e.target.value }))}
+                          placeholder="https://..." />
+                      </motion.div>
+                    )}
+                  </div>
+
+                  {/* ── Capaciteit & opties ── */}
                   <AdminDivider label="Capaciteit & inschrijvingen" />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <AdminInput
-                      label="Max deelnemers"
-                      type="number"
-                      min={1}
+                    <AdminInput label="Max deelnemers" type="number" min={1}
                       value={editing.max_participants ?? ''}
                       onChange={e => setEditing(prev => ({ ...prev!, max_participants: e.target.value ? parseInt(e.target.value) : null }))}
-                      placeholder="Leeg = onbeperkt"
-                      hint="Leeg laten voor geen limiet"
-                    />
+                      placeholder="Leeg = onbeperkt" hint="Leeg laten voor geen limiet" />
                     <AdminField label="Opties">
                       <div className="space-y-2.5 pt-1">
                         {[
-                          { key: 'reservations_enabled', label: 'Inschrijvingen inschakelen' },
+                          { key: 'reservations_enabled', label: 'Interne inschrijvingen inschakelen' },
                           { key: 'featured', label: 'Uitgelicht (homepage)' },
                           { key: 'published', label: 'Publiceer event' },
                         ].map(({ key, label }) => (
-                          <label key={key} className="flex items-center gap-2.5 cursor-pointer group">
-                            <div
-                              onClick={() => setEditing(prev => ({ ...prev!, [key]: !prev![key as keyof typeof prev] }))}
-                              className={`w-9 h-5 rounded-full border transition-all duration-200 relative flex-shrink-0 cursor-pointer ${
-                                editing[key as keyof typeof editing]
-                                  ? 'bg-ember-500 border-ember-400'
-                                  : 'bg-white/[0.04] border-white/12'
-                              }`}
-                            >
-                              <div className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all duration-200 ${editing[key as keyof typeof editing] ? 'left-[18px]' : 'left-0.5'}`} />
-                            </div>
-                            <span className="text-xs text-white/55 font-body">{label}</span>
-                          </label>
+                          <Toggle key={key} label={label}
+                            checked={!!(editing[key as keyof typeof editing])}
+                            onChange={() => setEditing(prev => ({ ...prev!, [key]: !prev![key as keyof typeof prev] }))}
+                          />
                         ))}
                       </div>
                     </AdminField>
                   </div>
 
+                  {/* ── Cover ── */}
                   <AdminDivider label="Cover afbeelding" />
-                  <ImageUpload
-                    label="Cover afbeelding"
-                    hint="Aanbevolen: 16:9 verhouding"
+                  <ImageUpload label="Cover afbeelding" hint="Aanbevolen: 1200×630px (16:9)"
                     value={editing.cover_image ?? ''}
                     onChange={url => setEditing(prev => ({ ...prev!, cover_image: url }))}
-                    folder="events"
-                    aspectRatio="cover"
-                  />
+                    folder="events" aspectRatio="cover" />
 
+                  {/* ── Badges & type ── */}
                   <AdminDivider label="Badges & type" />
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="space-y-1.5">
                       <label className="block text-xs font-medium text-white/40 font-body uppercase tracking-wide">Type event</label>
-                      <select
-                        value={editing.event_type ?? ''}
+                      <select value={editing.event_type ?? ''}
                         onChange={e => setEditing(prev => ({ ...prev!, event_type: e.target.value || null }))}
                         className="w-full px-3 py-3 rounded-xl bg-white/[0.05] border border-white/8 text-white/80 text-sm font-body outline-none focus:border-ember-500/40 transition-all appearance-none"
                       >
@@ -450,59 +528,42 @@ export default function AdminEventsPage() {
                         <option value="meetup">Meetup</option>
                       </select>
                     </div>
-                    <AdminInput
-                      label="Prijs (euro cents)"
-                      type="number"
-                      min={0}
+                    <AdminInput label="Prijs (euro cents)" type="number" min={0}
                       value={editing.price_cents ?? 0}
                       onChange={e => setEditing(prev => ({ ...prev!, price_cents: parseInt(e.target.value) || 0 }))}
-                      placeholder="0 = Gratis"
-                      hint="€5 = 500, €10 = 1000"
-                    />
-                    <AdminInput
-                      label="Leeftijdsgroep"
-                      value={editing.age_group ?? ''}
+                      placeholder="0 = Gratis" hint="€5 = 500, €10 = 1000" />
+                    <AdminInput label="Leeftijdsgroep" value={editing.age_group ?? ''}
                       onChange={e => setEditing(prev => ({ ...prev!, age_group: e.target.value }))}
-                      placeholder="18+, Alle leeftijden…"
-                    />
+                      placeholder="18+, Alle leeftijden…" />
                   </div>
 
+                  {/* ── Na het event ── */}
                   <AdminDivider label="Na het event (optioneel)" />
-                  <AdminInput
-                    label="Video URL"
-                    value={editing.video_url ?? ''}
+                  <AdminInput label="Video URL" value={editing.video_url ?? ''}
                     onChange={e => setEditing(prev => ({ ...prev!, video_url: e.target.value }))}
-                    placeholder="https://... (na afloop)"
-                  />
+                    placeholder="https://... (na afloop)" />
 
                   {/* Error */}
                   <AnimatePresence>
                     {saveError && (
-                      <motion.div
-                        initial={{ opacity: 0, y: -4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0 }}
+                      <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
                         className="flex items-center gap-2 text-rose-400 text-xs font-body bg-rose-500/8 border border-rose-500/15 rounded-xl px-3 py-2.5"
                       >
-                        <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
-                        {saveError}
+                        <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />{saveError}
                       </motion.div>
                     )}
                   </AnimatePresence>
 
                   {/* Actions */}
                   <div className="flex gap-3 pt-1">
-                    <button
-                      onClick={save}
-                      disabled={saving}
+                    <button onClick={save} disabled={saving}
                       className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium font-body text-white transition-all disabled:opacity-60"
                       style={{ background: 'linear-gradient(135deg, #ea580c, #f97316)' }}
                     >
                       {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                       {saving ? 'Opslaan…' : 'Opslaan'}
                     </button>
-                    <button
-                      onClick={closeEditor}
+                    <button onClick={closeEditor}
                       className="px-5 py-2.5 rounded-xl text-sm font-medium font-body text-white/50 border border-white/8 hover:text-white/80 hover:border-white/16 transition-all"
                     >
                       Annuleren
@@ -534,99 +595,64 @@ export default function AdminEventsPage() {
               const isExpanded = expandedId === ev.id;
 
               return (
-                <motion.div
-                  key={ev.id}
-                  layout
-                  className="rounded-2xl border border-white/6 bg-white/[0.02] overflow-hidden"
-                >
-                  {/* Row */}
+                <motion.div key={ev.id} layout className="rounded-2xl border border-white/6 bg-white/[0.02] overflow-hidden">
                   <div className="flex items-center gap-4 p-4">
-                    {/* Cover thumb */}
                     {ev.cover_image ? (
-                      <div
-                        className="w-14 h-14 rounded-xl flex-shrink-0 bg-cover bg-center opacity-70"
-                        style={{ backgroundImage: `url(${ev.cover_image})` }}
-                      />
+                      <div className="w-14 h-14 rounded-xl flex-shrink-0 bg-cover bg-center opacity-70" style={{ backgroundImage: `url(${ev.cover_image})` }} />
                     ) : (
                       <div className="w-14 h-14 rounded-xl flex-shrink-0 bg-white/[0.04] border border-white/6 flex items-center justify-center">
                         <CalendarDays className="w-5 h-5 text-white/15" />
                       </div>
                     )}
 
-                    {/* Info */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap mb-0.5">
-                        <span className={`text-sm font-semibold font-body truncate ${ev.published ? 'text-white/85' : 'text-white/40'}`}>
-                          {ev.title}
-                        </span>
+                        <span className={`text-sm font-semibold font-body truncate ${ev.published ? 'text-white/85' : 'text-white/40'}`}>{ev.title}</span>
                         {ev.featured && <Star className="w-3 h-3 text-amber-400 flex-shrink-0" />}
                         {!ev.published && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-white/[0.04] text-white/25 font-body border border-white/6">
-                            Concept
-                          </span>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-white/[0.04] text-white/25 font-body border border-white/6">Concept</span>
+                        )}
+                        {ev.cta_enabled && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-ember-500/10 text-ember-400/70 font-body border border-ember-500/20">CTA</span>
                         )}
                       </div>
                       <div className="flex items-center gap-3 text-[11px] text-white/28 font-body flex-wrap">
-                        {ev.start_date && (
-                          <span className="flex items-center gap-1"><CalendarDays className="w-3 h-3" />{fmtDate(ev.start_date)}</span>
-                        )}
-                        {ev.city && (
-                          <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{ev.city}</span>
-                        )}
+                        {ev.start_date && <span className="flex items-center gap-1"><CalendarDays className="w-3 h-3" />{fmtDate(ev.start_date)}</span>}
+                        {ev.city && <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{ev.city}</span>}
                         <span className="flex items-center gap-1">
-                          <Users className="w-3 h-3" />
-                          {taken} ingeschreven{ev.max_participants != null ? ` / ${ev.max_participants}` : ''}
+                          <Users className="w-3 h-3" />{taken} ingeschreven{ev.max_participants != null ? ` / ${ev.max_participants}` : ''}
                         </span>
                       </div>
                     </div>
 
-                    {/* Actions */}
                     <div className="flex items-center gap-1.5 flex-shrink-0">
-                      <button
-                        onClick={() => setParticipantEvent(ev)}
-                        title="Deelnemers"
-                        className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/8 flex items-center justify-center text-white/35 hover:text-white/70 hover:bg-white/[0.07] transition-all"
-                      >
+                      <button onClick={() => setParticipantEvent(ev)} title="Deelnemers"
+                        className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/8 flex items-center justify-center text-white/35 hover:text-white/70 hover:bg-white/[0.07] transition-all">
                         <Users className="w-3.5 h-3.5" />
                       </button>
-                      <button
-                        onClick={() => togglePublish(ev)}
-                        title={ev.published ? 'Verberg' : 'Publiceer'}
-                        className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/8 flex items-center justify-center text-white/35 hover:text-white/70 hover:bg-white/[0.07] transition-all"
-                      >
+                      <button onClick={() => togglePublish(ev)} title={ev.published ? 'Verberg' : 'Publiceer'}
+                        className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/8 flex items-center justify-center text-white/35 hover:text-white/70 hover:bg-white/[0.07] transition-all">
                         {ev.published ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                       </button>
-                      <button
-                        onClick={() => openEdit(ev)}
-                        title="Bewerken"
-                        className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/8 flex items-center justify-center text-white/35 hover:text-white/70 hover:bg-white/[0.07] transition-all"
-                      >
+                      <button onClick={() => openEdit(ev)} title="Bewerken"
+                        className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/8 flex items-center justify-center text-white/35 hover:text-white/70 hover:bg-white/[0.07] transition-all">
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
-                      <button
-                        onClick={() => deleteEvent(ev.id)}
-                        title="Verwijderen"
-                        className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/8 flex items-center justify-center text-white/35 hover:text-rose-400 hover:bg-rose-500/10 transition-all"
-                      >
+                      <button onClick={() => deleteEvent(ev.id)} title="Verwijderen"
+                        className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/8 flex items-center justify-center text-white/35 hover:text-rose-400 hover:bg-rose-500/10 transition-all">
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
-                      <button
-                        onClick={() => setExpandedId(isExpanded ? null : ev.id)}
-                        className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/8 flex items-center justify-center text-white/25 hover:text-white/55 transition-all"
-                      >
+                      <button onClick={() => setExpandedId(isExpanded ? null : ev.id)}
+                        className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/8 flex items-center justify-center text-white/25 hover:text-white/55 transition-all">
                         {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                       </button>
                     </div>
                   </div>
 
-                  {/* Expanded detail */}
                   <AnimatePresence>
                     {isExpanded && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.3 }}
+                      <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3 }}
                         className="overflow-hidden border-t border-white/5"
                       >
                         <div className="px-4 py-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-body">
@@ -659,7 +685,6 @@ export default function AdminEventsPage() {
         )}
       </div>
 
-      {/* Participant drawer */}
       <AnimatePresence>
         {participantEvent && (
           <ParticipantDrawer event={participantEvent} onClose={() => setParticipantEvent(null)} />

@@ -6,7 +6,9 @@ interface PageProps {
   params: { slug: string };
 }
 
-// Server-side Supabase client for metadata only — uses public anon key, no auth needed
+const SITE_URL = 'https://projecthelp.nl';
+const FALLBACK_IMAGE = `${SITE_URL}/Cover_deel_help.png`;
+
 function getServerSupabase() {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL ?? '',
@@ -14,10 +16,19 @@ function getServerSupabase() {
   );
 }
 
+// Ensure cover image URLs are absolute — some may be stored as relative paths
+// or Supabase storage paths without the full domain.
+function absoluteImageUrl(url: string | null): string {
+  if (!url) return FALLBACK_IMAGE;
+  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  if (url.startsWith('/')) return `${SITE_URL}${url}`;
+  return FALLBACK_IMAGE;
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { data: event } = await getServerSupabase()
     .from('events')
-    .select('title, short_description, description, cover_image, slug, start_date, city')
+    .select('title,short_description,description,cover_image,slug,start_date,city,location_name,event_type')
     .eq('slug', params.slug)
     .eq('published', true)
     .maybeSingle();
@@ -25,21 +36,28 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!event) {
     return {
       title: 'Event niet gevonden — Project HELP',
+      robots: { index: false },
     };
   }
 
   const description =
-    event.short_description ??
-    event.description?.slice(0, 160) ??
+    (event.short_description?.trim()) ||
+    (event.description?.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)) ||
     'Bekijk dit event van Project HELP en reserveer jouw plek.';
 
   const title = `${event.title} — Project HELP`;
+  const canonical = `${SITE_URL}/events/${event.slug}`;
+  const imageUrl = absoluteImageUrl(event.cover_image);
 
-  const images = event.cover_image
-    ? [{ url: event.cover_image, width: 1200, height: 630, alt: event.title }]
-    : [{ url: 'https://projecthelp.nl/Cover_deel_help.png', width: 1480, height: 776, alt: 'Project HELP' }];
-
-  const canonical = `https://projecthelp.nl/events/${event.slug}`;
+  const ogImages = [
+    {
+      url: imageUrl,
+      width: 1200,
+      height: 630,
+      alt: event.title,
+      type: imageUrl.endsWith('.png') ? 'image/png' : 'image/jpeg',
+    },
+  ];
 
   return {
     title,
@@ -49,7 +67,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       description,
       url: canonical,
       siteName: 'Project HELP',
-      images,
+      images: ogImages,
       type: 'website',
       locale: 'nl_NL',
     },
@@ -57,7 +75,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       card: 'summary_large_image',
       title,
       description,
-      images: [images[0].url],
+      images: [imageUrl],
+      site: '@projecthelp',
     },
     alternates: {
       canonical,
