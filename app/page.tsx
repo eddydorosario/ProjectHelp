@@ -18,8 +18,8 @@ export default function HomePage() {
         <HiddenBattlesPreview />
         <QuoteSection />
         <MoodCheckPreview />
-        <WorkshopPreview />
         <EventsPreview />
+        <WorkshopPreview />
         <ContactCTA />
       </PageWrapper>
     </AppLayout>
