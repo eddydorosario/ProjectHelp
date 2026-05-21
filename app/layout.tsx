@@ -18,36 +18,22 @@ const spaceGrotesk = Space_Grotesk({
   display: 'swap',
 });
 
-const OG_IMAGE = {
-  url: 'https://projecthelp.nl/Cover_deel_help.png',
-  width: 1200,
-  height: 630,
-  alt: 'Project HELP — Mentale kracht, hoop en ondersteuning voor jongeren',
-};
-
 export const metadata: Metadata = {
   metadataBase: new URL('https://projecthelp.nl'),
-  title: {
-    default: 'Project HELP | Mentale kracht, hoop en ondersteuning voor jongeren',
-    template: '%s — Project HELP',
-  },
-  description:
-    'Project HELP ondersteunt jongeren met verhalen, workshops, coaching en mentale ondersteuning. Een veilige plek voor groei, hoop en persoonlijke kracht.',
+  title: 'Project HELP',
+  description: 'Wij oordelen niet maar helpen.',
   openGraph: {
-    title: 'Project HELP | Mentale kracht, hoop en ondersteuning voor jongeren',
-    description:
-      'Project HELP ondersteunt jongeren met verhalen, workshops, coaching en mentale ondersteuning. Een veilige plek voor groei, hoop en persoonlijke kracht.',
+    title: 'Project HELP',
+    description: 'Wij oordelen niet maar helpen.',
     url: 'https://projecthelp.nl',
     siteName: 'Project HELP',
-    images: [OG_IMAGE],
+    images: [{ url: 'https://projecthelp.nl/Cover_deel_help.png', width: 1480, height: 776, alt: 'Project HELP' }],
     type: 'website',
-    locale: 'nl_NL',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Project HELP | Mentale kracht, hoop en ondersteuning voor jongeren',
-    description:
-      'Project HELP ondersteunt jongeren met verhalen, workshops, coaching en mentale ondersteuning. Een veilige plek voor groei, hoop en persoonlijke kracht.',
+    title: 'Project HELP',
+    description: 'Wij oordelen niet maar helpen.',
     images: ['https://projecthelp.nl/Cover_deel_help.png'],
   },
   alternates: {

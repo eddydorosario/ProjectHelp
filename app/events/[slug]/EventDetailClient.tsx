@@ -158,35 +158,21 @@ function ExternalCTA({ text, url }: { text: string; url: string }) {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={viewportOnce}
       transition={{ duration: 0.5 }}
-      className="relative rounded-2xl border border-ember-500/25 overflow-hidden"
-      style={{ background: 'linear-gradient(135deg, rgba(194,65,12,0.12) 0%, rgba(8,10,14,0.95) 60%)' }}
+      className="p-6 rounded-2xl border border-ember-500/20 bg-gradient-to-br from-ember-900/40 to-black/40"
     >
-      {/* Subtle top glow line */}
-      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-ember-500/50 to-transparent" />
-
-      <div className="p-6 sm:p-7">
-        <p className="text-white/45 font-body text-[11px] uppercase tracking-[0.22em] mb-4">Aanmelden</p>
-        <a
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="group flex sm:inline-flex items-center justify-center gap-3 w-full sm:w-auto px-7 py-4 rounded-xl font-semibold text-white text-sm transition-all duration-300 active:scale-[0.98]"
-          style={{
-            background: 'linear-gradient(135deg, #c2410c 0%, #ea580c 55%, #f97316 100%)',
-            boxShadow: '0 6px 28px rgba(249,115,22,0.28), 0 2px 8px rgba(0,0,0,0.4)',
-          }}
-          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.boxShadow = '0 8px 36px rgba(249,115,22,0.40), 0 2px 8px rgba(0,0,0,0.4)'; }}
-          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.boxShadow = '0 6px 28px rgba(249,115,22,0.28), 0 2px 8px rgba(0,0,0,0.4)'; }}
-        >
-          <ExternalLink className="w-4 h-4 flex-shrink-0" />
-          <span>{text}</span>
-          <ArrowRight className="w-4 h-4 flex-shrink-0 transition-transform duration-200 group-hover:translate-x-1" />
-        </a>
-        <p className="text-white/30 font-body text-[11px] mt-4 flex items-center gap-1.5">
-          <ExternalLink className="w-3 h-3 flex-shrink-0 opacity-60" />
-          Opent een externe pagina in een nieuw tabblad
-        </p>
-      </div>
+      <p className="text-white/45 font-body text-xs uppercase tracking-[0.18em] mb-3">Externe aanmelding</p>
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="group inline-flex items-center gap-3 px-6 py-3.5 rounded-xl font-semibold text-white text-sm transition-all duration-300 hover:brightness-110 active:scale-[0.98]"
+        style={{ background: 'linear-gradient(135deg, #c2410c 0%, #ea580c 60%, #f97316 100%)' }}
+      >
+        <ExternalLink className="w-4 h-4 flex-shrink-0" />
+        <span>{text}</span>
+        <ArrowRight className="w-4 h-4 flex-shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
+      </a>
+      <p className="text-white/18 font-body text-xs mt-3">Opent een externe pagina</p>
     </motion.div>
   );
 }
@@ -207,7 +193,7 @@ function ShareSection({ title, slug }: { title: string; slug: string }) {
 
   return (
     <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
-      <p className="text-[11px] font-medium text-white/40 uppercase tracking-[0.18em] font-body mb-4">Deel dit event</p>
+      <p className="text-[11px] font-medium text-white/25 uppercase tracking-[0.18em] font-body mb-4">Deel dit event</p>
       <div className="grid grid-cols-3 gap-2">
         {[
           { href: waUrl, icon: MessageCircle, label: 'WhatsApp', hoverBg: 'hover:bg-emerald-500/8 hover:border-emerald-500/20', iconBg: 'bg-emerald-500/12 border-emerald-500/18', iconColor: 'text-emerald-400' },
@@ -223,7 +209,7 @@ function ShareSection({ title, slug }: { title: string; slug: string }) {
             <div className={`w-8 h-8 rounded-lg ${iconBg} border flex items-center justify-center group-hover:scale-110 transition-transform duration-200`}>
               <Icon className={`w-4 h-4 ${iconColor}`} />
             </div>
-            <span className="text-[11px] text-white/45 font-body group-hover:text-white/70 transition-colors">{label}</span>
+            <span className="text-[11px] text-white/30 font-body group-hover:text-white/60 transition-colors">{label}</span>
           </a>
         ))}
         <button
@@ -281,8 +267,8 @@ function ReservationForm({ eventId, eventTitle, spotsLeft, onSuccess }: {
           <Check className="w-7 h-7 text-emerald-400" />
         </motion.div>
         <h3 className="font-heading font-bold text-white text-lg mb-2">Plek gereserveerd!</h3>
-        <p className="text-white/65 font-body text-sm leading-relaxed max-w-xs mx-auto">
-          Aanmelding ontvangen voor <strong className="text-white/88">{eventTitle}</strong>. Tot snel!
+        <p className="text-white/50 font-body text-sm leading-relaxed max-w-xs mx-auto">
+          Aanmelding ontvangen voor <strong className="text-white/75">{eventTitle}</strong>. Tot snel!
         </p>
       </motion.div>
     );
@@ -294,8 +280,8 @@ function ReservationForm({ eventId, eventTitle, spotsLeft, onSuccess }: {
         <div className="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mx-auto mb-3">
           <Users className="w-5 h-5 text-rose-400" />
         </div>
-        <p className="text-white/75 font-body text-sm font-semibold">Dit event is volgeboekt.</p>
-        <p className="text-white/40 font-body text-xs mt-1">Kom later terug voor nieuwe data.</p>
+        <p className="text-white/60 font-body text-sm font-semibold">Dit event is volgeboekt.</p>
+        <p className="text-white/25 font-body text-xs mt-1">Kom later terug voor nieuwe data.</p>
       </div>
     );
   }
@@ -308,11 +294,11 @@ function ReservationForm({ eventId, eventTitle, spotsLeft, onSuccess }: {
         { icon: Phone, type: 'tel', value: phone, set: setPhone, placeholder: 'Telefoonnummer (optioneel)', required: false },
       ].map(({ icon: Icon, type, value, set, placeholder, required }) => (
         <div key={placeholder} className="relative">
-          <Icon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/35 pointer-events-none" />
+          <Icon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/25 pointer-events-none" />
           <input
             type={type} required={required} value={value}
             onChange={e => set(e.target.value)} placeholder={placeholder}
-            className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/[0.07] border border-white/12 text-white placeholder:text-white/35 text-sm font-body outline-none focus:border-ember-500/55 focus:bg-white/[0.10] transition-all duration-200"
+            className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/[0.06] border border-white/10 text-white placeholder:text-white/25 text-sm font-body outline-none focus:border-ember-500/50 focus:bg-white/[0.09] transition-all duration-200"
           />
         </div>
       ))}
@@ -345,7 +331,7 @@ function ReservationForm({ eventId, eventTitle, spotsLeft, onSuccess }: {
           : <><Ticket className="w-4 h-4" />Reserveer jouw plek</>
         }
       </button>
-      <p className="text-white/35 text-[11px] font-body text-center">Gratis aanmelden · Geen verplichtingen</p>
+      <p className="text-white/18 text-[11px] font-body text-center">Gratis aanmelden · Geen verplichtingen</p>
     </form>
   );
 }
@@ -377,8 +363,8 @@ function EventSidebar({ event, registrationCount, spotsLeft, isFull, onRegistrat
                 <CalendarDays className="w-4 h-4 text-ember-400" />
               </div>
               <div>
-                <p className="text-white/92 font-body text-sm font-semibold leading-snug">{fmtDate(event.start_date)}</p>
-                <div className="flex items-center gap-1.5 mt-1 text-xs text-white/55 font-body flex-wrap">
+                <p className="text-white/85 font-body text-sm font-semibold leading-snug">{fmtDate(event.start_date)}</p>
+                <div className="flex items-center gap-1.5 mt-1 text-xs text-white/45 font-body flex-wrap">
                   {fmtTime(event.start_date) && <span>{fmtTime(event.start_date)} uur</span>}
                   {event.end_date && fmtTime(event.end_date) && fmtTime(event.end_date) !== fmtTime(event.start_date) && (
                     <><span className="text-white/20">–</span><span>{fmtTime(event.end_date)} uur</span></>
@@ -395,8 +381,8 @@ function EventSidebar({ event, registrationCount, spotsLeft, isFull, onRegistrat
                 <MapPin className="w-4 h-4 text-white/40" />
               </div>
               <div className="min-w-0">
-                {event.location_name && <p className="text-white/88 font-body text-sm leading-snug">{event.location_name}</p>}
-                {event.city && <p className="text-white/55 font-body text-xs mt-0.5">{event.city}</p>}
+                {event.location_name && <p className="text-white/75 font-body text-sm leading-snug">{event.location_name}</p>}
+                {event.city && <p className="text-white/40 font-body text-xs mt-0.5">{event.city}</p>}
                 {event.google_maps_url && (
                   <a href={event.google_maps_url} target="_blank" rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-[11px] text-ember-400/70 hover:text-ember-400 font-body mt-2 transition-colors"
@@ -415,10 +401,10 @@ function EventSidebar({ event, registrationCount, spotsLeft, isFull, onRegistrat
                 <Users className="w-4 h-4 text-white/40" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className={`font-body text-sm font-semibold ${isFull ? 'text-rose-400' : spotsLeft !== null && spotsLeft <= 5 ? 'text-amber-300' : 'text-white/88'}`}>
+                <p className={`font-body text-sm font-semibold ${isFull ? 'text-rose-400' : spotsLeft !== null && spotsLeft <= 5 ? 'text-amber-300' : 'text-white/75'}`}>
                   {isFull ? 'Volgeboekt' : `${spotsLeft} van ${event.max_participants} plekken vrij`}
                 </p>
-                <div className="mt-2 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                <div className="mt-2 h-1.5 rounded-full bg-white/8 overflow-hidden">
                   <motion.div className="h-full rounded-full"
                     style={{ background: isFull ? '#f43f5e' : spotsLeft !== null && spotsLeft <= 5 ? 'linear-gradient(90deg,#d97706,#f59e0b)' : 'linear-gradient(90deg,#c2410c,#f97316)' }}
                     initial={{ width: 0 }}
@@ -426,7 +412,7 @@ function EventSidebar({ event, registrationCount, spotsLeft, isFull, onRegistrat
                     transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
                   />
                 </div>
-                <p className="text-[10px] text-white/40 font-body mt-1">{registrationCount} ingeschreven</p>
+                <p className="text-[10px] text-white/25 font-body mt-1">{registrationCount} ingeschreven</p>
               </div>
             </div>
           )}
@@ -446,7 +432,7 @@ function EventSidebar({ event, registrationCount, spotsLeft, isFull, onRegistrat
           <>
             <div className="h-px bg-white/6" />
             <div className="px-5 py-5">
-              <p className="text-[11px] font-semibold text-white/45 uppercase tracking-[0.18em] font-body mb-4">
+              <p className="text-[11px] font-semibold text-white/30 uppercase tracking-[0.18em] font-body mb-4">
                 {isFull ? 'Inschrijvingen gesloten' : 'Schrijf je in'}
               </p>
               <ReservationForm eventId={event.id} eventTitle={event.title} spotsLeft={spotsLeft} onSuccess={onRegistrationSuccess} />
@@ -454,29 +440,21 @@ function EventSidebar({ event, registrationCount, spotsLeft, isFull, onRegistrat
           </>
         )}
 
-        {/* External CTA inside sidebar — shown always when enabled */}
-        {event.cta_enabled && event.cta_url && event.cta_text && (
+        {/* External CTA inside sidebar */}
+        {event.cta_enabled && event.cta_url && event.cta_text && !event.reservations_enabled && (
           <>
             <div className="h-px bg-white/6" />
-            <div className="px-5 py-5 space-y-2.5">
-              {event.reservations_enabled && (
-                <p className="text-[11px] font-medium text-white/35 uppercase tracking-[0.18em] font-body">
-                  Externe aanmelding
-                </p>
-              )}
+            <div className="px-5 py-5">
               <a
                 href={event.cta_url} target="_blank" rel="noopener noreferrer"
-                className="group flex items-center justify-center gap-2.5 w-full py-3.5 rounded-xl font-semibold text-sm text-white transition-all duration-300 hover:brightness-110 hover:shadow-lg active:scale-[0.98]"
-                style={{
-                  background: 'linear-gradient(135deg, #c2410c 0%, #ea580c 50%, #f97316 100%)',
-                  boxShadow: '0 4px 20px rgba(249,115,22,0.2)',
-                }}
+                className="group flex items-center justify-center gap-2.5 w-full py-3.5 rounded-xl font-semibold text-sm text-white transition-all duration-200 hover:brightness-110 active:scale-[0.98]"
+                style={{ background: 'linear-gradient(135deg, #c2410c 0%, #ea580c 50%, #f97316 100%)' }}
               >
-                <ExternalLink className="w-4 h-4 flex-shrink-0" />
-                <span>{event.cta_text}</span>
-                <ArrowRight className="w-4 h-4 flex-shrink-0 group-hover:translate-x-0.5 transition-transform duration-200" />
+                <ExternalLink className="w-4 h-4" />
+                {event.cta_text}
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
               </a>
-              <p className="text-white/35 text-[11px] font-body text-center">Opent een externe pagina</p>
+              <p className="text-white/18 text-[11px] font-body text-center mt-2">Opent een externe pagina</p>
             </div>
           </>
         )}
@@ -556,16 +534,16 @@ export default function EventDetailClient() {
       <section className="relative flex flex-col overflow-hidden" style={{ height: 'clamp(540px, 75vh, 900px)' }}>
         {event.cover_image ? (
           <Image src={event.cover_image} alt={event.title} fill sizes="100vw"
-            className="object-cover object-top sm:object-center" priority style={{ opacity: 0.6 }} />
+            className="object-cover object-center" priority style={{ opacity: 0.55 }} />
         ) : (
           <div className="absolute inset-0" style={{ background: 'linear-gradient(160deg,#04060a 0%,#06091a 50%,#080a0e 100%)' }} />
         )}
 
-        {/* Layered overlays — cinematic with stronger text readability */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#080a0e] via-[#080a0e]/65 to-[#080a0e]/20" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#080a0e]/55 to-[#080a0e]/10" />
+        {/* Layered overlays — cinematic but image-visible */}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#080a0e] via-[#080a0e]/50 to-[#080a0e]/10" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#080a0e]/30 to-transparent" />
         <div className="absolute inset-0 pointer-events-none"
-          style={{ background: 'radial-gradient(ellipse at 20% 80%, rgba(249,115,22,0.15) 0%, transparent 50%)' }} />
+          style={{ background: 'radial-gradient(ellipse at 20% 75%, rgba(249,115,22,0.12) 0%, transparent 50%)' }} />
 
         {/* Back nav */}
         <div className="absolute top-0 left-0 right-0 z-20 pt-24 px-5 sm:px-10">
@@ -587,13 +565,11 @@ export default function EventDetailClient() {
 
             {/* Date line */}
             {event.start_date && (
-              <div className="flex items-center gap-2 text-ember-300 text-sm font-body font-semibold mb-4"
-                style={{ textShadow: '0 1px 8px rgba(0,0,0,0.6)' }}
-              >
+              <div className="flex items-center gap-2 text-ember-300 text-sm font-body font-semibold mb-3">
                 <CalendarDays className="w-4 h-4 flex-shrink-0" />
                 <span>{fmtDate(event.start_date)}</span>
                 {fmtTime(event.start_date) && (
-                  <><span className="text-white/30">·</span><span className="text-white/65">{fmtTime(event.start_date)} uur</span></>
+                  <><span className="text-white/25">·</span><span className="text-white/55">{fmtTime(event.start_date)} uur</span></>
                 )}
               </div>
             )}
@@ -601,8 +577,8 @@ export default function EventDetailClient() {
             {/* Title — biggest, brightest element */}
             <h1 className="font-heading font-bold text-white mb-5"
               style={{
-                fontSize: 'clamp(2.1rem, 6vw, 4.2rem)', lineHeight: 1.05, letterSpacing: '-0.03em',
-                textShadow: '0 2px 24px rgba(0,0,0,0.9), 0 4px 60px rgba(0,0,0,0.7), 0 1px 4px rgba(0,0,0,0.8)',
+                fontSize: 'clamp(2rem, 6vw, 4rem)', lineHeight: 1.05, letterSpacing: '-0.03em',
+                textShadow: '0 4px 40px rgba(0,0,0,0.7), 0 1px 6px rgba(0,0,0,0.5)',
               }}
             >
               {event.title}
@@ -610,11 +586,8 @@ export default function EventDetailClient() {
 
             {/* Short description in hero */}
             {event.short_description && (
-              <p className="text-white/80 font-body leading-relaxed mb-5 max-w-xl"
-                style={{
-                  fontSize: 'clamp(0.95rem, 2vw, 1.075rem)',
-                  textShadow: '0 1px 12px rgba(0,0,0,0.8)',
-                }}
+              <p className="text-white/65 font-body leading-relaxed mb-5 max-w-xl"
+                style={{ fontSize: 'clamp(0.95rem, 2vw, 1.05rem)' }}
               >
                 {event.short_description}
               </p>
@@ -622,12 +595,10 @@ export default function EventDetailClient() {
 
             {/* Location */}
             {(event.city || event.location_name) && (
-              <div className="flex items-center gap-2 text-white/60 text-sm font-body"
-                style={{ textShadow: '0 1px 8px rgba(0,0,0,0.6)' }}
-              >
-                <MapPin className="w-3.5 h-3.5 text-white/40 flex-shrink-0" />
+              <div className="flex items-center gap-2 text-white/45 text-sm font-body">
+                <MapPin className="w-3.5 h-3.5 text-white/28 flex-shrink-0" />
                 {event.location_name && <span>{event.location_name}</span>}
-                {event.location_name && event.city && <span className="text-white/25">·</span>}
+                {event.location_name && event.city && <span className="text-white/18">·</span>}
                 {event.city && <span>{event.city}</span>}
               </div>
             )}
@@ -653,17 +624,13 @@ export default function EventDetailClient() {
                 <motion.div initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }}
                   viewport={viewportOnce} transition={{ duration: 0.6 }}
                 >
-                  <h2 className="font-heading font-bold text-white mb-7 tracking-tight"
-                    style={{ fontSize: 'clamp(1.35rem, 3vw, 1.75rem)', letterSpacing: '-0.022em' }}
-                  >
-                    Over dit event
-                  </h2>
+                  <h2 className="font-heading font-bold text-white text-2xl mb-6 tracking-tight">Over dit event</h2>
                   <RichText html={event.description} />
                 </motion.div>
               )}
 
-              {/* External CTA in content column — only when no reservations form (sidebar handles the rest) */}
-              {event.cta_enabled && event.cta_url && event.cta_text && !event.reservations_enabled && (
+              {/* External CTA — prominent in content column */}
+              {event.cta_enabled && event.cta_url && event.cta_text && (
                 <ExternalCTA text={event.cta_text} url={event.cta_url} />
               )}
 
@@ -677,9 +644,9 @@ export default function EventDetailClient() {
                     <MapPin className="w-4 h-4 text-ember-400/70" />
                   </div>
                   <div className="min-w-0">
-                    {event.location_name && <p className="font-body font-semibold text-white/92 text-sm">{event.location_name}</p>}
-                    {event.location_address && <p className="font-body text-white/60 text-xs mt-1">{event.location_address}</p>}
-                    {event.city && <p className="font-body text-white/45 text-xs">{event.city}</p>}
+                    {event.location_name && <p className="font-body font-semibold text-white/85 text-sm">{event.location_name}</p>}
+                    {event.location_address && <p className="font-body text-white/45 text-xs mt-1">{event.location_address}</p>}
+                    {event.city && <p className="font-body text-white/30 text-xs">{event.city}</p>}
                     {event.google_maps_url && (
                       <a href={event.google_maps_url} target="_blank" rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 text-xs text-ember-400 hover:text-ember-300 font-body mt-3 transition-colors"
@@ -704,9 +671,7 @@ export default function EventDetailClient() {
                 <motion.div initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }}
                   viewport={viewportOnce} transition={{ duration: 0.6 }}
                 >
-                  <h2 className="font-heading font-bold text-white mb-5 tracking-tight"
-                    style={{ fontSize: 'clamp(1.35rem, 3vw, 1.75rem)', letterSpacing: '-0.022em' }}
-                  >Foto&apos;s</h2>
+                  <h2 className="font-heading font-bold text-white text-2xl mb-5 tracking-tight">Foto&apos;s</h2>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     {gallery.map((url, i) => (
                       <div key={i} className="relative rounded-xl overflow-hidden group" style={{ aspectRatio: '4/3' }}>
@@ -723,9 +688,7 @@ export default function EventDetailClient() {
                 <motion.div initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }}
                   viewport={viewportOnce} transition={{ duration: 0.6 }}
                 >
-                  <h2 className="font-heading font-bold text-white mb-4 tracking-tight"
-                    style={{ fontSize: 'clamp(1.35rem, 3vw, 1.75rem)', letterSpacing: '-0.022em' }}
-                  >Video</h2>
+                  <h2 className="font-heading font-bold text-white text-2xl mb-4 tracking-tight">Video</h2>
                   <div className="rounded-2xl overflow-hidden bg-black border border-white/8" style={{ aspectRatio: '16/9' }}>
                     <video src={event.video_url} controls playsInline className="w-full h-full object-contain" />
                   </div>

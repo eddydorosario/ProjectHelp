@@ -199,133 +199,101 @@ export default function AnalyticsAdmin() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    try {
-      const days = RANGE_DAYS[range];
-      const since = new Date(Date.now() - days * 86400_000).toISOString().slice(0, 10);
-      const today = new Date().toISOString().slice(0, 10);
-      const weekAgo = new Date(Date.now() - 7 * 86400_000).toISOString().slice(0, 10);
+    const days = RANGE_DAYS[range];
+    const since = new Date(Date.now() - days * 86400_000).toISOString().slice(0, 10);
+    const today = new Date().toISOString().slice(0, 10);
+    const weekAgo = new Date(Date.now() - 7 * 86400_000).toISOString().slice(0, 10);
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const sb = supabase as any;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const sb = supabase as any;
 
-      // Fetch both tables in parallel; treat failures as empty arrays
-      const [dailyRes, eventsRes] = await Promise.all([
-        sb.from('analytics_daily').select('*').gte('date', since).order('date'),
-        sb.from('analytics_events')
-          .select('created_at,event_type,page,slug,language,device_type')
-          .gte('created_at', since + 'T00:00:00Z')
-          .order('created_at', { ascending: false })
-          .limit(2000),
-      ]);
+    const [dailyRes, eventsRes] = await Promise.all([
+      sb.from('analytics_daily').select('*').gte('date', since).order('date'),
+      sb.from('analytics_events')
+        .select('created_at,event_type,page,slug,language,device_type')
+        .gte('created_at', since + 'T00:00:00Z')
+        .order('created_at', { ascending: false })
+        .limit(2000),
+    ]);
 
-      const daily: DailyRow[] = (dailyRes.data ?? []).map((r: Partial<DailyRow>) => ({
-        date:              r.date ?? '',
-        page_views:        r.page_views        ?? 0,
-        unique_sessions:   r.unique_sessions   ?? 0,
-        video_views:       r.video_views       ?? 0,
-        story_views:       r.story_views       ?? 0,
-        workshop_views:    r.workshop_views    ?? 0,
-        contact_submits:   r.contact_submits   ?? 0,
-        workshop_requests: r.workshop_requests ?? 0,
-        lang_en_interest:  r.lang_en_interest  ?? 0,
-        lang_pt_interest:  r.lang_pt_interest  ?? 0,
-      }));
-      const events: EventRow[] = eventsRes.data ?? [];
+    const daily: DailyRow[] = dailyRes.data ?? [];
+    const events: EventRow[] = eventsRes.data ?? [];
 
-      // Totals from analytics_daily (source of truth for daily aggregates)
-      const rawTotals = sumRows(daily);
-      const totals = {
-        pageViews:        rawTotals.page_views,
-        sessions:         rawTotals.unique_sessions,
-        videoViews:       rawTotals.video_views,
-        storyViews:       rawTotals.story_views,
-        workshopRequests: rawTotals.workshop_requests,
-        contactSubmits:   rawTotals.contact_submits,
-        langEnInterest:   rawTotals.lang_en_interest,
-        langPtInterest:   rawTotals.lang_pt_interest,
-      };
+    // Totals
+    const rawTotals = sumRows(daily);
+    const totals = {
+      pageViews:        rawTotals.page_views,
+      sessions:         rawTotals.unique_sessions,
+      videoViews:       rawTotals.video_views,
+      storyViews:       rawTotals.story_views,
+      workshopRequests: rawTotals.workshop_requests,
+      contactSubmits:   rawTotals.contact_submits,
+      langEnInterest:   rawTotals.lang_en_interest,
+      langPtInterest:   rawTotals.lang_pt_interest,
+    };
 
-      // Today & this week from daily rows
-      const todayRow = daily.find(r => r.date === today);
-      const weekRows = daily.filter(r => r.date >= weekAgo);
-      const todaySums = todayRow
-        ? { ...todayRow }
-        : sumRows([]);
-      const weekSums = sumRows(weekRows);
+    // Today & this week from daily
+    const todayRow = daily.find(r => r.date === today);
+    const weekRows = daily.filter(r => r.date >= weekAgo);
+    const todaySums = todayRow ? { ...todayRow } : sumRows([]);
+    const weekSums = sumRows(weekRows);
 
-      // Top pages (from raw events — more granular than daily)
-      const pageCounts: Record<string, number> = {};
-      for (const e of events) {
-        if (e.event_type === 'page_view') {
-          pageCounts[e.page] = (pageCounts[e.page] ?? 0) + 1;
-        }
-      }
-      const topPages = Object.entries(pageCounts)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 8)
-        .map(([page, views]) => ({ page, views }));
-
-      // Top stories / videos / workshops (from raw events)
-      const makeTopContent = (type: string) => {
-        const counts: Record<string, number> = {};
-        for (const e of events) {
-          if (e.event_type === type && e.slug) {
-            counts[e.slug] = (counts[e.slug] ?? 0) + 1;
-          }
-        }
-        return Object.entries(counts)
-          .sort((a, b) => b[1] - a[1])
-          .slice(0, 5)
-          .map(([slug, views]) => ({ slug, views }));
-      };
-
-      const topStories   = makeTopContent('story_view');
-      const topVideos    = makeTopContent('video_view');
-      const topWorkshops = makeTopContent('workshop_view');
-
-      // Device breakdown
-      const devCounts: Record<string, number> = { mobile: 0, tablet: 0, desktop: 0 };
-      for (const e of events) {
-        const d = e.device_type || 'desktop';
-        devCounts[d] = (devCounts[d] ?? 0) + 1;
-      }
-      const deviceBreakdown = [
-        { name: 'Mobile',  value: devCounts.mobile  ?? 0, color: '#f97316' },
-        { name: 'Tablet',  value: devCounts.tablet  ?? 0, color: '#38bdf8' },
-        { name: 'Desktop', value: devCounts.desktop ?? 0, color: '#34d399' },
-      ].filter(d => d.value > 0);
-
-      // Language breakdown by page-view language tag
-      const langCounts: Record<string, number> = {};
-      for (const e of events) {
-        if (e.event_type === 'page_view' && e.language) {
-          langCounts[e.language] = (langCounts[e.language] ?? 0) + 1;
-        }
-      }
-      const langColors: Record<string, string> = { nl: '#34d399', en: '#38bdf8', pt: '#f97316' };
-      const langBreakdown = Object.entries(langCounts)
-        .map(([name, value]) => ({ name: name.toUpperCase(), value, color: langColors[name] ?? '#94a3b8' }))
-        .sort((a, b) => b.value - a.value);
-
-      setData({
-        daily,
-        recentEvents: events.slice(0, 50),
-        topPages,
-        topStories,
-        topVideos,
-        topWorkshops,
-        deviceBreakdown,
-        langBreakdown,
-        totals,
-        today: todaySums,
-        thisWeek: weekSums,
-      });
-    } catch {
-      // On total failure keep previous data visible if we have it,
-      // otherwise setData stays null and the error state renders.
-    } finally {
-      setLoading(false);
+    // Top pages (from events)
+    const pageCounts: Record<string, number> = {};
+    for (const e of events.filter(e => e.event_type === 'page_view')) {
+      pageCounts[e.page] = (pageCounts[e.page] ?? 0) + 1;
     }
+    const topPages = Object.entries(pageCounts)
+      .sort((a, b) => b[1] - a[1]).slice(0, 8)
+      .map(([page, views]) => ({ page, views }));
+
+    // Top stories/videos/workshops
+    const makeTopContent = (type: string) => {
+      const counts: Record<string, number> = {};
+      for (const e of events.filter(e => e.event_type === type && e.slug)) {
+        counts[e.slug!] = (counts[e.slug!] ?? 0) + 1;
+      }
+      return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5)
+        .map(([slug, views]) => ({ slug, views }));
+    };
+
+    const topStories = makeTopContent('story_view');
+    const topVideos = makeTopContent('video_view');
+    const topWorkshops = makeTopContent('workshop_view');
+
+    // Device breakdown
+    const devCounts: Record<string, number> = { mobile: 0, tablet: 0, desktop: 0 };
+    for (const e of events) devCounts[e.device_type] = (devCounts[e.device_type] ?? 0) + 1;
+    const deviceBreakdown = [
+      { name: 'Mobile', value: devCounts.mobile, color: '#f97316' },
+      { name: 'Tablet', value: devCounts.tablet, color: '#38bdf8' },
+      { name: 'Desktop', value: devCounts.desktop, color: '#34d399' },
+    ].filter(d => d.value > 0);
+
+    // Language breakdown (page views by language)
+    const langCounts: Record<string, number> = {};
+    for (const e of events.filter(e => e.event_type === 'page_view')) {
+      langCounts[e.language] = (langCounts[e.language] ?? 0) + 1;
+    }
+    const langColors: Record<string, string> = { nl: '#34d399', en: '#38bdf8', pt: '#f97316' };
+    const langBreakdown = Object.entries(langCounts)
+      .map(([name, value]) => ({ name: name.toUpperCase(), value, color: langColors[name] ?? '#94a3b8' }))
+      .sort((a, b) => b.value - a.value);
+
+    setData({
+      daily,
+      recentEvents: events.slice(0, 50),
+      topPages,
+      topStories,
+      topVideos,
+      topWorkshops,
+      deviceBreakdown,
+      langBreakdown,
+      totals,
+      today: todaySums,
+      thisWeek: weekSums,
+    });
+    setLoading(false);
   }, [range]);
 
   useEffect(() => { load(); }, [load]);
