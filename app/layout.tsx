@@ -20,21 +20,38 @@ const spaceGrotesk = Space_Grotesk({
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://projecthelp.nl'),
-  title: 'Project HELP',
-  description: 'Wij oordelen niet maar helpen.',
+  title: {
+    default: 'Project HELP | Mentale kracht, hoop en ondersteuning voor jongeren',
+    template: '%s — Project HELP',
+  },
+  description: 'Project HELP ondersteunt jongeren met verhalen, workshops, coaching en mentale ondersteuning. Een veilige plek voor groei, hoop en persoonlijke kracht.',
   openGraph: {
-    title: 'Project HELP',
-    description: 'Wij oordelen niet maar helpen.',
+    title: 'Project HELP | Mentale kracht, hoop en ondersteuning voor jongeren',
+    description: 'Project HELP ondersteunt jongeren met verhalen, workshops, coaching en mentale ondersteuning. Een veilige plek voor groei, hoop en persoonlijke kracht.',
     url: 'https://projecthelp.nl',
     siteName: 'Project HELP',
-    images: [{ url: 'https://projecthelp.nl/Cover_deel_help.png', width: 1480, height: 776, alt: 'Project HELP' }],
+    images: [{ url: '/og-image.jpg', width: 1200, height: 630, alt: 'Project HELP — Mentale kracht voor jongeren' }],
+    locale: 'nl_NL',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Project HELP',
-    description: 'Wij oordelen niet maar helpen.',
-    images: ['https://projecthelp.nl/Cover_deel_help.png'],
+    title: 'Project HELP | Mentale kracht, hoop en ondersteuning voor jongeren',
+    description: 'Project HELP ondersteunt jongeren met verhalen, workshops, coaching en mentale ondersteuning. Een veilige plek voor groei, hoop en persoonlijke kracht.',
+    images: ['/og-image.jpg'],
+  },
+  icons: {
+    icon: [
+      { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
+      { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/favicon.ico', sizes: 'any' },
+    ],
+    apple: [
+      { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+    ],
+    other: [
+      { rel: 'manifest', url: '/site.webmanifest' },
+    ],
   },
   alternates: {
     canonical: 'https://projecthelp.nl',
