@@ -55,6 +55,11 @@ const EVENT_TYPE_LABELS: Record<string, string> = {
 
 // ─── Helpers ────────────────────────────────────────────────────
 
+function safeExternalUrl(url: string): string {
+  if (/^https?:\/\//i.test(url)) return url;
+  return `https://${url}`;
+}
+
 function fmtDate(iso: string | null) {
   if (!iso) return null;
   try {
@@ -146,34 +151,6 @@ function BadgeStrip({ event, spotsLeft }: { event: EventFull; spotsLeft: number 
         </span>
       ))}
     </div>
-  );
-}
-
-// ─── External CTA button ─────────────────────────────────────────
-
-function ExternalCTA({ text, url }: { text: string; url: string }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={viewportOnce}
-      transition={{ duration: 0.5 }}
-      className="p-6 rounded-2xl border border-ember-500/20 bg-gradient-to-br from-ember-900/40 to-black/40"
-    >
-      <p className="text-white/45 font-body text-xs uppercase tracking-[0.18em] mb-3">Externe aanmelding</p>
-      <a
-        href={url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="group inline-flex items-center gap-3 px-6 py-3.5 rounded-xl font-semibold text-white text-sm transition-all duration-300 hover:brightness-110 active:scale-[0.98]"
-        style={{ background: 'linear-gradient(135deg, #c2410c 0%, #ea580c 60%, #f97316 100%)' }}
-      >
-        <ExternalLink className="w-4 h-4 flex-shrink-0" />
-        <span>{text}</span>
-        <ArrowRight className="w-4 h-4 flex-shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
-      </a>
-      <p className="text-white/18 font-body text-xs mt-3">Opent een externe pagina</p>
-    </motion.div>
   );
 }
 
@@ -441,12 +418,12 @@ function EventSidebar({ event, registrationCount, spotsLeft, isFull, onRegistrat
         )}
 
         {/* External CTA inside sidebar */}
-        {event.cta_enabled && event.cta_url && event.cta_text && !event.reservations_enabled && (
+        {event.cta_enabled && event.cta_url && event.cta_text && (
           <>
             <div className="h-px bg-white/6" />
             <div className="px-5 py-5">
               <a
-                href={event.cta_url} target="_blank" rel="noopener noreferrer"
+                href={safeExternalUrl(event.cta_url)} target="_blank" rel="noopener noreferrer"
                 className="group flex items-center justify-center gap-2.5 w-full py-3.5 rounded-xl font-semibold text-sm text-white transition-all duration-200 hover:brightness-110 active:scale-[0.98]"
                 style={{ background: 'linear-gradient(135deg, #c2410c 0%, #ea580c 50%, #f97316 100%)' }}
               >
@@ -627,11 +604,6 @@ export default function EventDetailClient() {
                   <h2 className="font-heading font-bold text-white text-2xl mb-6 tracking-tight">Over dit event</h2>
                   <RichText html={event.description} />
                 </motion.div>
-              )}
-
-              {/* External CTA — prominent in content column */}
-              {event.cta_enabled && event.cta_url && event.cta_text && (
-                <ExternalCTA text={event.cta_text} url={event.cta_url} />
               )}
 
               {/* Location block */}
