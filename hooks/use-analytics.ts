@@ -11,14 +11,20 @@ export function usePageTracking() {
 
   useEffect(() => {
     if (!pathname) return;
-    const { locale } = parseLocaleFromPath(pathname);
-    track({ eventType: 'page_view', page: pathname, language: locale });
+    try {
+      const { locale } = parseLocaleFromPath(pathname);
+      track({ eventType: 'page_view', page: pathname, language: locale });
+    } catch {
+      // silent
+    }
   }, [pathname]);
 }
 
 /** One-shot event tracker — call the returned function to fire an event. */
 export function useTrack() {
-  return (options: TrackOptions) => track(options);
+  return (options: TrackOptions) => {
+    try { track(options); } catch { /* silent */ }
+  };
 }
 
 /** Track a specific content view on mount (story, video, workshop). */
@@ -29,7 +35,12 @@ export function useContentView(
 ) {
   useEffect(() => {
     if (!slug) return;
-    track({ eventType: type, slug, language, page: window.location.pathname });
+    try {
+      const page = typeof window !== 'undefined' ? window.location.pathname : '/';
+      track({ eventType: type, slug, language, page });
+    } catch {
+      // silent
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
 }
