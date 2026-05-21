@@ -14,6 +14,7 @@ import {
   CircleAlert as AlertCircle, ChevronDown, ChevronUp,
   Bold, Italic, Heading1, Heading2, Heading3,
   List, ListOrdered, Quote, Link as LinkIcon, Minus,
+  ExternalLink, ArrowRight,
 } from 'lucide-react';
 
 // ─── Types ────────────────────────────────────────────────────
@@ -457,27 +458,112 @@ export default function AdminEventsPage() {
 
                   {/* ── Externe CTA ── */}
                   <AdminDivider label="Externe CTA knop" />
-                  <div className="p-4 rounded-xl border border-white/6 bg-white/[0.02] space-y-4">
-                    <p className="text-xs text-white/35 font-body">
-                      Gebruik dit voor externe aanmelding (bibliotheek, Eventbrite, etc.) of ticketverkoop. Vervangt de inschrijfknop.
-                    </p>
-                    <Toggle
-                      checked={editing.cta_enabled ?? false}
-                      onChange={() => setEditing(prev => ({ ...prev!, cta_enabled: !prev!.cta_enabled }))}
-                      label="CTA knop inschakelen"
-                    />
-                    {editing.cta_enabled && (
-                      <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.25 }} className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1"
-                      >
-                        <AdminInput label="Knoptekst" value={editing.cta_text ?? ''}
-                          onChange={e => setEditing(prev => ({ ...prev!, cta_text: e.target.value }))}
-                          placeholder="Meld je aan, Koop tickets, Inschrijven…" />
-                        <AdminInput label="Externe URL" value={editing.cta_url ?? ''}
-                          onChange={e => setEditing(prev => ({ ...prev!, cta_url: e.target.value }))}
-                          placeholder="https://..." />
-                      </motion.div>
-                    )}
+                  <div className="rounded-xl border border-white/8 overflow-hidden">
+                    {/* Header row */}
+                    <div className="flex items-center justify-between px-4 py-3.5 bg-white/[0.02]">
+                      <div className="min-w-0 mr-4">
+                        <p className="text-xs font-semibold text-white/60 font-body mb-0.5">Externe aanmeldknop</p>
+                        <p className="text-[11px] text-white/30 font-body leading-snug">
+                          Ideaal voor Eventbrite, bibliotheek of eigen registratieformulier.
+                        </p>
+                      </div>
+                      <Toggle
+                        checked={editing.cta_enabled ?? false}
+                        onChange={() => setEditing(prev => ({ ...prev!, cta_enabled: !prev!.cta_enabled }))}
+                        label=""
+                      />
+                    </div>
+
+                    <AnimatePresence>
+                      {editing.cta_enabled && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                          className="overflow-hidden"
+                        >
+                          <div className="px-4 py-4 space-y-4 border-t border-white/6">
+                            {/* Preset buttons */}
+                            <div>
+                              <p className="text-[11px] text-white/30 font-body mb-2 uppercase tracking-wide">Snelle opties</p>
+                              <div className="flex flex-wrap gap-1.5">
+                                {[
+                                  'Meld je aan',
+                                  'Koop tickets',
+                                  'Inschrijven',
+                                  'Reserveer jouw plek',
+                                  'Bekijk evenement',
+                                  'Inschrijven via bibliotheek',
+                                ].map(preset => (
+                                  <button
+                                    key={preset}
+                                    type="button"
+                                    onClick={() => setEditing(prev => ({ ...prev!, cta_text: preset }))}
+                                    className={`text-[11px] px-2.5 py-1 rounded-lg border font-body transition-all duration-150 ${
+                                      editing.cta_text === preset
+                                        ? 'bg-ember-500/20 border-ember-500/40 text-ember-300'
+                                        : 'bg-white/[0.03] border-white/8 text-white/40 hover:text-white/65 hover:bg-white/[0.06] hover:border-white/14'
+                                    }`}
+                                  >
+                                    {preset}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+
+                            {/* Text + URL fields */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                              <AdminInput
+                                label="Knoptekst"
+                                value={editing.cta_text ?? ''}
+                                onChange={e => setEditing(prev => ({ ...prev!, cta_text: e.target.value }))}
+                                placeholder="Meld je aan…"
+                              />
+                              <AdminInput
+                                label="Externe URL"
+                                value={editing.cta_url ?? ''}
+                                onChange={e => setEditing(prev => ({ ...prev!, cta_url: e.target.value }))}
+                                placeholder="https://..."
+                                hint="Wordt geopend in nieuw tabblad"
+                              />
+                            </div>
+
+                            {/* Live preview */}
+                            {editing.cta_text?.trim() && (
+                              <motion.div
+                                initial={{ opacity: 0, y: 4 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.25 }}
+                              >
+                                <p className="text-[11px] text-white/25 font-body mb-2 uppercase tracking-wide">Voorbeeld</p>
+                                <div className="p-4 rounded-xl bg-[#080a0e] border border-white/6">
+                                  <div
+                                    className="inline-flex items-center gap-2.5 px-5 py-3 rounded-xl font-semibold text-sm text-white pointer-events-none select-none"
+                                    style={{
+                                      background: 'linear-gradient(135deg, #c2410c 0%, #ea580c 50%, #f97316 100%)',
+                                      boxShadow: '0 4px 20px rgba(249,115,22,0.25)',
+                                    }}
+                                  >
+                                    <ExternalLink className="w-4 h-4 flex-shrink-0" />
+                                    <span>{editing.cta_text}</span>
+                                    <ArrowRight className="w-4 h-4 flex-shrink-0" />
+                                  </div>
+                                </div>
+                              </motion.div>
+                            )}
+
+                            {/* Warning if URL missing */}
+                            {editing.cta_enabled && editing.cta_text?.trim() && !editing.cta_url?.trim() && (
+                              <p className="flex items-center gap-1.5 text-[11px] text-amber-400/70 font-body">
+                                <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                                Vul een externe URL in om de knop zichtbaar te maken.
+                              </p>
+                            )}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
 
                   {/* ── Capaciteit & opties ── */}

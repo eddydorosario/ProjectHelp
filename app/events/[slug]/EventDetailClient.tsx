@@ -158,21 +158,35 @@ function ExternalCTA({ text, url }: { text: string; url: string }) {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={viewportOnce}
       transition={{ duration: 0.5 }}
-      className="p-6 rounded-2xl border border-ember-500/20 bg-gradient-to-br from-ember-900/40 to-black/40"
+      className="relative rounded-2xl border border-ember-500/25 overflow-hidden"
+      style={{ background: 'linear-gradient(135deg, rgba(194,65,12,0.12) 0%, rgba(8,10,14,0.95) 60%)' }}
     >
-      <p className="text-white/55 font-body text-xs uppercase tracking-[0.18em] mb-3">Externe aanmelding</p>
-      <a
-        href={url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="group inline-flex items-center gap-3 px-6 py-3.5 rounded-xl font-semibold text-white text-sm transition-all duration-300 hover:brightness-110 active:scale-[0.98]"
-        style={{ background: 'linear-gradient(135deg, #c2410c 0%, #ea580c 60%, #f97316 100%)' }}
-      >
-        <ExternalLink className="w-4 h-4 flex-shrink-0" />
-        <span>{text}</span>
-        <ArrowRight className="w-4 h-4 flex-shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
-      </a>
-      <p className="text-white/35 font-body text-xs mt-3">Opent een externe pagina</p>
+      {/* Subtle top glow line */}
+      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-ember-500/50 to-transparent" />
+
+      <div className="p-6 sm:p-7">
+        <p className="text-white/45 font-body text-[11px] uppercase tracking-[0.22em] mb-4">Aanmelden</p>
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group flex sm:inline-flex items-center justify-center gap-3 w-full sm:w-auto px-7 py-4 rounded-xl font-semibold text-white text-sm transition-all duration-300 active:scale-[0.98]"
+          style={{
+            background: 'linear-gradient(135deg, #c2410c 0%, #ea580c 55%, #f97316 100%)',
+            boxShadow: '0 6px 28px rgba(249,115,22,0.28), 0 2px 8px rgba(0,0,0,0.4)',
+          }}
+          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.boxShadow = '0 8px 36px rgba(249,115,22,0.40), 0 2px 8px rgba(0,0,0,0.4)'; }}
+          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.boxShadow = '0 6px 28px rgba(249,115,22,0.28), 0 2px 8px rgba(0,0,0,0.4)'; }}
+        >
+          <ExternalLink className="w-4 h-4 flex-shrink-0" />
+          <span>{text}</span>
+          <ArrowRight className="w-4 h-4 flex-shrink-0 transition-transform duration-200 group-hover:translate-x-1" />
+        </a>
+        <p className="text-white/30 font-body text-[11px] mt-4 flex items-center gap-1.5">
+          <ExternalLink className="w-3 h-3 flex-shrink-0 opacity-60" />
+          Opent een externe pagina in een nieuw tabblad
+        </p>
+      </div>
     </motion.div>
   );
 }
@@ -440,21 +454,29 @@ function EventSidebar({ event, registrationCount, spotsLeft, isFull, onRegistrat
           </>
         )}
 
-        {/* External CTA inside sidebar */}
-        {event.cta_enabled && event.cta_url && event.cta_text && !event.reservations_enabled && (
+        {/* External CTA inside sidebar — shown always when enabled */}
+        {event.cta_enabled && event.cta_url && event.cta_text && (
           <>
             <div className="h-px bg-white/6" />
-            <div className="px-5 py-5">
+            <div className="px-5 py-5 space-y-2.5">
+              {event.reservations_enabled && (
+                <p className="text-[11px] font-medium text-white/35 uppercase tracking-[0.18em] font-body">
+                  Externe aanmelding
+                </p>
+              )}
               <a
                 href={event.cta_url} target="_blank" rel="noopener noreferrer"
-                className="group flex items-center justify-center gap-2.5 w-full py-3.5 rounded-xl font-semibold text-sm text-white transition-all duration-200 hover:brightness-110 active:scale-[0.98]"
-                style={{ background: 'linear-gradient(135deg, #c2410c 0%, #ea580c 50%, #f97316 100%)' }}
+                className="group flex items-center justify-center gap-2.5 w-full py-3.5 rounded-xl font-semibold text-sm text-white transition-all duration-300 hover:brightness-110 hover:shadow-lg active:scale-[0.98]"
+                style={{
+                  background: 'linear-gradient(135deg, #c2410c 0%, #ea580c 50%, #f97316 100%)',
+                  boxShadow: '0 4px 20px rgba(249,115,22,0.2)',
+                }}
               >
-                <ExternalLink className="w-4 h-4" />
-                {event.cta_text}
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                <ExternalLink className="w-4 h-4 flex-shrink-0" />
+                <span>{event.cta_text}</span>
+                <ArrowRight className="w-4 h-4 flex-shrink-0 group-hover:translate-x-0.5 transition-transform duration-200" />
               </a>
-              <p className="text-white/35 text-[11px] font-body text-center mt-2">Opent een externe pagina</p>
+              <p className="text-white/35 text-[11px] font-body text-center">Opent een externe pagina</p>
             </div>
           </>
         )}
@@ -640,8 +662,8 @@ export default function EventDetailClient() {
                 </motion.div>
               )}
 
-              {/* External CTA — prominent in content column */}
-              {event.cta_enabled && event.cta_url && event.cta_text && (
+              {/* External CTA in content column — only when no reservations form (sidebar handles the rest) */}
+              {event.cta_enabled && event.cta_url && event.cta_text && !event.reservations_enabled && (
                 <ExternalCTA text={event.cta_text} url={event.cta_url} />
               )}
 
