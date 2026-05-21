@@ -1,60 +1,75 @@
-'use client';
-
-import { useEffect, useState } from 'react';
-import { notFound } from 'next/navigation';
-import AppLayout from '@/components/layout/AppLayout';
-import PageWrapper from '@/components/layout/PageWrapper';
-import VideoStoryPage from '@/components/story/VideoStoryPage';
-import { supabase } from '@/lib/supabase';
-import type { Story } from '@/lib/types';
+import type { Metadata } from 'next';
+import { createClient } from '@supabase/supabase-js';
+import VideoStoryDetailClient from './VideoStoryDetailClient';
 
 interface PageProps {
   params: { slug: string };
 }
 
-export default function VideoStoryDetailPage({ params }: PageProps) {
-  const [story, setStory] = useState<Story | null | 'loading'>('loading');
+const SITE_URL = 'https://projecthelp.nl';
+const FALLBACK_IMAGE = `${SITE_URL}/Cover_deel_help.png`;
 
-  useEffect(() => {
-    (async () => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data } = await (supabase.from('stories') as any)
-        .select('*, story_sections(*)')
-        .eq('slug', params.slug)
-        .eq('format', 'video')
-        .eq('published', true)
-        .maybeSingle();
+function serverSupabase() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL ?? '',
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '',
+  );
+}
 
-      if (data) {
-        // Sort story_sections by order_index if present
-        if (data.story_sections) {
-          data.story_sections = [...data.story_sections].sort(
-            (a: { order_index: number }, b: { order_index: number }) => a.order_index - b.order_index
-          );
-        }
-      }
+function absoluteImageUrl(url: string | null): string {
+  if (!url) return FALLBACK_IMAGE;
+  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  if (url.startsWith('/')) return `${SITE_URL}${url}`;
+  return FALLBACK_IMAGE;
+}
 
-      setStory(data ?? null);
-    })();
-  }, [params.slug]);
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { data: story } = await serverSupabase()
+    .from('stories')
+    .select('title,short_description,excerpt,cover_image,slug')
+    .eq('slug', params.slug)
+    .eq('format', 'video')
+    .eq('published', true)
+    .maybeSingle();
 
-  if (story === 'loading') {
-    return (
-      <AppLayout>
-        <div className="min-h-screen bg-[#080a0e] flex items-center justify-center">
-          <div className="w-8 h-8 rounded-full border border-ember-500/30 border-t-ember-400 animate-spin" />
-        </div>
-      </AppLayout>
-    );
+  if (!story) {
+    return {
+      title: 'Video niet gevonden — Project HELP',
+      robots: { index: false },
+    };
   }
 
-  if (!story) return notFound();
+  const description =
+    story.short_description?.trim() ||
+    story.excerpt?.trim() ||
+    'Een persoonlijk videoverhaal van kracht en veerkracht — gedeeld via Project HELP.';
 
-  return (
-    <AppLayout>
-      <PageWrapper>
-        <VideoStoryPage story={story} />
-      </PageWrapper>
-    </AppLayout>
-  );
+  const title = `${story.title} — Project HELP`;
+  const canonical = `${SITE_URL}/video-verhalen/${story.slug}`;
+  const imageUrl = absoluteImageUrl(story.cover_image);
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      url: canonical,
+      siteName: 'Project HELP',
+      images: [{ url: imageUrl, width: 1200, height: 630, alt: story.title }],
+      type: 'video.other',
+      locale: 'nl_NL',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [imageUrl],
+    },
+    alternates: { canonical },
+  };
+}
+
+export default function VideoStoryDetailPage({ params }: PageProps) {
+  return <VideoStoryDetailClient params={params} />;
 }
