@@ -1619,61 +1619,64 @@
 
 /* Front face */
 .ide-flip-front {
-  background: rgba(13, 22, 40, 0.9);
-  border: 1.5px solid rgba(168, 196, 255, 0.18);
+  border: 1.5px solid rgba(168, 196, 255, 0.22);
   box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+  overflow: hidden;
 }
 
-.ide-flip-front-glow {
+/* Cartoon-style front — fills card with illustration */
+.ide-flip-front-cartoon {
+  background: #0c1828;
+}
+
+.ide-flip-front-bg {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at 50% 40%, rgba(60, 130, 230, 0.2) 0%, transparent 65%);
+  background: radial-gradient(ellipse at 50% 30%, rgba(26, 60, 110, 0.6) 0%, #09111e 100%);
+  z-index: 0;
+}
+
+.ide-flip-front-border-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  box-shadow: inset 0 0 28px rgba(100, 172, 255, 0.15);
+  pointer-events: none;
+  z-index: 2;
   will-change: opacity;
 }
 
-.ide-flip-front-content {
-  position: relative;
-  z-index: 1;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  padding: 24px;
-}
-
-.ide-flip-mystery-icon {
-  font-size: 3.5rem;
-  will-change: transform;
-}
-
-.ide-flip-tap-hint {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: rgba(168, 196, 255, 0.5);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-/* Decorative dot pattern on front */
-.ide-flip-dots {
+.ide-flip-illustration {
   position: absolute;
   inset: 0;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  grid-template-rows: repeat(3, 1fr);
-  padding: 16px;
-  pointer-events: none;
-  opacity: 0.12;
+  z-index: 1;
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
 }
 
-.ide-flip-dot-sm {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: rgba(168, 196, 255, 0.8);
-  margin: auto;
+.ide-flip-illustration svg {
+  width: 100%;
+  height: 100%;
+}
+
+.ide-flip-tap-badge {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: rgba(235, 243, 255, 0.8);
+  background: rgba(10, 18, 32, 0.75);
+  border: 1px solid rgba(168, 196, 255, 0.22);
+  border-radius: 100px;
+  padding: 6px 14px;
+  backdrop-filter: blur(8px);
+  will-change: transform;
 }
 
 /* Back face */
@@ -1711,6 +1714,13 @@
   color: rgba(235, 243, 255, 0.96);
   letter-spacing: -0.01em;
   margin: 0;
+}
+
+.ide-flip-back-divider {
+  height: 1px;
+  width: 70%;
+  border-radius: 1px;
+  opacity: 0.5;
 }
 
 .ide-flip-back-brand {
