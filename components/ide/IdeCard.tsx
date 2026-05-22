@@ -14,6 +14,7 @@ interface IdeCardProps {
   message: string;
   bg: string;
   onReset: () => void;
+  onOpenCamera?: () => void;
 }
 
 type CardStyle = 'A' | 'B' | 'C';
@@ -204,7 +205,7 @@ const CARD_STYLES: CardStyle[] = ['A', 'B', 'C'];
 /* ─────────────────────────────────────────────────────────
    MAIN COMPONENT
    ───────────────────────────────────────────────────────── */
-export default function IdeCard({ emotionKey, message, bg, onReset }: IdeCardProps) {
+export default function IdeCard({ emotionKey, message, bg, onReset, onOpenCamera }: IdeCardProps) {
   const emotion = EMOTIONS.find(e => e.key === emotionKey)!;
   const [cardStyle] = useState<CardStyle>(() => randomFrom(CARD_STYLES));
   const [audioOn, setAudioOn] = useState(false);
@@ -329,6 +330,21 @@ export default function IdeCard({ emotionKey, message, bg, onReset }: IdeCardPro
             </AnimatePresence>
             <span className="ide-action-label">Opslaan</span>
           </motion.button>
+
+          {/* Camera */}
+          {onOpenCamera && (
+            <motion.button
+              className="ide-action-btn ide-action-camera"
+              style={{ '--glow': emotion.glow } as React.CSSProperties}
+              whileTap={{ scale: 0.93 }}
+              whileHover={{ scale: 1.04, boxShadow: `0 0 28px ${emotion.glow}44` }}
+              onClick={onOpenCamera}
+              disabled={isGenerating}
+            >
+              <span className="ide-action-icon">📸</span>
+              <span className="ide-action-label">Maak Moment</span>
+            </motion.button>
+          )}
 
           {/* Reset */}
           <motion.button
