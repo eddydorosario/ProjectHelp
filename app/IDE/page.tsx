@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { AnimatePresence, motion, type Variants } from 'framer-motion';
 import StaffSetup from '@/components/ide/StaffSetup';
 import ActivitySelect, { type ActivityType } from '@/components/ide/ActivitySelect';
@@ -12,6 +12,11 @@ import MessageReveal from '@/components/ide/MessageReveal';
 import IdeCard from '@/components/ide/IdeCard';
 import CameraCapture from '@/components/ide/CameraCapture';
 import PhotoResult from '@/components/ide/PhotoResult';
+import AttractMode from '@/components/ide/AttractMode';
+import OutreachHUD, { EVENT_THEMES } from '@/components/ide/OutreachHUD';
+import type { EventTheme } from '@/components/ide/OutreachHUD';
+import IdleCountdown from '@/components/ide/IdleCountdown';
+import { useIdleTimer } from '@/components/ide/useIdleTimer';
 import { MESSAGES, randomFrom } from '@/components/ide/ide-data';
 import type { EmotionKey } from '@/components/ide/ide-data';
 import '@/components/ide/ide.css';
@@ -28,6 +33,11 @@ type Screen =
   | 'camera'
   | 'photo';
 
+// Screens where the idle timer should be suspended
+const PAUSE_IDLE_ON: Screen[] = ['camera', 'photo', 'setup'];
+// Screens where attract mode can kick in (only activity-select = idle after one session)
+const ATTRACT_ON:    Screen[] = ['activity-select'];
+
 interface Staff { name: string; city: string; team: string; event: string; }
 interface Session { emotionKey: EmotionKey; message: string; bg: string; }
 interface Photo { dataUrl: string; frameIndex: number; }
@@ -41,19 +51,57 @@ const variants: Variants = {
 };
 
 const FALLBACK_BG = '/ide/backgrounds/bg1.jpg';
+const IDLE_TIMEOUT    = 45_000; // 45s before countdown starts
+const IDLE_COUNTDOWN  = 20_000; // 20s countdown
+const ATTRACT_TIMEOUT = 60_000; // 60s before attract mode
 
 export default function IdePage() {
-  const [screen, setScreen]   = useState<Screen>('setup');
-  const [staff,  setStaff]    = useState<Staff | null>(null);
+  const [screen,  setScreen]  = useState<Screen>('setup');
+  const [staff,   setStaff]   = useState<Staff | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [photo,  setPhoto]    = useState<Photo | null>(null);
+  const [photo,   setPhoto]   = useState<Photo | null>(null);
+  const [theme,   setTheme]   = useState<EventTheme>(EVENT_THEMES[0]);
+  const [attract, setAttract] = useState(false);
+  const [hasHadSession, setHasHadSession] = useState(false);
 
+  const isPaused = PAUSE_IDLE_ON.includes(screen);
+
+  const handleAutoReset = useCallback(() => {
+    setSession(null);
+    setPhoto(null);
+    if (staff) setScreen('activity-select');
+  }, [staff]);
+
+  const handleAttractReset = useCallback(() => {
+    if (ATTRACT_ON.includes(screen)) {
+      setAttract(true);
+    }
+  }, [screen]);
+
+  // Short idle timer — shows countdown, then resets to activity-select
+  const { secondsLeft, cancel: cancelIdle } = useIdleTimer({
+    timeout:           IDLE_TIMEOUT,
+    countdownDuration: IDLE_COUNTDOWN,
+    onReset:           handleAutoReset,
+    paused: isPaused || screen === 'setup' || screen === 'activity-select' || attract,
+  });
+
+  // Long attract timer — only fires from activity-select after at least one completed session
+  useIdleTimer({
+    timeout:           ATTRACT_TIMEOUT,
+    countdownDuration: 1000,
+    onReset:           handleAttractReset,
+    paused: isPaused || screen !== 'activity-select' || !hasHadSession,
+  });
+
+  /* ── Navigation handlers ── */
   function handleStart(s: Staff) {
     setStaff(s);
     setScreen('activity-select');
   }
 
   function handleActivitySelect(activity: ActivityType) {
+    setAttract(false);
     if      (activity === 'emotion') setScreen('emotion');
     else if (activity === 'wheel')   setScreen('wheel');
     else if (activity === 'dice')    setScreen('dice');
@@ -70,8 +118,8 @@ export default function IdePage() {
     setScreen('reveal');
   }
 
-  function handleViewCard()      { setScreen('story'); }
-  function handleOpenCamera()    { setScreen('camera'); }
+  function handleViewCard()   { setScreen('story'); }
+  function handleOpenCamera() { setScreen('camera'); }
 
   function handleCapture(dataUrl: string, frameIndex: number) {
     setPhoto({ dataUrl, frameIndex });
@@ -86,53 +134,77 @@ export default function IdePage() {
   function handleReset() {
     setSession(null);
     setPhoto(null);
+    setHasHadSession(true);
     setScreen('activity-select');
   }
 
   function handleBackToSelect() { setScreen('activity-select'); }
   function handleBackToStory()  { setScreen('story'); }
 
+  function handleAttractInteract() {
+    setAttract(false);
+  }
+
+  // Theme-derived glow
+  const themeGlow = theme.glow;
+
   return (
-    <div className="ide-root">
+    <div
+      className="ide-root"
+      style={{ '--theme-glow': themeGlow } as React.CSSProperties}
+    >
+      {/* ── Attract mode ── */}
+      <AnimatePresence>
+        {attract && (
+          <motion.div key="attract" className="ide-page-layer" style={{ zIndex: 50 }}>
+            <AttractMode
+              onInteract={handleAttractInteract}
+              staff={staff}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ── Main screens ── */}
       <AnimatePresence mode="wait">
 
-        {screen === 'setup' && (
+        {screen === 'setup' && !attract && (
           <motion.div key="setup" variants={variants} initial="enter" animate="center" exit="exit" className="ide-page-layer">
             <StaffSetup onStart={handleStart} />
           </motion.div>
         )}
 
-        {screen === 'activity-select' && staff && (
+        {screen === 'activity-select' && staff && !attract && (
           <motion.div key="activity-select" variants={variants} initial="enter" animate="center" exit="exit" className="ide-page-layer">
             <ActivitySelect staff={staff} onSelect={handleActivitySelect} />
           </motion.div>
         )}
 
-        {screen === 'wheel' && (
+        {screen === 'wheel' && !attract && (
           <motion.div key="wheel" variants={variants} initial="enter" animate="center" exit="exit" className="ide-page-layer">
             <SpinWheel onResult={(ek, msg) => handleActivityResult(ek, msg)} onBack={handleBackToSelect} />
           </motion.div>
         )}
 
-        {screen === 'dice' && (
+        {screen === 'dice' && !attract && (
           <motion.div key="dice" variants={variants} initial="enter" animate="center" exit="exit" className="ide-page-layer">
             <DiceRoll onResult={(ek, msg) => handleActivityResult(ek, msg)} onBack={handleBackToSelect} />
           </motion.div>
         )}
 
-        {screen === 'flip' && (
+        {screen === 'flip' && !attract && (
           <motion.div key="flip" variants={variants} initial="enter" animate="center" exit="exit" className="ide-page-layer">
             <FlipCard onResult={(ek, msg) => handleActivityResult(ek, msg)} onBack={handleBackToSelect} />
           </motion.div>
         )}
 
-        {screen === 'emotion' && staff && (
+        {screen === 'emotion' && staff && !attract && (
           <motion.div key="emotion" variants={variants} initial="enter" animate="center" exit="exit" className="ide-page-layer">
             <IdeHome staff={staff} onEmotion={handleEmotion} />
           </motion.div>
         )}
 
-        {screen === 'reveal' && session && (
+        {screen === 'reveal' && session && !attract && (
           <motion.div key="reveal" variants={variants} initial="enter" animate="center" exit="exit" className="ide-page-layer">
             <MessageReveal
               emotionKey={session.emotionKey}
@@ -144,7 +216,7 @@ export default function IdePage() {
           </motion.div>
         )}
 
-        {screen === 'story' && session && (
+        {screen === 'story' && session && !attract && (
           <motion.div key="story" variants={variants} initial="enter" animate="center" exit="exit" className="ide-page-layer">
             <IdeCard
               emotionKey={session.emotionKey}
@@ -156,7 +228,7 @@ export default function IdePage() {
           </motion.div>
         )}
 
-        {screen === 'camera' && session && (
+        {screen === 'camera' && session && !attract && (
           <motion.div key="camera" variants={variants} initial="enter" animate="center" exit="exit" className="ide-page-layer">
             <CameraCapture
               emotionKey={session.emotionKey}
@@ -167,7 +239,7 @@ export default function IdePage() {
           </motion.div>
         )}
 
-        {screen === 'photo' && session && photo && (
+        {screen === 'photo' && session && photo && !attract && (
           <motion.div key="photo" variants={variants} initial="enter" animate="center" exit="exit" className="ide-page-layer">
             <PhotoResult
               photoDataUrl={photo.dataUrl}
@@ -180,6 +252,26 @@ export default function IdePage() {
           </motion.div>
         )}
 
+      </AnimatePresence>
+
+      {/* ── Outreach HUD — visible on all post-setup screens ── */}
+      {staff && !attract && screen !== 'camera' && screen !== 'photo' && (
+        <OutreachHUD
+          staff={staff}
+          theme={theme}
+          onThemeChange={setTheme}
+        />
+      )}
+
+      {/* ── Idle countdown ── */}
+      <AnimatePresence>
+        {secondsLeft !== null && !attract && (
+          <IdleCountdown
+            key="countdown"
+            secondsLeft={secondsLeft}
+            onCancel={cancelIdle}
+          />
+        )}
       </AnimatePresence>
     </div>
   );
