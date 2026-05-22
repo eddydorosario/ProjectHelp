@@ -1252,5 +1252,493 @@
   .ide-story-c-wash,
   .ide-story-b-strip,
   .ide-story-particle,
-  .ide-card-edge-glow { animation: none !important; }
+  .ide-card-edge-glow,
+  .ide-act-card-glow,
+  .ide-flip-front-glow,
+  .ide-flip-back-glow,
+  .ide-wheel-ring { animation: none !important; }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   ACTIVITY SELECT SCREEN
+   ═══════════════════════════════════════════════════════════ */
+
+.ide-act-inner {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 480px;
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  height: 100dvh;
+  justify-content: center;
+}
+
+.ide-act-header {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ide-act-title {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: rgba(235, 243, 255, 0.96);
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.ide-act-sub {
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: rgba(168, 196, 255, 0.65);
+  margin: 0;
+}
+
+/* Activity card grid — stacked vertically */
+.ide-act-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ide-act-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  cursor: pointer;
+  color: inherit;
+  text-align: left;
+  overflow: hidden;
+  will-change: transform, box-shadow;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.ide-act-card-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.ide-act-icon {
+  font-size: 2rem;
+  flex-shrink: 0;
+  will-change: transform;
+  line-height: 1;
+  display: block;
+}
+
+.ide-act-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ide-act-name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: rgba(235, 243, 255, 0.95);
+  letter-spacing: -0.01em;
+}
+
+.ide-act-desc {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: rgba(168, 196, 255, 0.55);
+}
+
+.ide-act-arrow {
+  font-size: 1.4rem;
+  color: rgba(168, 196, 255, 0.35);
+  flex-shrink: 0;
+  will-change: transform;
+}
+
+/* ── Shared activity header (back + title) ── */
+.ide-act-mini-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 0 4px;
+}
+
+.ide-back-btn {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: rgba(168, 196, 255, 0.6);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 8px 0;
+  letter-spacing: 0.02em;
+}
+
+.ide-back-btn:hover { color: rgba(168, 196, 255, 0.9); }
+
+.ide-act-mini-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: rgba(220, 232, 255, 0.75);
+  letter-spacing: 0.02em;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SPIN WHEEL
+   ═══════════════════════════════════════════════════════════ */
+
+.ide-wheel-inner {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 380px;
+  padding: 20px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  height: 100dvh;
+  justify-content: center;
+}
+
+.ide-wheel-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ide-wheel-pointer {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 1.4rem;
+  z-index: 10;
+  filter: drop-shadow(0 0 8px rgba(100, 200, 255, 0.8));
+  color: #a8c4ff;
+  line-height: 1;
+}
+
+.ide-wheel-disc-wrap {
+  position: relative;
+  will-change: transform;
+}
+
+.ide-wheel-svg {
+  display: block;
+  filter: drop-shadow(0 0 24px rgba(60, 130, 230, 0.3));
+}
+
+.ide-wheel-ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(168, 196, 255, 0.18);
+  pointer-events: none;
+  box-shadow: 0 0 32px rgba(60, 130, 230, 0.2), inset 0 0 32px rgba(60, 130, 230, 0.05);
+}
+
+.ide-wheel-spin-btn {
+  min-width: 200px;
+}
+
+.ide-wheel-result {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 20px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  text-align: center;
+}
+
+.ide-wheel-result-emoji { font-size: 2.2rem; }
+.ide-wheel-result-label {
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   DICE ROLL
+   ═══════════════════════════════════════════════════════════ */
+
+.ide-dice-inner {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 380px;
+  padding: 20px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  height: 100dvh;
+  justify-content: center;
+}
+
+.ide-dice-prompt {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: rgba(168, 196, 255, 0.65);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin: 0;
+}
+
+.ide-dice-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.ide-dice-face {
+  width: 140px;
+  height: 140px;
+  border-radius: 28px;
+  background: rgba(13, 25, 42, 0.85);
+  border: 1.5px solid rgba(168, 196, 255, 0.2);
+  position: relative;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  will-change: transform;
+}
+
+.ide-dice-dot {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  will-change: transform;
+}
+
+.ide-dice-tap-hint {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: rgba(168, 196, 255, 0.5);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ide-dice-result {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ide-dice-result-card {
+  padding: 22px 20px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  text-align: center;
+}
+
+.ide-dice-message {
+  font-size: 1.12rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: rgba(235, 243, 255, 0.95);
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   FLIP CARD
+   ═══════════════════════════════════════════════════════════ */
+
+.ide-flip-inner {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 380px;
+  padding: 20px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  height: 100dvh;
+  justify-content: center;
+}
+
+.ide-flip-prompt {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: rgba(168, 196, 255, 0.6);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin: 0;
+}
+
+/* 3D flip scene */
+.ide-flip-scene {
+  perspective: 1000px;
+  width: 260px;
+  height: 360px;
+  will-change: transform;
+}
+
+.ide-flip-card-3d {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.ide-flip-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  overflow: hidden;
+}
+
+/* Front face */
+.ide-flip-front {
+  background: rgba(13, 22, 40, 0.9);
+  border: 1.5px solid rgba(168, 196, 255, 0.18);
+  box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+}
+
+.ide-flip-front-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 40%, rgba(60, 130, 230, 0.2) 0%, transparent 65%);
+  will-change: opacity;
+}
+
+.ide-flip-front-content {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+}
+
+.ide-flip-mystery-icon {
+  font-size: 3.5rem;
+  will-change: transform;
+}
+
+.ide-flip-tap-hint {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: rgba(168, 196, 255, 0.5);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Decorative dot pattern on front */
+.ide-flip-dots {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  padding: 16px;
+  pointer-events: none;
+  opacity: 0.12;
+}
+
+.ide-flip-dot-sm {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(168, 196, 255, 0.8);
+  margin: auto;
+}
+
+/* Back face */
+.ide-flip-back {
+  border: 1.5px solid;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+  background: rgba(10, 16, 30, 0.92);
+}
+
+.ide-flip-back-glow {
+  position: absolute;
+  inset: 0;
+  will-change: opacity;
+}
+
+.ide-flip-back-content {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 28px 24px;
+  text-align: center;
+}
+
+.ide-flip-back-emoji { font-size: 2.2rem; }
+
+.ide-flip-back-quote {
+  font-size: 1.12rem;
+  font-weight: 600;
+  line-height: 1.55;
+  color: rgba(235, 243, 255, 0.96);
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+.ide-flip-back-brand {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: rgba(168, 196, 255, 0.4);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ── Activity screen safe area ── */
+@supports (padding-bottom: env(safe-area-inset-bottom)) {
+  .ide-act-inner,
+  .ide-wheel-inner,
+  .ide-dice-inner,
+  .ide-flip-inner {
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+    padding-top: max(20px, env(safe-area-inset-top));
+  }
+}
+
+/* ── Compact landscape ── */
+@media (max-height: 600px) {
+  .ide-act-card { padding: 13px 16px; }
+  .ide-act-icon { font-size: 1.6rem; }
+  .ide-act-grid { gap: 7px; }
+  .ide-wheel-inner, .ide-dice-inner, .ide-flip-inner { gap: 14px; }
+  .ide-dice-face { width: 110px; height: 110px; }
+  .ide-dice-dot { width: 14px; height: 14px; }
+  .ide-flip-scene { width: 200px; height: 280px; }
 }

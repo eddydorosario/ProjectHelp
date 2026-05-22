@@ -3,14 +3,18 @@
 import { useState } from 'react';
 import { AnimatePresence, motion, type Variants } from 'framer-motion';
 import StaffSetup from '@/components/ide/StaffSetup';
+import ActivitySelect, { type ActivityType } from '@/components/ide/ActivitySelect';
 import IdeHome from '@/components/ide/IdeHome';
+import SpinWheel from '@/components/ide/SpinWheel';
+import DiceRoll from '@/components/ide/DiceRoll';
+import FlipCard from '@/components/ide/FlipCard';
 import MessageReveal from '@/components/ide/MessageReveal';
 import IdeCard from '@/components/ide/IdeCard';
 import { MESSAGES, randomFrom } from '@/components/ide/ide-data';
 import type { EmotionKey } from '@/components/ide/ide-data';
 import '@/components/ide/ide.css';
 
-type Screen = 'setup' | 'home' | 'reveal' | 'story';
+type Screen = 'setup' | 'activity-select' | 'wheel' | 'dice' | 'flip' | 'emotion' | 'reveal' | 'story';
 
 interface Staff { name: string; city: string; team: string; event: string; }
 interface Session { emotionKey: EmotionKey; message: string; bg: string; }
@@ -23,33 +27,94 @@ const variants: Variants = {
   exit:   { opacity: 0, scale: 0.96, filter: 'blur(6px)', transition: { duration: 0.4, ease } },
 };
 
+// Fallback bg used when activities don't carry their own bg
+const FALLBACK_BG = '/ide/backgrounds/bg1.jpg';
+
 export default function IdePage() {
   const [screen, setScreen] = useState<Screen>('setup');
   const [staff, setStaff] = useState<Staff | null>(null);
   const [session, setSession] = useState<Session | null>(null);
 
-  function handleStart(s: Staff) { setStaff(s); setScreen('home'); }
+  function handleStart(s: Staff) {
+    setStaff(s);
+    setScreen('activity-select');
+  }
 
-  function handleEmotion(key: EmotionKey, bg: string) {
-    setSession({ emotionKey: key, message: randomFrom(MESSAGES[key]), bg });
+  function handleActivitySelect(activity: ActivityType) {
+    if (activity === 'emotion') setScreen('emotion');
+    else if (activity === 'wheel')  setScreen('wheel');
+    else if (activity === 'dice')   setScreen('dice');
+    else if (activity === 'flip')   setScreen('flip');
+  }
+
+  // Called by all activities when a result is ready
+  function handleActivityResult(emotionKey: EmotionKey, message: string, bg?: string) {
+    setSession({ emotionKey, message, bg: bg ?? FALLBACK_BG });
+    setScreen('reveal');
+  }
+
+  // Called by IdeHome (emotion picker)
+  function handleEmotion(emotionKey: EmotionKey, bg: string) {
+    setSession({ emotionKey, message: randomFrom(MESSAGES[emotionKey]), bg });
     setScreen('reveal');
   }
 
   function handleViewCard() { setScreen('story'); }
 
-  function handleReset() { setSession(null); setScreen('home'); }
+  function handleReset() {
+    setSession(null);
+    setScreen('activity-select');
+  }
+
+  function handleBackToSelect() {
+    setScreen('activity-select');
+  }
 
   return (
     <div className="ide-root">
       <AnimatePresence mode="wait">
+
         {screen === 'setup' && (
           <motion.div key="setup" variants={variants} initial="enter" animate="center" exit="exit" className="ide-page-layer">
             <StaffSetup onStart={handleStart} />
           </motion.div>
         )}
 
-        {screen === 'home' && staff && (
-          <motion.div key="home" variants={variants} initial="enter" animate="center" exit="exit" className="ide-page-layer">
+        {screen === 'activity-select' && staff && (
+          <motion.div key="activity-select" variants={variants} initial="enter" animate="center" exit="exit" className="ide-page-layer">
+            <ActivitySelect staff={staff} onSelect={handleActivitySelect} />
+          </motion.div>
+        )}
+
+        {screen === 'wheel' && (
+          <motion.div key="wheel" variants={variants} initial="enter" animate="center" exit="exit" className="ide-page-layer">
+            <SpinWheel
+              onResult={(ek, msg) => handleActivityResult(ek, msg)}
+              onBack={handleBackToSelect}
+            />
+          </motion.div>
+        )}
+
+        {screen === 'dice' && (
+          <motion.div key="dice" variants={variants} initial="enter" animate="center" exit="exit" className="ide-page-layer">
+            <DiceRoll
+              onResult={(ek, msg) => handleActivityResult(ek, msg)}
+              onBack={handleBackToSelect}
+            />
+          </motion.div>
+        )}
+
+        {screen === 'flip' && (
+          <motion.div key="flip" variants={variants} initial="enter" animate="center" exit="exit" className="ide-page-layer">
+            <FlipCard
+              onResult={(ek, msg) => handleActivityResult(ek, msg)}
+              onBack={handleBackToSelect}
+            />
+          </motion.div>
+        )}
+
+        {screen === 'emotion' && staff && (
+          <motion.div key="emotion" variants={variants} initial="enter" animate="center" exit="exit" className="ide-page-layer">
             <IdeHome staff={staff} onEmotion={handleEmotion} />
           </motion.div>
         )}
@@ -76,6 +141,7 @@ export default function IdePage() {
             />
           </motion.div>
         )}
+
       </AnimatePresence>
     </div>
   );
