@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion';
 import { BACKGROUNDS, randomFrom } from './ide-data';
 import { useRef } from 'react';
+import IdeLogo from './IdeLogo';
 
 export type ActivityType = 'wheel' | 'dice' | 'flip' | 'emotion';
 
@@ -74,13 +75,7 @@ export default function ActivitySelect({ staff, onSelect }: ActivitySelectProps)
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
         >
-          <motion.div
-            className="ide-logo-badge"
-            animate={{ textShadow: ['0 0 20px rgba(100,160,255,0.3)', '0 0 40px rgba(100,160,255,0.6)', '0 0 20px rgba(100,160,255,0.3)'] }}
-            transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut' }}
-          >
-            IDE 💙
-          </motion.div>
+          <IdeLogo />
           <h1 className="ide-act-title">✨ Kies jouw moment</h1>
           <p className="ide-act-sub">Welke wil je proberen?</p>
           <p className="ide-home-staff">{staff.name} · {staff.city}</p>

@@ -144,7 +144,7 @@
   will-change: opacity;
 }
 
-/* ── Logo badge ── */
+/* ── Logo badge (legacy text — keep for any leftover usages) ── */
 .ide-logo-badge {
   display: inline-block;
   font-size: 1.65rem;
@@ -154,6 +154,39 @@
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+}
+
+/* ── Logo image ── */
+.ide-logo-img-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 160px;
+  margin: 0 auto;
+}
+
+@media (min-width: 480px) {
+  .ide-logo-img-wrap { width: 200px; }
+}
+
+.ide-logo-glow-ring {
+  position: absolute;
+  inset: -12px;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 50% 50%, rgba(255, 210, 0, 0.18) 0%, transparent 70%);
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.ide-logo-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  /* knock out the black background via screen blend */
+  mix-blend-mode: screen;
+  filter: drop-shadow(0 0 18px rgba(255, 210, 0, 0.35));
+  border-radius: 8px;
 }
 
 /* ── SETUP CARD ── */

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { CITIES, TEAMS } from './ide-data';
+import IdeLogo from './IdeLogo';
 
 interface StaffSetupProps {
   onStart: (staff: { name: string; city: string; team: string; event: string }) => void;
@@ -30,14 +31,7 @@ export default function StaffSetup({ onStart }: StaffSetupProps) {
       >
         {/* Header */}
         <div className="ide-setup-header">
-          <motion.div
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ delay: 0.2, duration: 0.5 }}
-            className="ide-logo-badge"
-          >
-            IDE 💙
-          </motion.div>
+          <IdeLogo />
           <p className="ide-setup-subtitle">Outreach setup</p>
         </div>
 

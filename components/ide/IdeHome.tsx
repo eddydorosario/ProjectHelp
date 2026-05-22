@@ -3,7 +3,8 @@
 import { motion, useAnimationFrame } from 'framer-motion';
 import { EMOTIONS, BACKGROUNDS, randomFrom } from './ide-data';
 import type { EmotionKey } from './ide-data';
-import { useRef, useState, useEffect } from 'react';
+import { useRef, useState } from 'react';
+import IdeLogo from './IdeLogo';
 
 interface IdeHomeProps {
   staff: { name: string; city: string; team: string; event: string };
@@ -101,13 +102,7 @@ export default function IdeHome({ staff, onEmotion }: IdeHomeProps) {
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
           className="ide-home-header"
         >
-          <motion.div
-            className="ide-logo-badge"
-            animate={{ textShadow: ['0 0 20px rgba(100,160,255,0.3)', '0 0 40px rgba(100,160,255,0.6)', '0 0 20px rgba(100,160,255,0.3)'] }}
-            transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut' }}
-          >
-            IDE 💙
-          </motion.div>
+          <IdeLogo />
           <p className="ide-home-subtitle">Kies wat vandaag bij jou past.</p>
           <p className="ide-home-staff">{staff.name} · {staff.city}</p>
         </motion.div>
