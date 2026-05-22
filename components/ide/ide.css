@@ -1256,6 +1256,108 @@
   margin-top: 4px;
 }
 
+/* ═══════════════════════════════════════════════════════════
+   EXPORT — GENERATING OVERLAY
+   ═══════════════════════════════════════════════════════════ */
+
+.ide-export-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4, 6, 10, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.ide-export-overlay-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: opacity, transform;
+}
+
+.ide-export-overlay-card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 32px 36px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(168, 196, 255, 0.15);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.ide-export-spinner {
+  font-size: 1.8rem;
+  display: inline-block;
+  will-change: transform;
+  color: rgba(168, 196, 255, 0.8);
+}
+
+.ide-export-overlay-text {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: rgba(220, 232, 255, 0.88);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   EXPORT — SUCCESS CELEBRATION
+   ═══════════════════════════════════════════════════════════ */
+
+.ide-success-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4, 6, 10, 0.8);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.ide-success-ring {
+  position: absolute;
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  border: 2px solid;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.ide-success-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.ide-success-icon {
+  font-size: 3.2rem;
+  line-height: 1;
+  will-change: transform;
+}
+
+.ide-success-label {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: rgba(235, 243, 255, 0.95);
+  letter-spacing: -0.01em;
+}
+
 /* ── Responsive ── */
 @supports (padding-bottom: env(safe-area-inset-bottom)) {
   .ide-card-screen-inner {
