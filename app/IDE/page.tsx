@@ -5,25 +5,15 @@ import { AnimatePresence, motion, type Variants } from 'framer-motion';
 import StaffSetup from '@/components/ide/StaffSetup';
 import IdeHome from '@/components/ide/IdeHome';
 import MessageReveal from '@/components/ide/MessageReveal';
-import ShareCard from '@/components/ide/ShareCard';
+import IdeCard from '@/components/ide/IdeCard';
 import { MESSAGES, randomFrom } from '@/components/ide/ide-data';
 import type { EmotionKey } from '@/components/ide/ide-data';
 import '@/components/ide/ide.css';
 
-type Screen = 'setup' | 'home' | 'reveal' | 'card';
+type Screen = 'setup' | 'home' | 'reveal' | 'story';
 
-interface Staff {
-  name: string;
-  city: string;
-  team: string;
-  event: string;
-}
-
-interface Session {
-  emotionKey: EmotionKey;
-  message: string;
-  bg: string;
-}
+interface Staff { name: string; city: string; team: string; event: string; }
+interface Session { emotionKey: EmotionKey; message: string; bg: string; }
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -38,29 +28,16 @@ export default function IdePage() {
   const [staff, setStaff] = useState<Staff | null>(null);
   const [session, setSession] = useState<Session | null>(null);
 
-  function handleStart(s: Staff) {
-    setStaff(s);
-    setScreen('home');
-  }
+  function handleStart(s: Staff) { setStaff(s); setScreen('home'); }
 
   function handleEmotion(key: EmotionKey, bg: string) {
-    const msgs = MESSAGES[key];
-    setSession({ emotionKey: key, message: randomFrom(msgs), bg });
+    setSession({ emotionKey: key, message: randomFrom(MESSAGES[key]), bg });
     setScreen('reveal');
   }
 
-  function handleViewCard() {
-    setScreen('card');
-  }
+  function handleViewCard() { setScreen('story'); }
 
-  function handleReset() {
-    setSession(null);
-    setScreen('home');
-  }
-
-  function handleBack() {
-    setScreen('reveal');
-  }
+  function handleReset() { setSession(null); setScreen('home'); }
 
   return (
     <div className="ide-root">
@@ -89,13 +66,12 @@ export default function IdePage() {
           </motion.div>
         )}
 
-        {screen === 'card' && session && (
-          <motion.div key="card" variants={variants} initial="enter" animate="center" exit="exit" className="ide-page-layer">
-            <ShareCard
+        {screen === 'story' && session && (
+          <motion.div key="story" variants={variants} initial="enter" animate="center" exit="exit" className="ide-page-layer">
+            <IdeCard
               emotionKey={session.emotionKey}
               message={session.message}
               bg={session.bg}
-              onBack={handleBack}
               onReset={handleReset}
             />
           </motion.div>
