@@ -34,7 +34,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* ── Cinematic background image ── */
@@ -344,11 +346,11 @@
   z-index: 10;
   width: 100%;
   max-width: 480px;
-  padding: 24px 20px;
+  padding: max(24px, env(safe-area-inset-top, 24px)) 20px max(24px, env(safe-area-inset-bottom, 24px));
   display: flex;
   flex-direction: column;
   gap: 28px;
-  height: 100dvh;
+  min-height: 100dvh;
   justify-content: center;
 }
 
@@ -709,7 +711,6 @@
 
 /* ── Safe area padding for notched phones ── */
 @supports (padding-bottom: env(safe-area-inset-bottom)) {
-  .ide-home-inner,
   .ide-reveal-inner,
   .ide-share-wrapper,
   .ide-card {
@@ -1412,11 +1413,11 @@
   z-index: 10;
   width: 100%;
   max-width: 480px;
-  padding: 24px 20px;
+  padding: max(24px, env(safe-area-inset-top, 24px)) 20px max(24px, env(safe-area-inset-bottom, 24px));
   display: flex;
   flex-direction: column;
   gap: 24px;
-  height: 100dvh;
+  min-height: 100dvh;
   justify-content: center;
 }
 
@@ -1548,16 +1549,13 @@
   z-index: 10;
   width: 100%;
   max-width: 380px;
-  padding: 20px 20px;
+  padding: max(20px, env(safe-area-inset-top, 20px)) 20px max(20px, env(safe-area-inset-bottom, 20px));
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 20px;
   min-height: 100dvh;
-  height: 100dvh;
   justify-content: center;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
 }
 
 .ide-wheel-wrap {
@@ -1633,16 +1631,13 @@
   z-index: 10;
   width: 100%;
   max-width: 380px;
-  padding: 20px 20px;
+  padding: max(20px, env(safe-area-inset-top, 20px)) 20px max(20px, env(safe-area-inset-bottom, 20px));
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 24px;
   min-height: 100dvh;
-  height: 100dvh;
   justify-content: center;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
 }
 
 .ide-dice-prompt {
@@ -1726,16 +1721,13 @@
   z-index: 10;
   width: 100%;
   max-width: 380px;
-  padding: 20px 20px;
+  padding: max(20px, env(safe-area-inset-top, 20px)) 20px max(20px, env(safe-area-inset-bottom, 20px));
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 22px;
   min-height: 100dvh;
-  height: 100dvh;
   justify-content: center;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
 }
 
 .ide-flip-prompt {
@@ -1882,17 +1874,6 @@
   color: rgba(168, 196, 255, 0.4);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-}
-
-/* ── Activity screen safe area ── */
-@supports (padding-bottom: env(safe-area-inset-bottom)) {
-  .ide-act-inner,
-  .ide-wheel-inner,
-  .ide-dice-inner,
-  .ide-flip-inner {
-    padding-bottom: max(20px, env(safe-area-inset-bottom));
-    padding-top: max(20px, env(safe-area-inset-top));
-  }
 }
 
 /* ── Compact landscape ── */
@@ -3301,16 +3282,13 @@
   z-index: 10;
   width: 100%;
   max-width: 420px;
-  padding: 20px 20px;
+  padding: max(20px, env(safe-area-inset-top, 20px)) 20px max(20px, env(safe-area-inset-bottom, 20px));
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 20px;
   min-height: 100dvh;
-  height: 100dvh;
   justify-content: center;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
 }
 
 .ide-tot-choose-wrap {
@@ -3445,12 +3423,6 @@
   margin: 0;
 }
 
-@supports (padding-bottom: env(safe-area-inset-bottom)) {
-  .ide-tot-inner {
-    padding-bottom: max(20px, env(safe-area-inset-bottom));
-    padding-top: max(20px, env(safe-area-inset-top));
-  }
-}
 
 /* ═══════════════════════════════════════════════════════════
    MYSTERY DOORS
@@ -3461,16 +3433,13 @@
   z-index: 10;
   width: 100%;
   max-width: 480px;
-  padding: 20px 20px;
+  padding: max(20px, env(safe-area-inset-top, 20px)) 20px max(20px, env(safe-area-inset-bottom, 20px));
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 20px;
   min-height: 100dvh;
-  height: 100dvh;
   justify-content: center;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
 }
 
 .ide-doors-select-wrap {
@@ -3656,12 +3625,6 @@
   margin: 0;
 }
 
-@supports (padding-bottom: env(safe-area-inset-bottom)) {
-  .ide-doors-inner {
-    padding-bottom: max(20px, env(safe-area-inset-bottom));
-    padding-top: max(20px, env(safe-area-inset-top));
-  }
-}
 
 /* ═══════════════════════════════════════════════════════════
    MOOD METER
@@ -3672,16 +3635,13 @@
   z-index: 10;
   width: 100%;
   max-width: 420px;
-  padding: 20px 20px;
+  padding: max(20px, env(safe-area-inset-top, 20px)) 20px max(20px, env(safe-area-inset-bottom, 20px));
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 20px;
   min-height: 100dvh;
-  height: 100dvh;
   justify-content: center;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
 }
 
 .ide-mood-slider-wrap {
@@ -3851,12 +3811,6 @@
   margin: 0;
 }
 
-@supports (padding-bottom: env(safe-area-inset-bottom)) {
-  .ide-mood-inner {
-    padding-bottom: max(20px, env(safe-area-inset-bottom));
-    padding-top: max(20px, env(safe-area-inset-top));
-  }
-}
 
 @media (max-height: 600px) {
   .ide-tot-inner, .ide-doors-inner, .ide-mood-inner { gap: 14px; }

@@ -18,7 +18,7 @@ interface Activity {
 
 const ACTIVITIES: Activity[] = [
   { id: 'wheel',      icon: '🎡', title: 'Draai het rad',         sub: 'Laat het lot beslissen',        glow: '#F97316' },
-  { id: 'flip',       icon: '🃏', title: 'Kies een kaart',        sub: 'Ontdek jouw boodschap',         glow: '#EC4899' },
+  { id: 'flip',       icon: '🎵', title: 'Kies een kaart',        sub: 'Ontdek jouw boodschap',         glow: '#EC4899' },
   { id: 'dice',       icon: '🎲', title: 'Challenge dobbelaar',   sub: 'Ontvang een sociale opdracht',  glow: '#22D3EE' },
   { id: 'thisorthat', icon: '🔥', title: 'This or That',          sub: 'Wat kies jij?',                 glow: '#EF4444', badge: 'Nieuw' },
   { id: 'doors',      icon: '🚪', title: 'Mystery Deuren',        sub: 'Kies jouw deur',                glow: '#FFD700', badge: 'Nieuw' },
