@@ -5,7 +5,7 @@ import { BACKGROUNDS, randomFrom } from './ide-data';
 import { useRef } from 'react';
 import IdeLogo from './IdeLogo';
 
-export type ActivityType = 'wheel' | 'dice' | 'flip' | 'emotion';
+export type ActivityType = 'wheel' | 'dice' | 'flip' | 'emotion' | 'thisorthat' | 'doors' | 'mood';
 
 interface Activity {
   id: ActivityType;
@@ -13,13 +13,17 @@ interface Activity {
   title: string;
   sub: string;
   glow: string;
+  badge?: string;
 }
 
 const ACTIVITIES: Activity[] = [
-  { id: 'wheel',   icon: '🎡', title: 'Draai het rad',    sub: 'Laat het lot beslissen',     glow: '#F97316' },
-  { id: 'dice',    icon: '🎲', title: 'Gooi de dobbelsteen', sub: 'Ontvang een uitdaging',    glow: '#22D3EE' },
-  { id: 'flip',    icon: '🃏', title: 'Draai een kaart om', sub: 'Ontdek jouw boodschap',    glow: '#EC4899' },
-  { id: 'emotion', icon: '😊', title: 'Kies een emotie',  sub: 'Hoe voel jij je vandaag?',   glow: '#FFD700' },
+  { id: 'wheel',      icon: '🎡', title: 'Draai het rad',         sub: 'Laat het lot beslissen',        glow: '#F97316' },
+  { id: 'flip',       icon: '🃏', title: 'Kies een kaart',        sub: 'Ontdek jouw boodschap',         glow: '#EC4899' },
+  { id: 'dice',       icon: '🎲', title: 'Challenge dobbelaar',   sub: 'Ontvang een sociale opdracht',  glow: '#22D3EE' },
+  { id: 'thisorthat', icon: '🔥', title: 'This or That',          sub: 'Wat kies jij?',                 glow: '#EF4444', badge: 'Nieuw' },
+  { id: 'doors',      icon: '🚪', title: 'Mystery Deuren',        sub: 'Kies jouw deur',                glow: '#FFD700', badge: 'Nieuw' },
+  { id: 'mood',       icon: '❤️', title: 'Mood Meter',            sub: 'Hoe voel jij je vandaag?',      glow: '#A78BFA', badge: 'Nieuw' },
+  { id: 'emotion',    icon: '😊', title: 'Kies een emotie',       sub: 'Direct kiezen',                 glow: '#6B9FD4' },
 ];
 
 interface ActivitySelectProps {
@@ -32,7 +36,7 @@ export default function ActivitySelect({ staff, onSelect }: ActivitySelectProps)
 
   const container = {
     hidden: {},
-    show: { transition: { staggerChildren: 0.08 } },
+    show: { transition: { staggerChildren: 0.07 } },
   };
 
   const card = {
@@ -45,7 +49,6 @@ export default function ActivitySelect({ staff, onSelect }: ActivitySelectProps)
 
   return (
     <div className="ide-screen">
-      {/* Cinematic BG */}
       <motion.div
         className="ide-bg-image"
         style={{ backgroundImage: `url(${bgRef.current})` }}
@@ -55,20 +58,16 @@ export default function ActivitySelect({ staff, onSelect }: ActivitySelectProps)
       />
       <div className="ide-bg-overlay" />
 
-      {/* Animated orbs */}
-      <motion.div
-        className="ide-orb ide-orb-home-1"
+      <motion.div className="ide-orb ide-orb-home-1"
         animate={{ x: [0, 25, 0], y: [0, -18, 0] }}
         transition={{ duration: 13, repeat: Infinity, ease: 'easeInOut' }}
       />
-      <motion.div
-        className="ide-orb ide-orb-home-2"
+      <motion.div className="ide-orb ide-orb-home-2"
         animate={{ x: [0, -18, 0], y: [0, 22, 0] }}
         transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut', delay: 3 }}
       />
 
       <div className="ide-act-inner">
-        {/* Header */}
         <motion.div
           className="ide-act-header"
           initial={{ opacity: 0, y: -20 }}
@@ -81,7 +80,6 @@ export default function ActivitySelect({ staff, onSelect }: ActivitySelectProps)
           <p className="ide-home-staff">{staff.name} · {staff.city}</p>
         </motion.div>
 
-        {/* Activity cards */}
         <motion.div
           className="ide-act-grid"
           variants={container}
@@ -103,7 +101,6 @@ export default function ActivitySelect({ staff, onSelect }: ActivitySelectProps)
               className="ide-act-card"
               style={{ '--act-glow': act.glow } as React.CSSProperties}
             >
-              {/* Subtle background glow */}
               <motion.div
                 className="ide-act-card-glow"
                 style={{ background: `radial-gradient(ellipse at 50% 0%, ${act.glow}18 0%, transparent 70%)` }}
@@ -115,16 +112,18 @@ export default function ActivitySelect({ staff, onSelect }: ActivitySelectProps)
                 className="ide-act-icon"
                 animate={{ scale: [1, 1.06, 1] }}
                 transition={{ duration: 2.5 + Math.random(), repeat: Infinity, ease: 'easeInOut' }}
-              >
-                {act.icon}
-              </motion.span>
+              >{act.icon}</motion.span>
 
               <div className="ide-act-text">
-                <span className="ide-act-name">{act.title}</span>
+                <span className="ide-act-name">
+                  {act.title}
+                  {act.badge && (
+                    <span className="ide-act-badge">{act.badge}</span>
+                  )}
+                </span>
                 <span className="ide-act-desc">{act.sub}</span>
               </div>
 
-              {/* Tap arrow */}
               <motion.span
                 className="ide-act-arrow"
                 animate={{ x: [0, 3, 0] }}

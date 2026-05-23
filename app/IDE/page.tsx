@@ -8,6 +8,9 @@ import IdeHome from '@/components/ide/IdeHome';
 import SpinWheel from '@/components/ide/SpinWheel';
 import DiceRoll from '@/components/ide/DiceRoll';
 import FlipCard from '@/components/ide/FlipCard';
+import ThisOrThat from '@/components/ide/ThisOrThat';
+import MysteryDoors from '@/components/ide/MysteryDoors';
+import MoodMeter from '@/components/ide/MoodMeter';
 import MessageReveal from '@/components/ide/MessageReveal';
 import IdeCard from '@/components/ide/IdeCard';
 import CameraCapture from '@/components/ide/CameraCapture';
@@ -27,6 +30,9 @@ type Screen =
   | 'wheel'
   | 'dice'
   | 'flip'
+  | 'thisorthat'
+  | 'doors'
+  | 'mood'
   | 'emotion'
   | 'reveal'
   | 'story'
@@ -102,10 +108,13 @@ export default function IdePage() {
 
   function handleActivitySelect(activity: ActivityType) {
     setAttract(false);
-    if      (activity === 'emotion') setScreen('emotion');
-    else if (activity === 'wheel')   setScreen('wheel');
-    else if (activity === 'dice')    setScreen('dice');
-    else if (activity === 'flip')    setScreen('flip');
+    if      (activity === 'emotion')    setScreen('emotion');
+    else if (activity === 'wheel')      setScreen('wheel');
+    else if (activity === 'dice')       setScreen('dice');
+    else if (activity === 'flip')       setScreen('flip');
+    else if (activity === 'thisorthat') setScreen('thisorthat');
+    else if (activity === 'doors')      setScreen('doors');
+    else if (activity === 'mood')       setScreen('mood');
   }
 
   function handleActivityResult(emotionKey: EmotionKey, message: string, bg?: string) {
@@ -195,6 +204,24 @@ export default function IdePage() {
         {screen === 'flip' && !attract && (
           <motion.div key="flip" variants={variants} initial="enter" animate="center" exit="exit" className="ide-page-layer">
             <FlipCard onResult={(ek, msg) => handleActivityResult(ek, msg)} onBack={handleBackToSelect} />
+          </motion.div>
+        )}
+
+        {screen === 'thisorthat' && !attract && (
+          <motion.div key="thisorthat" variants={variants} initial="enter" animate="center" exit="exit" className="ide-page-layer">
+            <ThisOrThat onResult={(ek, msg) => handleActivityResult(ek, msg)} onBack={handleBackToSelect} />
+          </motion.div>
+        )}
+
+        {screen === 'doors' && !attract && (
+          <motion.div key="doors" variants={variants} initial="enter" animate="center" exit="exit" className="ide-page-layer">
+            <MysteryDoors onResult={(ek, msg) => handleActivityResult(ek, msg)} onBack={handleBackToSelect} />
+          </motion.div>
+        )}
+
+        {screen === 'mood' && !attract && (
+          <motion.div key="mood" variants={variants} initial="enter" animate="center" exit="exit" className="ide-page-layer">
+            <MoodMeter onResult={(ek, msg) => handleActivityResult(ek, msg)} onBack={handleBackToSelect} />
           </motion.div>
         )}
 

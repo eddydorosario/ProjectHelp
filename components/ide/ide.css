@@ -2675,3 +2675,925 @@
 .ide-root {
   touch-action: manipulation;
 }
+
+/* ═══════════════════════════════════════════════════════════
+   ACTIVITY BADGE (ActivitySelect "Nieuw" label)
+   ═══════════════════════════════════════════════════════════ */
+
+.ide-act-badge {
+  display: inline-block;
+  margin-left: 7px;
+  padding: 2px 8px;
+  border-radius: 100px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: linear-gradient(135deg, #f97316cc, #ef4444cc);
+  color: #fff;
+  vertical-align: middle;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SPIN WHEEL — EXPANDED (ambient glow, suspense, result)
+   ═══════════════════════════════════════════════════════════ */
+
+.ide-wheel-ambient-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: opacity;
+  z-index: 1;
+}
+
+.ide-wheel-status {
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: rgba(168, 196, 255, 0.6);
+  text-align: center;
+  margin: 0;
+}
+
+.ide-wheel-status-glow {
+  color: rgba(235, 243, 255, 0.9);
+}
+
+.ide-wheel-status-suspense {
+  color: rgba(255, 210, 80, 0.9);
+}
+
+.ide-wheel-suspense-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+}
+
+.ide-wheel-peek {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 22px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 210, 80, 0.25);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  width: 100%;
+}
+
+.ide-wheel-peek-emoji {
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
+.ide-wheel-peek-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: rgba(255, 210, 80, 0.85);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ide-wheel-unlock-btn {
+  min-width: 220px;
+  padding: 16px 28px;
+  border-radius: 16px;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  border: none;
+  will-change: transform, box-shadow;
+}
+
+.ide-wheel-result-full {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 22px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid;
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.ide-wheel-result-category {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(168, 196, 255, 0.55);
+}
+
+.ide-wheel-result-emoji-big {
+  font-size: 3rem;
+  line-height: 1;
+  will-change: transform;
+}
+
+.ide-wheel-result-cat-label {
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: rgba(235, 243, 255, 0.96);
+}
+
+.ide-wheel-result-mood {
+  font-size: 1rem;
+  font-weight: 500;
+  color: rgba(200, 220, 255, 0.75);
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   FLIP CARD — EXPANDED (mystery card grid, zoom, reveal)
+   ═══════════════════════════════════════════════════════════ */
+
+.ide-flip-select-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+}
+
+.ide-flip-prompt {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: rgba(168, 196, 255, 0.6);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin: 0;
+  text-align: center;
+}
+
+.ide-flip-card-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  width: 100%;
+}
+
+.ide-flip-mystery-card {
+  aspect-ratio: 2 / 3;
+  border-radius: 14px;
+  background: rgba(13, 25, 42, 0.9);
+  border: 1.5px solid rgba(168, 196, 255, 0.16);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform, box-shadow;
+}
+
+.ide-flip-mystery-border {
+  position: absolute;
+  inset: 0;
+  border-radius: 13px;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.ide-flip-mystery-symbol {
+  font-size: 1.4rem;
+  line-height: 1;
+  position: relative;
+  z-index: 1;
+  will-change: transform;
+}
+
+.ide-flip-mystery-symbol-lg {
+  font-size: 2.5rem;
+}
+
+.ide-flip-mystery-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.ide-flip-zoom-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  width: 100%;
+}
+
+.ide-flip-center-card {
+  width: 160px;
+  aspect-ratio: 2 / 3;
+  border-radius: 22px;
+  background: rgba(13, 25, 42, 0.95);
+  border: 2px solid rgba(168, 196, 255, 0.2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  gap: 10px;
+}
+
+.ide-flip-tap-hint {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: rgba(168, 196, 255, 0.5);
+}
+
+.ide-flip-orbit {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.ide-flip-reveal-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  width: 100%;
+}
+
+.ide-flip-reveal-card {
+  width: 100%;
+  padding: 32px 24px;
+  border-radius: 24px;
+  border: 1.5px solid;
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.ide-flip-reveal-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: opacity, transform;
+}
+
+.ide-flip-reveal-symbol {
+  font-size: 2.4rem;
+  line-height: 1;
+  position: relative;
+  z-index: 1;
+  will-change: transform;
+}
+
+.ide-flip-reveal-quote {
+  font-size: 1.08rem;
+  font-weight: 600;
+  line-height: 1.55;
+  color: rgba(235, 243, 255, 0.95);
+  letter-spacing: -0.01em;
+  position: relative;
+  z-index: 1;
+  margin: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   DICE ROLL — EXPANDED (challenge card)
+   ═══════════════════════════════════════════════════════════ */
+
+.ide-dice-challenge-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+}
+
+.ide-dice-challenge-card {
+  width: 100%;
+  padding: 28px 24px;
+  border-radius: 24px;
+  border: 1.5px solid;
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.ide-dice-challenge-icon {
+  font-size: 2.4rem;
+  line-height: 1;
+  position: relative;
+  z-index: 1;
+  will-change: transform;
+}
+
+.ide-dice-challenge-text {
+  font-size: 1.12rem;
+  font-weight: 700;
+  line-height: 1.45;
+  color: rgba(235, 243, 255, 0.96);
+  letter-spacing: -0.01em;
+  position: relative;
+  z-index: 1;
+  margin: 0;
+}
+
+.ide-dice-challenge-sub {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: rgba(200, 220, 255, 0.65);
+  line-height: 1.5;
+  position: relative;
+  z-index: 1;
+  margin: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   THIS OR THAT
+   ═══════════════════════════════════════════════════════════ */
+
+.ide-tot-inner {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 420px;
+  padding: 20px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  height: 100dvh;
+  justify-content: center;
+}
+
+.ide-tot-choose-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+}
+
+.ide-tot-question {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: rgba(235, 243, 255, 0.92);
+  letter-spacing: -0.01em;
+  text-align: center;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.ide-tot-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+  position: relative;
+}
+
+.ide-tot-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 28px 16px;
+  border-radius: 22px;
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  cursor: pointer;
+  color: inherit;
+  position: relative;
+  overflow: hidden;
+  will-change: transform, box-shadow;
+  min-height: 150px;
+}
+
+.ide-tot-card-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.ide-tot-card-label {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: rgba(235, 243, 255, 0.96);
+  letter-spacing: -0.02em;
+  text-align: center;
+  line-height: 1.2;
+  position: relative;
+  z-index: 1;
+}
+
+.ide-tot-or-divider {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #04060a;
+  border: 1.5px solid rgba(168, 196, 255, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: rgba(168, 196, 255, 0.5);
+}
+
+.ide-tot-reveal-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  width: 100%;
+}
+
+.ide-tot-chosen-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 18px;
+  border-radius: 100px;
+  border: 1.5px solid;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  backdrop-filter: blur(10px);
+}
+
+.ide-tot-reveal-card {
+  width: 100%;
+  padding: 30px 24px;
+  border-radius: 24px;
+  border: 1.5px solid;
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.ide-tot-reveal-text {
+  font-size: 1.08rem;
+  font-weight: 600;
+  line-height: 1.55;
+  color: rgba(235, 243, 255, 0.95);
+  letter-spacing: -0.01em;
+  position: relative;
+  z-index: 1;
+  margin: 0;
+}
+
+@supports (padding-bottom: env(safe-area-inset-bottom)) {
+  .ide-tot-inner {
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+    padding-top: max(20px, env(safe-area-inset-top));
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MYSTERY DOORS
+   ═══════════════════════════════════════════════════════════ */
+
+.ide-doors-inner {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 480px;
+  padding: 20px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  height: 100dvh;
+  justify-content: center;
+}
+
+.ide-doors-select-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  width: 100%;
+}
+
+.ide-doors-prompt {
+  font-size: 1rem;
+  font-weight: 600;
+  color: rgba(200, 220, 255, 0.8);
+  text-align: center;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.ide-doors-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  width: 100%;
+}
+
+.ide-door-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 10px 20px;
+  border-radius: 22px;
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+  color: inherit;
+  position: relative;
+  overflow: hidden;
+  will-change: transform, box-shadow;
+  min-height: 180px;
+}
+
+.ide-door-frame {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 52px;
+  height: 70px;
+  border: 2px solid;
+  border-radius: 26px 26px 4px 4px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 8px;
+}
+
+.ide-door-arch {
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  right: -1px;
+  height: 30px;
+  border-radius: 24px 24px 0 0;
+  border: 2px solid;
+  border-bottom: none;
+}
+
+.ide-door-knob {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  will-change: transform;
+}
+
+.ide-door-glow-ring {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.ide-door-label {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+}
+
+.ide-door-name {
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.ide-door-energy {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: rgba(168, 196, 255, 0.5);
+  letter-spacing: 0.03em;
+}
+
+.ide-doors-opening-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  flex: 1;
+}
+
+.ide-door-opening {
+  width: 180px;
+  height: 240px;
+  border-radius: 26px 26px 8px 8px;
+  border: 2px solid;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ide-door-opening-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.ide-door-opening-knob {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  position: relative;
+  z-index: 1;
+  will-change: transform, opacity;
+}
+
+.ide-doors-reveal-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  width: 100%;
+}
+
+.ide-doors-reveal-card {
+  width: 100%;
+  padding: 36px 26px 30px;
+  border-radius: 26px;
+  border: 1.5px solid;
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.ide-doors-reveal-label {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  position: relative;
+  z-index: 1;
+}
+
+.ide-doors-reveal-text {
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.55;
+  color: rgba(235, 243, 255, 0.95);
+  letter-spacing: -0.01em;
+  position: relative;
+  z-index: 1;
+  margin: 0;
+}
+
+@supports (padding-bottom: env(safe-area-inset-bottom)) {
+  .ide-doors-inner {
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+    padding-top: max(20px, env(safe-area-inset-top));
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MOOD METER
+   ═══════════════════════════════════════════════════════════ */
+
+.ide-mood-inner {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 420px;
+  padding: 20px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  height: 100dvh;
+  justify-content: center;
+}
+
+.ide-mood-slider-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  width: 100%;
+}
+
+.ide-mood-question {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: rgba(235, 243, 255, 0.92);
+  letter-spacing: -0.01em;
+  text-align: center;
+  margin: 0;
+}
+
+.ide-mood-active-display {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.ide-mood-active-emoji {
+  font-size: 3.2rem;
+  line-height: 1;
+  display: block;
+  will-change: transform;
+}
+
+.ide-mood-active-label {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  transition: color 0.3s;
+}
+
+.ide-mood-track-wrap {
+  position: relative;
+  width: 100%;
+  height: 52px;
+  display: flex;
+  align-items: center;
+}
+
+.ide-mood-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 6px;
+  border-radius: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.ide-mood-stops {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+}
+
+.ide-mood-stop {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.ide-mood-stop-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  will-change: transform;
+}
+
+.ide-mood-stop-label {
+  font-size: 1rem;
+  line-height: 1;
+  margin-top: 16px;
+  transition: color 0.3s, opacity 0.3s;
+}
+
+.ide-mood-orb {
+  position: absolute;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  will-change: transform;
+  z-index: 2;
+}
+.ide-mood-orb:active { cursor: grabbing; }
+
+.ide-mood-range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  -webkit-appearance: none;
+  z-index: 3;
+}
+
+.ide-mood-reveal-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  width: 100%;
+}
+
+.ide-mood-reveal-card {
+  width: 100%;
+  padding: 36px 26px 30px;
+  border-radius: 26px;
+  border: 1.5px solid;
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.ide-mood-reveal-emoji {
+  font-size: 3.4rem;
+  line-height: 1;
+  position: relative;
+  z-index: 1;
+  will-change: transform;
+}
+
+.ide-mood-reveal-label {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  position: relative;
+  z-index: 1;
+}
+
+.ide-mood-reveal-text {
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.55;
+  color: rgba(235, 243, 255, 0.95);
+  letter-spacing: -0.01em;
+  position: relative;
+  z-index: 1;
+  margin: 0;
+}
+
+@supports (padding-bottom: env(safe-area-inset-bottom)) {
+  .ide-mood-inner {
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+    padding-top: max(20px, env(safe-area-inset-top));
+  }
+}
+
+@media (max-height: 600px) {
+  .ide-tot-inner, .ide-doors-inner, .ide-mood-inner { gap: 14px; }
+  .ide-tot-card { min-height: 110px; padding: 16px 12px; }
+  .ide-door-card { min-height: 130px; }
+  .ide-door-frame { width: 40px; height: 54px; top: 12px; }
+  .ide-mood-active-emoji { font-size: 2.2rem; }
+  .ide-mood-reveal-emoji { font-size: 2.4rem; }
+}
