@@ -122,7 +122,7 @@ export default function MessageReveal({ emotionKey, message, bg, onViewCard, onR
               animate={{ opacity: 1 }}
               transition={{ delay: 0.55, duration: 0.4 }}
             >
-              IDE 💙 by Project HELP
+              ProjectHelp.nl
             </motion.p>
           </motion.div>
         )}

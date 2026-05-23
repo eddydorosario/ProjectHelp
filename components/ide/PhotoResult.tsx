@@ -115,7 +115,7 @@ async function compositeToBlob(
       // Brand footer in box
       ctx.font = '500 26px -apple-system, Inter, Helvetica, sans-serif';
       ctx.fillStyle = 'rgba(168,196,255,0.5)';
-      ctx.fillText('by Project HELP · projecthelp.nl', boxX + 40, boxY + boxH - 36);
+      ctx.fillText('ProjectHelp.nl', boxX + 40, boxY + boxH - 36);
 
       canvas.toBlob(blob => {
         if (blob) resolve(blob);
@@ -257,9 +257,9 @@ export default function PhotoResult({
       const file = new File([blob], `IDE-Moment-${emotion.label}.jpg`, { type: 'image/jpeg' });
 
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: 'Mijn IDE Moment', text: 'IDE Moment – by Project HELP' });
+        await navigator.share({ files: [file], title: 'Mijn IDE Moment', text: 'IDE Moment – ProjectHelp.nl' });
       } else if (navigator.share) {
-        await navigator.share({ title: 'Mijn IDE Moment', text: 'IDE Moment – by Project HELP' });
+        await navigator.share({ title: 'Mijn IDE Moment', text: 'IDE Moment – ProjectHelp.nl' });
       } else {
         // Fallback: download
         const url = URL.createObjectURL(blob);
@@ -340,7 +340,7 @@ export default function PhotoResult({
                 </span>
               </div>
               <p className="ide-photo-quote">"{message}"</p>
-              <p className="ide-photo-sub">by Project HELP · projecthelp.nl</p>
+              <p className="ide-photo-sub">ProjectHelp.nl</p>
             </div>
           </motion.div>
         )}

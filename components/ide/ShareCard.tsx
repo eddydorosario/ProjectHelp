@@ -97,8 +97,7 @@ export default function ShareCard({ emotionKey, message, bg, onBack, onReset }: 
               transition={{ delay: 0.55, duration: 0.4 }}
             >
               <div className="ide-share-divider" style={{ background: `linear-gradient(90deg, transparent, ${emotion.glow}, transparent)` }} />
-              <p className="ide-share-brand-line">by Project HELP</p>
-              <p className="ide-share-tagline">projecthelp.nl</p>
+              <p className="ide-share-brand-line">ProjectHelp.nl</p>
             </motion.div>
           </div>
         </div>

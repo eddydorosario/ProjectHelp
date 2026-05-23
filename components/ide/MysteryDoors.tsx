@@ -71,7 +71,7 @@ export default function MysteryDoors({ onResult, onBack }: MysteryDoorsProps) {
               <motion.p className="ide-doors-prompt"
                 initial={{ opacity: 0 }} animate={{ opacity: 1 }}
                 transition={{ delay: 0.2 }}
-              >Kies een deur. Elke deur draagt een andere energie.</motion.p>
+              >Kies jouw deur. Wat trekt jou aan?</motion.p>
 
               <div className="ide-doors-grid">
                 {MYSTERY_DOORS.map((d, i) => (

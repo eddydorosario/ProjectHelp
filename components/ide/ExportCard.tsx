@@ -190,7 +190,7 @@ const ExportCard = forwardRef<HTMLDivElement, ExportCardProps>(
               letterSpacing: '0.06em',
               textTransform: 'uppercase' as const,
             }}>
-              by Project HELP
+              ProjectHelp.nl
             </div>
             <div style={{
               fontSize: '12px',

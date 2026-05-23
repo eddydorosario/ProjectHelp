@@ -78,7 +78,7 @@ export default function MoodMeter({ onResult, onBack }: MoodMeterProps) {
               <motion.p className="ide-mood-question"
                 initial={{ opacity: 0 }} animate={{ opacity: 1 }}
                 transition={{ delay: 0.2 }}
-              >Hoe voel jij je vandaag?</motion.p>
+              >Waar zit jij vandaag?</motion.p>
 
               {/* Active mood display */}
               <motion.div

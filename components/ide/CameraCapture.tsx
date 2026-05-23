@@ -138,7 +138,7 @@ export default function CameraCapture({ emotionKey, message, onCapture, onCancel
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: facing, width: { ideal: 1080 }, height: { ideal: 1920 } },
+        video: { facingMode: facing },
         audio: false,
       });
       streamRef.current = stream;
@@ -262,7 +262,7 @@ export default function CameraCapture({ emotionKey, message, onCapture, onCancel
               <span className="ide-camera-message-emoji">{emotion.emoji}</span>
               <span className="ide-camera-message-text">"{message}"</span>
             </div>
-            <div className="ide-camera-message-brand" style={{ color: emotion.glow }}>IDE 💙 by Project HELP</div>
+            <div className="ide-camera-message-brand" style={{ color: emotion.glow }}>ProjectHelp.nl</div>
           </motion.div>
         )}
       </AnimatePresence>

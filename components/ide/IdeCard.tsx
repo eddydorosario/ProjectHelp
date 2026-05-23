@@ -132,8 +132,7 @@ function CardStyleA({ emotion, message, bg }: { emotion: EmotionEntry; message: 
       </div>
       <div className="ide-story-content ide-story-content-a">
         <motion.div className="ide-story-brand" initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.5 }}>
-          <span className="ide-story-logo">IDE 💙</span>
-          <span className="ide-story-by">by Project HELP</span>
+          <span className="ide-story-by">ProjectHelp.nl</span>
         </motion.div>
         <motion.div className="ide-story-center" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.5, duration: 0.65, ease: [0.22, 1, 0.36, 1] }}>
           <motion.div className="ide-story-emotion-large" animate={{ scale: [1, 1.08, 1] }} transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}>
@@ -191,8 +190,7 @@ function CardStyleC({ emotion, message, bg }: { emotion: EmotionEntry; message: 
         </motion.div>
         <motion.div className="ide-story-c-footer" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.75 }}>
           <div className="ide-story-c-badge" style={{ borderColor: `${emotion.glow}44`, background: `${emotion.glow}12` }}>
-            <span className="ide-story-logo ide-story-logo-sm">IDE 💙</span>
-            <span className="ide-story-by">by Project HELP</span>
+            <span className="ide-story-by">ProjectHelp.nl</span>
           </div>
         </motion.div>
       </div>

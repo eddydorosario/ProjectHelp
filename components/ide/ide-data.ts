@@ -187,12 +187,12 @@ export const MYSTERY_DOORS: MysteryDoor[] = [
   },
   {
     id: 'door3',
-    label: 'De Roze Deur',
-    energy: 'Warmte · Verbinding · Liefde',
-    glow: '#EC4899',
-    gradient: 'linear-gradient(160deg, #2d0a1a 0%, #1a0610 100%)',
-    reveal: 'Achter deze deur staat iemand die van jou houdt. Soms ben jij dat zelf.',
-    emotionKey: 'hoop',
+    label: 'De Rode Deur',
+    energy: 'Kracht · Energie · Passie',
+    glow: '#EF4444',
+    gradient: 'linear-gradient(160deg, #2d0606 0%, #1a0404 100%)',
+    reveal: 'Achter deze deur brandt vuur. Jouw vuur. Gebruik het om iets te bouwen dat telt.',
+    emotionKey: 'motivatie',
   },
 ];
 

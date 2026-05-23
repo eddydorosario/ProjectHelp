@@ -74,13 +74,13 @@ export function useExport(): UseExportReturn {
         await navigator.share({
           files: [file],
           title,
-          text: 'Mijn IDE Moment – by Project HELP',
+          text: 'Mijn IDE Moment – ProjectHelp.nl',
         });
         setExportState('success');
       } else if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
         // Share without files (older browsers)
         try {
-          await navigator.share({ title, text: 'Mijn IDE Moment – by Project HELP' });
+          await navigator.share({ title, text: 'Mijn IDE Moment – ProjectHelp.nl' });
           setExportState('success');
         } catch {
           triggerDownload(blob, 'IDE-Moment.png');

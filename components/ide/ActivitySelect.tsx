@@ -22,7 +22,7 @@ const ACTIVITIES: Activity[] = [
   { id: 'dice',       icon: '🎲', title: 'Challenge dobbelaar',   sub: 'Ontvang een sociale opdracht',  glow: '#22D3EE' },
   { id: 'thisorthat', icon: '🔥', title: 'This or That',          sub: 'Wat kies jij?',                 glow: '#EF4444', badge: 'Nieuw' },
   { id: 'doors',      icon: '🚪', title: 'Mystery Deuren',        sub: 'Kies jouw deur',                glow: '#FFD700', badge: 'Nieuw' },
-  { id: 'mood',       icon: '❤️', title: 'Mood Meter',            sub: 'Hoe voel jij je vandaag?',      glow: '#A78BFA', badge: 'Nieuw' },
+  { id: 'mood',       icon: '❤️', title: 'Mood Meter',            sub: 'Waar zit jij vandaag?',         glow: '#A78BFA', badge: 'Nieuw' },
   { id: 'emotion',    icon: '😊', title: 'Kies een emotie',       sub: 'Direct kiezen',                 glow: '#6B9FD4' },
 ];
 
