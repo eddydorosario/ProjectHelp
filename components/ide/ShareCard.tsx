@@ -1,6 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
+import Image from 'next/image';
 import { EMOTIONS } from './ide-data';
 import type { EmotionKey } from './ide-data';
 
@@ -68,7 +69,7 @@ export default function ShareCard({ emotionKey, message, bg, onBack, onReset }: 
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2, duration: 0.45 }}
             >
-              <div className="ide-share-logo">IDE 💙</div>
+              <Image src="/Logo_ide copy copy.png" alt="IDE" width={80} height={45} className="ide-share-logo-img" />
               <div
                 className="ide-share-emotion-pill"
                 style={{ borderColor: `${emotion.glow}88`, color: emotion.glow, background: `${emotion.glow}18` }}
@@ -97,7 +98,6 @@ export default function ShareCard({ emotionKey, message, bg, onBack, onReset }: 
               transition={{ delay: 0.55, duration: 0.4 }}
             >
               <div className="ide-share-divider" style={{ background: `linear-gradient(90deg, transparent, ${emotion.glow}, transparent)` }} />
-              <p className="ide-share-brand-line">ProjectHelp.nl</p>
             </motion.div>
           </div>
         </div>

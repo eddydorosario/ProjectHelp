@@ -1,6 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
+import Image from 'next/image';
 import { EMOTIONS } from './ide-data';
 import type { EmotionKey } from './ide-data';
 import { useState } from 'react';
@@ -116,14 +117,14 @@ export default function MessageReveal({ emotionKey, message, bg, onViewCard, onR
               "{message}"
             </motion.p>
 
-            <motion.p
+            <motion.div
               className="ide-message-brand"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.55, duration: 0.4 }}
             >
-              ProjectHelp.nl
-            </motion.p>
+              <Image src="/Logo_ide copy copy.png" alt="IDE" width={80} height={45} className="ide-message-brand-img" />
+            </motion.div>
           </motion.div>
         )}
 

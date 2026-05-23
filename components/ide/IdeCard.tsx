@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import Image from 'next/image';
 import { EMOTIONS, randomFrom } from './ide-data';
 import type { EmotionKey } from './ide-data';
 import { useExport } from './useExport';
@@ -132,7 +133,7 @@ function CardStyleA({ emotion, message, bg }: { emotion: EmotionEntry; message: 
       </div>
       <div className="ide-story-content ide-story-content-a">
         <motion.div className="ide-story-brand" initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.5 }}>
-          <span className="ide-story-by">ProjectHelp.nl</span>
+          <Image src="/Logo_ide copy copy.png" alt="IDE" width={90} height={51} className="ide-story-logo-img" />
         </motion.div>
         <motion.div className="ide-story-center" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.5, duration: 0.65, ease: [0.22, 1, 0.36, 1] }}>
           <motion.div className="ide-story-emotion-large" animate={{ scale: [1, 1.08, 1] }} transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}>
@@ -164,8 +165,7 @@ function CardStyleB({ emotion, message, bg }: { emotion: EmotionEntry; message: 
           <div className="ide-story-b-meta"><span className="ide-story-b-emotion">{emotion.emoji} {emotion.label}</span></div>
         </motion.div>
         <motion.div className="ide-story-b-brand" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }}>
-          <span className="ide-story-logo ide-story-logo-sm">IDE 💙</span>
-          <span className="ide-story-by">projecthelp.nl</span>
+          <Image src="/Logo_ide copy copy.png" alt="IDE" width={72} height={40} className="ide-story-logo-img" />
         </motion.div>
       </div>
       <motion.div className="ide-story-b-strip" style={{ background: `linear-gradient(180deg, transparent, ${emotion.glow}55, transparent)` }} animate={{ opacity: [0.4, 0.9, 0.4] }} transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }} />
@@ -190,7 +190,7 @@ function CardStyleC({ emotion, message, bg }: { emotion: EmotionEntry; message: 
         </motion.div>
         <motion.div className="ide-story-c-footer" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.75 }}>
           <div className="ide-story-c-badge" style={{ borderColor: `${emotion.glow}44`, background: `${emotion.glow}12` }}>
-            <span className="ide-story-by">ProjectHelp.nl</span>
+            <Image src="/Logo_ide copy copy.png" alt="IDE" width={72} height={40} className="ide-story-logo-img" />
           </div>
         </motion.div>
       </div>

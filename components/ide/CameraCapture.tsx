@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import Image from 'next/image';
 import { EMOTIONS } from './ide-data';
 import type { EmotionKey } from './ide-data';
 
@@ -262,7 +263,9 @@ export default function CameraCapture({ emotionKey, message, onCapture, onCancel
               <span className="ide-camera-message-emoji">{emotion.emoji}</span>
               <span className="ide-camera-message-text">"{message}"</span>
             </div>
-            <div className="ide-camera-message-brand" style={{ color: emotion.glow }}>ProjectHelp.nl</div>
+            <div className="ide-camera-message-brand">
+              <Image src="/Logo_ide copy copy.png" alt="IDE" width={64} height={36} className="ide-camera-brand-img" />
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

@@ -21,7 +21,7 @@ export default function IdeLogo({ className }: IdeLogoProps) {
         transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut' }}
       />
       <Image
-        src="/Logo_ide.png"
+        src="/Logo_ide copy copy.png"
         alt="IDE logo"
         width={400}
         height={225}

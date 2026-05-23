@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import Image from 'next/image';
 
 const ATTRACT_QUOTES = [
   { text: 'Jouw verhaal begint hier.', sub: 'Ontdek jouw IDE Moment' },
@@ -107,13 +108,19 @@ export default function AttractMode({ onInteract, staff }: AttractModeProps) {
 
       {/* Center content */}
       <div className="ide-attract-center">
-        {/* IDE Logo wordmark */}
+        {/* IDE Logo */}
         <motion.div
           className="ide-attract-logo"
-          animate={{ opacity: [0.75, 1, 0.75] }}
+          animate={{ opacity: [0.8, 1, 0.8] }}
           transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
         >
-          IDE 💙
+          <Image
+            src="/Logo_ide copy copy.png"
+            alt="IDE logo"
+            width={200}
+            height={113}
+            className="ide-attract-logo-img"
+          />
         </motion.div>
 
         {/* Quote rotator */}

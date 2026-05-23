@@ -1,6 +1,7 @@
 'use client';
 
 import { forwardRef } from 'react';
+import Image from 'next/image';
 import { EMOTIONS } from './ide-data';
 import type { EmotionKey } from './ide-data';
 
@@ -94,14 +95,7 @@ const ExportCard = forwardRef<HTMLDivElement, ExportCardProps>(
         }}>
           {/* Top — branding */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{
-              fontSize: '22px',
-              fontWeight: '800',
-              letterSpacing: '-0.02em',
-              color: 'rgba(235,243,255,0.95)',
-            }}>
-              IDE 💙
-            </div>
+            <Image src="/Logo_ide copy copy.png" alt="IDE" width={72} height={40} style={{ display: 'block' }} />
             <div style={{
               padding: '6px 14px',
               borderRadius: '100px',
@@ -183,23 +177,7 @@ const ExportCard = forwardRef<HTMLDivElement, ExportCardProps>(
               background: `linear-gradient(90deg, transparent, rgba(${rgb},0.5), transparent)`,
               marginBottom: '12px',
             }} />
-            <div style={{
-              fontSize: '13px',
-              fontWeight: '600',
-              color: 'rgba(168,196,255,0.55)',
-              letterSpacing: '0.06em',
-              textTransform: 'uppercase' as const,
-            }}>
-              ProjectHelp.nl
-            </div>
-            <div style={{
-              fontSize: '12px',
-              fontWeight: '500',
-              color: 'rgba(168,196,255,0.35)',
-              letterSpacing: '0.08em',
-            }}>
-              projecthelp.nl
-            </div>
+            <Image src="/Logo_ide copy copy.png" alt="IDE" width={72} height={40} style={{ display: 'block', opacity: 0.7 }} />
           </div>
         </div>
       </div>

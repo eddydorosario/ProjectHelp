@@ -183,10 +183,25 @@
   width: 100%;
   height: auto;
   display: block;
-  /* knock out the black background via screen blend */
   mix-blend-mode: screen;
   filter: drop-shadow(0 0 18px rgba(255, 210, 0, 0.35));
   border-radius: 8px;
+}
+
+/* ── Small logo image used inline across IDE screens ── */
+.ide-story-logo-img,
+.ide-share-logo-img,
+.ide-message-brand-img,
+.ide-camera-brand-img,
+.ide-attract-logo-img {
+  display: block;
+  height: auto;
+  mix-blend-mode: screen;
+  filter: drop-shadow(0 0 10px rgba(255, 210, 0, 0.3));
+}
+
+.ide-attract-logo-img {
+  filter: drop-shadow(0 0 16px rgba(255, 210, 0, 0.45));
 }
 
 /* ── SETUP CARD ── */
@@ -527,13 +542,12 @@
 }
 
 .ide-message-brand {
-  font-size: 0.76rem;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: rgba(168, 196, 255, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   position: relative;
   z-index: 1;
+  opacity: 0.7;
 }
 
 .ide-reveal-actions {
@@ -613,13 +627,8 @@
 }
 
 .ide-share-logo {
-  font-size: 1rem;
-  font-weight: 800;
-  background: linear-gradient(135deg, #e8f0ff 0%, #a8c4ff 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
 }
 
 .ide-share-emotion-pill {
@@ -2039,11 +2048,10 @@
 }
 
 .ide-camera-message-brand {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-align: center;
-  opacity: 0.7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.75;
 }
 
 /* ── Controls ── */
@@ -2397,10 +2405,9 @@
 }
 
 .ide-attract-logo {
-  font-size: 2rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  color: rgba(235, 243, 255, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   will-change: opacity;
 }
 
