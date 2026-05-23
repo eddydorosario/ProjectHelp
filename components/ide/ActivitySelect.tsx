@@ -29,9 +29,15 @@ const ACTIVITIES: Activity[] = [
 interface ActivitySelectProps {
   staff: { name: string; city: string; team: string; event: string };
   onSelect: (activity: ActivityType) => void;
+  activityOrder?: ActivityType[];
+  campaignGlow?: string;
+  campaignBadge?: string;
 }
 
-export default function ActivitySelect({ staff, onSelect }: ActivitySelectProps) {
+export default function ActivitySelect({ staff, onSelect, activityOrder, campaignGlow, campaignBadge }: ActivitySelectProps) {
+  const orderedActivities = activityOrder && activityOrder.length
+    ? activityOrder.map(id => ACTIVITIES.find(a => a.id === id)).filter(Boolean) as Activity[]
+    : ACTIVITIES;
   const bgRef = useRef(randomFrom(BACKGROUNDS));
 
   const container = {
@@ -80,13 +86,26 @@ export default function ActivitySelect({ staff, onSelect }: ActivitySelectProps)
           <p className="ide-home-staff">{staff.name} · {staff.city}</p>
         </motion.div>
 
+        {campaignBadge && (
+          <motion.div
+            className="ide-act-campaign-badge"
+            style={{ borderColor: `${campaignGlow ?? '#62acff'}55`, color: campaignGlow ?? '#62acff' }}
+            initial={{ opacity: 0, scale: 0.85 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.3, duration: 0.4 }}
+          >
+            <span className="ide-act-campaign-dot" style={{ background: campaignGlow ?? '#62acff' }} />
+            {campaignBadge}
+          </motion.div>
+        )}
+
         <motion.div
           className="ide-act-grid"
           variants={container}
           initial="hidden"
           animate="show"
         >
-          {ACTIVITIES.map(act => (
+          {orderedActivities.map(act => (
             <motion.button
               key={act.id}
               variants={card}

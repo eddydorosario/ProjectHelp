@@ -4,12 +4,13 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { LayoutDashboard, MessageSquare, Image as ImageIcon, Layers, CalendarDays, Users, Settings, ArrowLeft, Menu, X, Zap, LogOut, ChartBar as BarChart2, Gamepad2 } from 'lucide-react';
+import { LayoutDashboard, MessageSquare, Image as ImageIcon, Layers, CalendarDays, Users, Settings, ArrowLeft, Menu, X, Zap, LogOut, ChartBar as BarChart2, Gamepad2, Megaphone } from 'lucide-react';
 import { ideAdminLogout } from './IdeAdminPinGate';
 
 const NAV = [
   { href: '/IDE/admin',             label: 'Dashboard',        icon: LayoutDashboard, exact: true },
   { href: '/IDE/admin/analytics',   label: 'Analytics',        icon: BarChart2 },
+  { href: '/IDE/admin/campaigns',   label: 'Campagnes',        icon: Megaphone },
   { href: '/IDE/admin/activities',  label: 'Activiteiten',     icon: Gamepad2 },
   { href: '/IDE/admin/messages',    label: 'Berichten',        icon: MessageSquare },
   { href: '/IDE/admin/backgrounds', label: 'Achtergronden',    icon: ImageIcon },

@@ -22,6 +22,9 @@ import IdleCountdown from '@/components/ide/IdleCountdown';
 import { useIdleTimer } from '@/components/ide/useIdleTimer';
 import { MESSAGES, randomFrom } from '@/components/ide/ide-data';
 import type { EmotionKey } from '@/components/ide/ide-data';
+import CampaignIntroScreen from '@/components/ide/campaign/CampaignIntroScreen';
+import { useIdeCampaign } from '@/components/ide/campaign/useIdeCampaign';
+import { incrementCampaignInteraction } from '@/components/ide/campaign/ide-campaign-store';
 import '@/components/ide/ide.css';
 
 type Screen =
@@ -39,9 +42,7 @@ type Screen =
   | 'camera'
   | 'photo';
 
-// Screens where the idle timer should be suspended
 const PAUSE_IDLE_ON: Screen[] = ['camera', 'photo', 'setup'];
-// Screens where attract mode can kick in (only activity-select = idle after one session)
 const ATTRACT_ON:    Screen[] = ['activity-select'];
 
 interface Staff { name: string; city: string; team: string; event: string; }
@@ -56,10 +57,10 @@ const variants: Variants = {
   exit:   { opacity: 0, scale: 0.96, filter: 'blur(6px)', transition: { duration: 0.4, ease } },
 };
 
-const FALLBACK_BG = '/ide/backgrounds/bg1.jpg';
-const IDLE_TIMEOUT    = 45_000; // 45s before countdown starts
-const IDLE_COUNTDOWN  = 20_000; // 20s countdown
-const ATTRACT_TIMEOUT = 60_000; // 60s before attract mode
+const FALLBACK_BG    = '/ide/backgrounds/bg1.jpg';
+const IDLE_TIMEOUT   = 45_000;
+const IDLE_COUNTDOWN = 20_000;
+const ATTRACT_TIMEOUT = 60_000;
 
 export default function IdePage() {
   const [screen,  setScreen]  = useState<Screen>('setup');
@@ -70,6 +71,8 @@ export default function IdePage() {
   const [attract, setAttract] = useState(false);
   const [hasHadSession, setHasHadSession] = useState(false);
 
+  const { campaign, glowColor, activityOrder, showIntro, dismissIntro } = useIdeCampaign();
+
   const isPaused = PAUSE_IDLE_ON.includes(screen);
 
   const handleAutoReset = useCallback(() => {
@@ -79,12 +82,9 @@ export default function IdePage() {
   }, [staff]);
 
   const handleAttractReset = useCallback(() => {
-    if (ATTRACT_ON.includes(screen)) {
-      setAttract(true);
-    }
+    if (ATTRACT_ON.includes(screen)) setAttract(true);
   }, [screen]);
 
-  // Short idle timer — shows countdown, then resets to activity-select
   const { secondsLeft, cancel: cancelIdle } = useIdleTimer({
     timeout:           IDLE_TIMEOUT,
     countdownDuration: IDLE_COUNTDOWN,
@@ -92,7 +92,6 @@ export default function IdePage() {
     paused: isPaused || screen === 'setup' || screen === 'activity-select' || attract,
   });
 
-  // Long attract timer — only fires from activity-select after at least one completed session
   useIdleTimer({
     timeout:           ATTRACT_TIMEOUT,
     countdownDuration: 1000,
@@ -100,7 +99,10 @@ export default function IdePage() {
     paused: isPaused || screen !== 'activity-select' || !hasHadSession,
   });
 
-  /* ── Navigation handlers ── */
+  function trackInteract() {
+    if (campaign) incrementCampaignInteraction(campaign.slug);
+  }
+
   function handleStart(s: Staff) {
     setStaff(s);
     setScreen('activity-select');
@@ -108,6 +110,7 @@ export default function IdePage() {
 
   function handleActivitySelect(activity: ActivityType) {
     setAttract(false);
+    trackInteract();
     if      (activity === 'emotion')    setScreen('emotion');
     else if (activity === 'wheel')      setScreen('wheel');
     else if (activity === 'dice')       setScreen('dice');
@@ -150,26 +153,36 @@ export default function IdePage() {
   function handleBackToSelect() { setScreen('activity-select'); }
   function handleBackToStory()  { setScreen('story'); }
 
-  function handleAttractInteract() {
-    setAttract(false);
-  }
+  function handleAttractInteract() { setAttract(false); }
 
-  // Theme-derived glow
-  const themeGlow = theme.glow;
+  const themeGlow = campaign ? glowColor : theme.glow;
 
   return (
     <div
       className="ide-root"
       style={{ '--theme-glow': themeGlow } as React.CSSProperties}
     >
+      {/* ── Campaign intro screen ── */}
+      <AnimatePresence>
+        {showIntro && campaign && (
+          <motion.div
+            key="campaign-intro"
+            className="ide-page-layer"
+            style={{ zIndex: 60 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.5 } }}
+          >
+            <CampaignIntroScreen campaign={campaign} onDismiss={dismissIntro} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* ── Attract mode ── */}
       <AnimatePresence>
         {attract && (
           <motion.div key="attract" className="ide-page-layer" style={{ zIndex: 50 }}>
-            <AttractMode
-              onInteract={handleAttractInteract}
-              staff={staff}
-            />
+            <AttractMode onInteract={handleAttractInteract} staff={staff} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -177,7 +190,7 @@ export default function IdePage() {
       {/* ── Main screens ── */}
       <AnimatePresence mode="wait">
 
-        {screen === 'setup' && !attract && (
+        {screen === 'setup' && !attract && !showIntro && (
           <motion.div key="setup" variants={variants} initial="enter" animate="center" exit="exit" className="ide-page-layer">
             <StaffSetup onStart={handleStart} />
           </motion.div>
@@ -185,7 +198,13 @@ export default function IdePage() {
 
         {screen === 'activity-select' && staff && !attract && (
           <motion.div key="activity-select" variants={variants} initial="enter" animate="center" exit="exit" className="ide-page-layer">
-            <ActivitySelect staff={staff} onSelect={handleActivitySelect} />
+            <ActivitySelect
+              staff={staff}
+              onSelect={handleActivitySelect}
+              activityOrder={activityOrder}
+              campaignGlow={campaign ? glowColor : undefined}
+              campaignBadge={campaign ? campaign.name : undefined}
+            />
           </motion.div>
         )}
 
@@ -285,7 +304,7 @@ export default function IdePage() {
       {staff && !attract && screen !== 'camera' && screen !== 'photo' && (
         <OutreachHUD
           staff={staff}
-          theme={theme}
+          theme={campaign ? { ...theme, glow: glowColor } : theme}
           onThemeChange={setTheme}
         />
       )}
