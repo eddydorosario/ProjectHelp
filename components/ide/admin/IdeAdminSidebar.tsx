@@ -4,7 +4,8 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { LayoutDashboard, MessageSquare, Image as ImageIcon, Layers, CalendarDays, Users, Settings, ArrowLeft, Menu, X, Zap } from 'lucide-react';
+import { LayoutDashboard, MessageSquare, Image as ImageIcon, Layers, CalendarDays, Users, Settings, ArrowLeft, Menu, X, Zap, LogOut } from 'lucide-react';
+import { ideAdminLogout } from './IdeAdminPinGate';
 
 const NAV = [
   { href: '/IDE/admin',             label: 'Dashboard',        icon: LayoutDashboard, exact: true },
@@ -63,10 +64,14 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
           <ArrowLeft className="w-3.5 h-3.5" />
           Terug naar IDE
         </Link>
-        <Link href="/admin" className="ide-adm-sidebar-back" style={{ marginTop: 4 }}>
+        <Link href="/admin" className="ide-adm-sidebar-back">
           <ArrowLeft className="w-3.5 h-3.5" />
           Hoofd admin
         </Link>
+        <button className="ide-adm-sidebar-back ide-adm-sidebar-logout" onClick={ideAdminLogout}>
+          <LogOut className="w-3.5 h-3.5" />
+          Uitloggen
+        </button>
       </div>
     </div>
   );

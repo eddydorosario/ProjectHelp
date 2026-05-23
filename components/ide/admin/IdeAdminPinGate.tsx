@@ -3,8 +3,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-const IDE_ADMIN_PIN = process.env.NEXT_PUBLIC_IDE_ADMIN_PIN ?? '1DE2';
+const IDE_ADMIN_PIN = process.env.NEXT_PUBLIC_IDE_ADMIN_PIN ?? '2525';
 const SESSION_KEY   = 'ide_admin_auth';
+
+export function ideAdminLogout() {
+  sessionStorage.removeItem(SESSION_KEY);
+  window.location.reload();
+}
 
 export default function IdeAdminPinGate({ children }: { children: React.ReactNode }) {
   const [authed, setAuthed] = useState(false);
@@ -80,7 +85,7 @@ export default function IdeAdminPinGate({ children }: { children: React.ReactNod
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
                 >
-                  Onjuiste PIN — probeer opnieuw.
+                  Onjuiste pincode
                 </motion.p>
               )}
             </AnimatePresence>
