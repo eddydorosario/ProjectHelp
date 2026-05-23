@@ -25,15 +25,6 @@ export interface IdeFrame {
   preview?: string; // CSS description for preview
 }
 
-export interface IdeEvent {
-  id: string;
-  name: string;
-  city: string;
-  glowColor: string;
-  active: boolean;
-  linkedBackgrounds: string[];
-}
-
 export interface IdeTeamMember {
   id: string;
   name: string;
@@ -84,13 +75,6 @@ export const DEFAULT_FRAMES: IdeFrame[] = [
   { id: 'f8', name: 'Story C',       category: 'story',  active: true,  preview: 'pill center' },
 ];
 
-export const DEFAULT_EVENTS: IdeEvent[] = [
-  { id: 'e1', name: 'MegaHelp 2026',         city: 'Amsterdam', glowColor: '#FFD700', active: true,  linkedBackgrounds: ['bg4', 'bg1'] },
-  { id: 'e2', name: 'Amsterdam Outreach',     city: 'Amsterdam', glowColor: '#EF4444', active: true,  linkedBackgrounds: ['bg1', 'bg4'] },
-  { id: 'e3', name: 'School Event Utrecht',   city: 'Utrecht',   glowColor: '#22D3EE', active: false, linkedBackgrounds: ['bg2', 'bg3'] },
-  { id: 'e4', name: 'Workshop Eindhoven',     city: 'Eindhoven', glowColor: '#EC4899', active: true,  linkedBackgrounds: ['bg5'] },
-];
-
 export const DEFAULT_TEAM_MEMBERS: IdeTeamMember[] = [
   { id: 't1', name: 'Yusuf Al-Amin',    city: 'Amsterdam', team: 'JVO',           active: true },
   { id: 't2', name: 'Layla Osman',      city: 'Rotterdam', team: 'Project HELP',  active: true },
@@ -125,7 +109,6 @@ export const STORE_KEYS = {
   messages:   'ide_admin_messages',
   backgrounds:'ide_admin_backgrounds',
   frames:     'ide_admin_frames',
-  events:     'ide_admin_events',
   team:       'ide_admin_team',
   settings:   'ide_admin_settings',
 } as const;

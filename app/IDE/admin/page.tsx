@@ -1,13 +1,27 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import IdeAdminShell from '@/components/ide/admin/IdeAdminShell';
 import { AdminPageHeader, StatCard, EMOTION_META } from '@/components/ide/admin/IdeAdminUI';
 import {
-  DEFAULT_MESSAGES, DEFAULT_BACKGROUNDS, DEFAULT_FRAMES, DEFAULT_EVENTS, DEFAULT_TEAM_MEMBERS,
+  DEFAULT_MESSAGES, DEFAULT_BACKGROUNDS, DEFAULT_FRAMES, DEFAULT_TEAM_MEMBERS,
   loadOrDefault, STORE_KEYS,
 } from '@/components/ide/admin/ide-admin-store';
+import { createClient } from '@supabase/supabase-js';
+
+const db = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+);
+
+interface IdeEvent {
+  id: string;
+  name: string;
+  city: string;
+  glow_color: string;
+  active: boolean;
+}
 
 const stagger = {
   container: { animate: { transition: { staggerChildren: 0.07 } } },
@@ -18,29 +32,36 @@ const stagger = {
 };
 
 export default function IdeAdminDashboard() {
-  const messages   = loadOrDefault(STORE_KEYS.messages,    DEFAULT_MESSAGES);
+  const messages    = loadOrDefault(STORE_KEYS.messages,    DEFAULT_MESSAGES);
   const backgrounds = loadOrDefault(STORE_KEYS.backgrounds, DEFAULT_BACKGROUNDS);
-  const frames     = loadOrDefault(STORE_KEYS.frames,      DEFAULT_FRAMES);
-  const events     = loadOrDefault(STORE_KEYS.events,      DEFAULT_EVENTS);
-  const team       = loadOrDefault(STORE_KEYS.team,        DEFAULT_TEAM_MEMBERS);
+  const frames      = loadOrDefault(STORE_KEYS.frames,      DEFAULT_FRAMES);
+  const team        = loadOrDefault(STORE_KEYS.team,        DEFAULT_TEAM_MEMBERS);
+
+  const [events, setEvents] = useState<IdeEvent[]>([]);
+
+  useEffect(() => {
+    db
+      .from('ide_events')
+      .select('id, name, city, glow_color, active')
+      .order('created_at', { ascending: false })
+      .then(({ data }) => setEvents(data ?? []));
+  }, []);
 
   const stats = [
-    { label: 'Actieve berichten',   value: messages.filter(m => m.active).length,   glow: '#EC4899', icon: '💬' },
-    { label: 'Achtergronden',       value: backgrounds.filter(b => b.active).length, glow: '#22D3EE', icon: '🌆' },
-    { label: 'Actieve evenementen', value: events.filter(e => e.active).length,      glow: '#FFD700', icon: '⚡' },
-    { label: 'IDE Frames',          value: frames.filter(f => f.active).length,      glow: '#EF4444', icon: '🎨' },
-    { label: 'Team leden',          value: team.filter(t => t.active).length,        glow: '#62acff', icon: '👥' },
-    { label: 'Totaal berichten',    value: messages.length,                          glow: '#A78BFA', icon: '📝' },
+    { label: 'Actieve berichten',   value: messages.filter(m => m.active).length,    glow: '#EC4899', icon: '💬' },
+    { label: 'Achtergronden',       value: backgrounds.filter(b => b.active).length,  glow: '#22D3EE', icon: '🌆' },
+    { label: 'Actieve evenementen', value: events.filter(e => e.active).length,       glow: '#FFD700', icon: '⚡' },
+    { label: 'IDE Frames',          value: frames.filter(f => f.active).length,       glow: '#EF4444', icon: '🎨' },
+    { label: 'Team leden',          value: team.filter(t => t.active).length,         glow: '#62acff', icon: '👥' },
+    { label: 'Totaal berichten',    value: messages.length,                           glow: '#A78BFA', icon: '📝' },
   ];
 
-  // Emotion distribution
   const emotionCounts = useMemo(() => {
     const counts: Record<string, number> = {};
     messages.forEach(m => { counts[m.emotionKey] = (counts[m.emotionKey] || 0) + 1; });
     return counts;
   }, [messages]);
 
-  // Recent messages
   const recent = [...messages].reverse().slice(0, 5);
 
   return (
@@ -145,9 +166,9 @@ export default function IdeAdminDashboard() {
               <div
                 key={ev.id}
                 className="ide-adm-event-chip"
-                style={{ borderColor: `${ev.glowColor}44`, background: `${ev.glowColor}12`, boxShadow: `0 0 18px ${ev.glowColor}14` }}
+                style={{ borderColor: `${ev.glow_color}44`, background: `${ev.glow_color}12`, boxShadow: `0 0 18px ${ev.glow_color}14` }}
               >
-                <div className="ide-adm-event-chip-dot" style={{ background: ev.glowColor }} />
+                <div className="ide-adm-event-chip-dot" style={{ background: ev.glow_color }} />
                 <span className="ide-adm-event-chip-name">{ev.name}</span>
                 <span className="ide-adm-event-chip-city">{ev.city}</span>
               </div>

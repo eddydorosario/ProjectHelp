@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 import IdeAdminShell from '@/components/ide/admin/IdeAdminShell';
@@ -8,49 +8,85 @@ import {
   AdminPageHeader, TogglePill, IdeAdminModal, FormField,
   AdminInput, AdminBtn,
 } from '@/components/ide/admin/IdeAdminUI';
-import {
-  type IdeEvent, DEFAULT_EVENTS, loadOrDefault, persist, STORE_KEYS,
-} from '@/components/ide/admin/ide-admin-store';
 import { CITIES } from '@/components/ide/ide-data';
+import { createClient } from '@supabase/supabase-js';
 
-function newId() { return `ev_${Date.now()}`; }
+// Use an untyped client for ide_events which is not in the generated types yet
+const db = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+);
+
+interface IdeEvent {
+  id: string;
+  name: string;
+  city: string;
+  glow_color: string;
+  active: boolean;
+  linked_backgrounds: string[];
+}
+
+type EventDraft = Omit<IdeEvent, 'id'>;
 
 const GLOW_PRESETS = ['#FFD700', '#EF4444', '#22D3EE', '#EC4899', '#62acff', '#A78BFA', '#22c55e', '#F97316'];
 
-const EMPTY: Omit<IdeEvent, 'id'> = {
-  name: '', city: '', glowColor: '#62acff', active: true, linkedBackgrounds: [],
+const EMPTY: EventDraft = {
+  name: '', city: '', glow_color: '#62acff', active: true, linked_backgrounds: [],
 };
 
 export default function EventsPage() {
   const [events,   setEvents]  = useState<IdeEvent[]>([]);
+  const [loading,  setLoading] = useState(true);
   const [editing,  setEditing] = useState<IdeEvent | null>(null);
   const [isNew,    setIsNew]   = useState(false);
-  const [draft,    setDraft]   = useState(EMPTY);
+  const [draft,    setDraft]   = useState<EventDraft>(EMPTY);
+  const [saving,   setSaving]  = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
-  useEffect(() => {
-    setEvents(loadOrDefault(STORE_KEYS.events, DEFAULT_EVENTS));
+  const fetchEvents = useCallback(async () => {
+    setLoading(true);
+    const { data } = await db
+      .from('ide_events')
+      .select('*')
+      .order('created_at', { ascending: false });
+    setEvents(data ?? []);
+    setLoading(false);
   }, []);
 
-  function save(list: IdeEvent[]) { setEvents(list); persist(STORE_KEYS.events, list); }
+  useEffect(() => { fetchEvents(); }, [fetchEvents]);
 
-  function openNew()  { setDraft(EMPTY); setIsNew(true); setEditing(null); }
+  function openNew() { setDraft(EMPTY); setIsNew(true); setEditing(null); }
   function openEdit(ev: IdeEvent) {
-    setDraft({ name: ev.name, city: ev.city, glowColor: ev.glowColor, active: ev.active, linkedBackgrounds: ev.linkedBackgrounds });
+    setDraft({ name: ev.name, city: ev.city, glow_color: ev.glow_color, active: ev.active, linked_backgrounds: ev.linked_backgrounds });
     setEditing(ev);
     setIsNew(false);
   }
   function closeModal() { setEditing(null); setIsNew(false); }
 
-  function submit() {
+  async function submit() {
     if (!draft.name.trim()) return;
-    if (isNew) save([{ id: newId(), ...draft }, ...events]);
-    else if (editing) save(events.map(e => e.id === editing.id ? { ...e, ...draft } : e));
+    setSaving(true);
+    if (isNew) {
+      await db.from('ide_events').insert({ ...draft });
+    } else if (editing) {
+      await db.from('ide_events').update({ ...draft }).eq('id', editing.id);
+    }
+    setSaving(false);
     closeModal();
+    fetchEvents();
   }
 
-  function toggleActive(id: string) { save(events.map(e => e.id === id ? { ...e, active: !e.active } : e)); }
-  function doDelete() { if (deleteId) save(events.filter(e => e.id !== deleteId)); setDeleteId(null); }
+  async function toggleActive(ev: IdeEvent) {
+    await db.from('ide_events').update({ active: !ev.active }).eq('id', ev.id);
+    setEvents(prev => prev.map(e => e.id === ev.id ? { ...e, active: !e.active } : e));
+  }
+
+  async function doDelete() {
+    if (!deleteId) return;
+    await db.from('ide_events').delete().eq('id', deleteId);
+    setDeleteId(null);
+    fetchEvents();
+  }
 
   return (
     <IdeAdminShell>
@@ -65,34 +101,36 @@ export default function EventsPage() {
           }
         />
 
-        <div className="ide-adm-events-grid">
-          {events.map(ev => (
-            <motion.div
-              key={ev.id}
-              className={`ide-adm-event-card${!ev.active ? ' ide-adm-event-card-inactive' : ''}`}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35 }}
-              style={{ borderColor: `${ev.glowColor}33`, boxShadow: ev.active ? `0 0 32px ${ev.glowColor}14` : 'none' }}
-            >
-              {/* Color swatch */}
-              <div className="ide-adm-event-swatch" style={{ background: ev.glowColor }} />
-
-              <div className="ide-adm-event-card-body">
-                <div>
-                  <div className="ide-adm-event-name">{ev.name}</div>
-                  <div className="ide-adm-event-city">{ev.city}</div>
+        {loading ? (
+          <div className="ide-adm-empty">Laden…</div>
+        ) : (
+          <div className="ide-adm-events-grid">
+            {events.map(ev => (
+              <motion.div
+                key={ev.id}
+                className={`ide-adm-event-card${!ev.active ? ' ide-adm-event-card-inactive' : ''}`}
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35 }}
+                style={{ borderColor: `${ev.glow_color}33`, boxShadow: ev.active ? `0 0 32px ${ev.glow_color}14` : 'none' }}
+              >
+                <div className="ide-adm-event-swatch" style={{ background: ev.glow_color }} />
+                <div className="ide-adm-event-card-body">
+                  <div>
+                    <div className="ide-adm-event-name">{ev.name}</div>
+                    <div className="ide-adm-event-city">{ev.city}</div>
+                  </div>
+                  <div className="ide-adm-event-card-actions">
+                    <TogglePill active={ev.active} onChange={() => toggleActive(ev)} />
+                    <button className="ide-adm-icon-btn" onClick={() => openEdit(ev)}><Pencil className="w-3.5 h-3.5" /></button>
+                    <button className="ide-adm-icon-btn ide-adm-icon-btn-danger" onClick={() => setDeleteId(ev.id)}><Trash2 className="w-3.5 h-3.5" /></button>
+                  </div>
                 </div>
-                <div className="ide-adm-event-card-actions">
-                  <TogglePill active={ev.active} onChange={() => toggleActive(ev.id)} />
-                  <button className="ide-adm-icon-btn" onClick={() => openEdit(ev)}><Pencil className="w-3.5 h-3.5" /></button>
-                  <button className="ide-adm-icon-btn ide-adm-icon-btn-danger" onClick={() => setDeleteId(ev.id)}><Trash2 className="w-3.5 h-3.5" /></button>
-                </div>
-              </div>
-            </motion.div>
-          ))}
-          {events.length === 0 && <div className="ide-adm-empty">Geen evenementen gevonden.</div>}
-        </div>
+              </motion.div>
+            ))}
+            {events.length === 0 && <div className="ide-adm-empty">Geen evenementen gevonden.</div>}
+          </div>
+        )}
       </div>
 
       <AnimatePresence>
@@ -117,15 +155,15 @@ export default function EventsPage() {
                   <button
                     key={c}
                     className="ide-adm-color-swatch"
-                    style={{ background: c, outline: draft.glowColor === c ? `2px solid ${c}` : 'none', outlineOffset: 2 }}
-                    onClick={() => setDraft(d => ({ ...d, glowColor: c }))}
+                    style={{ background: c, outline: draft.glow_color === c ? `2px solid ${c}` : 'none', outlineOffset: 2 }}
+                    onClick={() => setDraft(d => ({ ...d, glow_color: c }))}
                     title={c}
                   />
                 ))}
                 <AdminInput
                   type="color"
-                  value={draft.glowColor}
-                  onChange={e => setDraft(d => ({ ...d, glowColor: e.target.value }))}
+                  value={draft.glow_color}
+                  onChange={e => setDraft(d => ({ ...d, glow_color: e.target.value }))}
                   style={{ width: 36, height: 36, padding: 2, borderRadius: 8, cursor: 'pointer' }}
                 />
               </div>
@@ -136,8 +174,8 @@ export default function EventsPage() {
             </div>
             <div className="ide-adm-modal-footer">
               <AdminBtn variant="ghost" onClick={closeModal}>Annuleer</AdminBtn>
-              <AdminBtn variant="primary" onClick={submit} disabled={!draft.name.trim()}>
-                {isNew ? 'Toevoegen' : 'Opslaan'}
+              <AdminBtn variant="primary" onClick={submit} disabled={!draft.name.trim() || saving}>
+                {saving ? 'Opslaan…' : isNew ? 'Toevoegen' : 'Opslaan'}
               </AdminBtn>
             </div>
           </IdeAdminModal>
