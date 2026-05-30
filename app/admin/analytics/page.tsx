@@ -207,16 +207,6 @@ export default function AnalyticsAdmin() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const sb = supabase as any;
 
-    console.log('SUPABASE URL:', process.env.NEXT_PUBLIC_SUPABASE_URL);
-
-   const test = await sb
-
-  .from('analytics_events')
-
-  .select('*', { count: 'exact' });
-
-console.log('TEST QUERY:', test);
-    console.log('USER:', await supabase.auth.getUser());
 
     const [dailyRes, eventsRes] = await Promise.all([
       sb.from('analytics_daily').select('*').gte('date', since).order('date'),
@@ -227,22 +217,9 @@ console.log('TEST QUERY:', test);
         .limit(2000),
     ]);
 
-    const testDaily = await sb
-  .from('analytics_daily')
-  .select('*')
-  .limit(5);
-
-console.log('TEST DAILY:', testDaily);
-
     const daily: DailyRow[] = dailyRes.data ?? [];
     const events: EventRow[] = eventsRes.data ?? [];
-    console.log('DAILY ERROR:', dailyRes.error);
-    console.log('EVENTS ERROR:', eventsRes.error);
-    console.log('DAILY COUNT:', daily.length);
-    console.log('EVENTS COUNT:', events.length);
-    console.log('DAILY DATA:', daily);
-    console.log('FIRST EVENT:', events[0]);
-
+  
     // Totals
     const rawTotals = sumRows(daily);
     const totals = {
