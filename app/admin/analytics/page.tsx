@@ -209,15 +209,14 @@ export default function AnalyticsAdmin() {
 
     console.log('SUPABASE URL:', process.env.NEXT_PUBLIC_SUPABASE_URL);
 
-    const test = await sb
+   const test = await sb
 
   .from('analytics_events')
 
-  .select('*')
-
-  .limit(1);
+  .select('*', { count: 'exact' });
 
 console.log('TEST QUERY:', test);
+    console.log('USER:', await supabase.auth.getUser());
 
     const [dailyRes, eventsRes] = await Promise.all([
       sb.from('analytics_daily').select('*').gte('date', since).order('date'),
@@ -227,6 +226,13 @@ console.log('TEST QUERY:', test);
         .order('created_at', { ascending: false })
         .limit(2000),
     ]);
+
+    const testDaily = await sb
+  .from('analytics_daily')
+  .select('*')
+  .limit(5);
+
+console.log('TEST DAILY:', testDaily);
 
     const daily: DailyRow[] = dailyRes.data ?? [];
     const events: EventRow[] = eventsRes.data ?? [];
