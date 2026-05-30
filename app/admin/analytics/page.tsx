@@ -218,6 +218,8 @@ export default function AnalyticsAdmin() {
 
     const daily: DailyRow[] = dailyRes.data ?? [];
     const events: EventRow[] = eventsRes.data ?? [];
+    console.log('DAILY ERROR:', dailyRes.error);
+    console.log('EVENTS ERROR:', eventsRes.error);
     console.log('DAILY COUNT:', daily.length);
     console.log('EVENTS COUNT:', events.length);
     console.log('DAILY DATA:', daily);
