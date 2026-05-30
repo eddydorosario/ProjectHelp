@@ -218,6 +218,8 @@ export default function AnalyticsAdmin() {
 
     const daily: DailyRow[] = dailyRes.data ?? [];
     const events: EventRow[] = eventsRes.data ?? [];
+    console.log('Daily:', daily);
+console.log('Events:', events.length);
 
     // Totals
     const rawTotals = sumRows(daily);
