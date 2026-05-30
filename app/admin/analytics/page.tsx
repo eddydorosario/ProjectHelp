@@ -207,6 +207,18 @@ export default function AnalyticsAdmin() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const sb = supabase as any;
 
+    console.log('SUPABASE URL:', process.env.NEXT_PUBLIC_SUPABASE_URL);
+
+    const test = await sb
+
+  .from('analytics_events')
+
+  .select('*')
+
+  .limit(1);
+
+console.log('TEST QUERY:', test);
+
     const [dailyRes, eventsRes] = await Promise.all([
       sb.from('analytics_daily').select('*').gte('date', since).order('date'),
       sb.from('analytics_events')
