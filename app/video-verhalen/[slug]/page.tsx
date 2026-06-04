@@ -6,6 +6,7 @@ import AppLayout from '@/components/layout/AppLayout';
 import PageWrapper from '@/components/layout/PageWrapper';
 import VideoStoryPage from '@/components/story/VideoStoryPage';
 import { supabase } from '@/lib/supabase';
+import { useContentView } from '@/hooks/use-analytics';
 import type { Story } from '@/lib/types';
 
 interface PageProps {
@@ -36,7 +37,15 @@ export default function VideoStoryDetailPage({ params }: PageProps) {
 
       setStory(data ?? null);
     })();
-  }, [params.slug]);
+   }, [params.slug]);
+
+  useContentView(
+    'video_view',
+    story && story !== 'loading'
+    ? story.slug
+        : undefined,
+      'nl'
+        );
 
   if (story === 'loading') {
     return (
