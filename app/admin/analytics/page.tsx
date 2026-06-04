@@ -207,7 +207,6 @@ export default function AnalyticsAdmin() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const sb = supabase as any;
 
-
     const [dailyRes, eventsRes] = await Promise.all([
       sb.from('analytics_daily').select('*').gte('date', since).order('date'),
       sb.from('analytics_events')
@@ -219,7 +218,7 @@ export default function AnalyticsAdmin() {
 
     const daily: DailyRow[] = dailyRes.data ?? [];
     const events: EventRow[] = eventsRes.data ?? [];
-  
+
     // Totals
     const rawTotals = sumRows(daily);
     const totals = {
