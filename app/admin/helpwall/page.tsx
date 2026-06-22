@@ -31,6 +31,7 @@ interface Post {
   likes_count: number;
   is_featured: boolean;
   source_type: string;
+  category: string;
   created_at: string;
 }
 
@@ -42,6 +43,7 @@ interface PostDraft {
   status: Status;
   is_featured: boolean;
   source_type: string;
+  category: string;
 }
 
 const EMPTY_DRAFT: PostDraft = {
@@ -52,6 +54,7 @@ const EMPTY_DRAFT: PostDraft = {
   status: 'approved',
   is_featured: false,
   source_type: 'internal',
+  category: 'hoop',
 };
 
 type TabKey = 'pending' | 'approved' | 'rejected';
@@ -120,6 +123,7 @@ export default function HelpWallAdminPage() {
       status: post.status,
       is_featured: post.is_featured,
       source_type: post.source_type,
+      category: post.category ?? 'hoop',
     });
     setModalPost(post);
     setUploadError('');
@@ -148,6 +152,7 @@ export default function HelpWallAdminPage() {
       image_url: draft.image_url || null,
       status: draft.status,
       is_featured: draft.is_featured,
+      category: draft.category,
     };
     if (draft.is_featured) {
       await db.from('help_wall_posts').update({ is_featured: false }).neq('id', modalPost.id);
@@ -172,6 +177,7 @@ export default function HelpWallAdminPage() {
       status: draft.status,
       is_featured: draft.is_featured,
       source_type: 'internal',
+      category: draft.category,
     });
     setSaving(false);
     setNewModal(false);
@@ -439,6 +445,21 @@ function PostModal({
           )}
           {uploadError && <p className="text-red-400/80 text-xs font-body mt-1">{uploadError}</p>}
         </div>
+
+        {/* Category */}
+        <AdminField label="Categorie">
+          <select
+            value={draft.category}
+            onChange={e => setDraft(d => ({ ...d, category: e.target.value }))}
+            className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/85 font-body text-sm outline-none focus:border-help-500/40 transition-all"
+          >
+            <option value="hoop" className="bg-[#0c0f18]">Hoop</option>
+            <option value="motivatie" className="bg-[#0c0f18]">Motivatie</option>
+            <option value="rust" className="bg-[#0c0f18]">Rust</option>
+            <option value="doorzetten" className="bg-[#0c0f18]">Doorzetten</option>
+            <option value="partners" className="bg-[#0c0f18]">Partners</option>
+          </select>
+        </AdminField>
 
         {/* Status */}
         <AdminField label="Status">
