@@ -16,6 +16,10 @@ interface Partner {
   website_url: string | null;
 }
 
+const MARQUEE_THRESHOLD = 6;
+// Card width + gap (220px card + 20px gap)
+const TILE_STRIDE = 240;
+
 export default function PartnersBar() {
   const [partners, setPartners] = useState<Partner[]>([]);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -31,18 +35,17 @@ export default function PartnersBar() {
 
   if (partners.length === 0) return null;
 
-  // Duplicate enough times so the marquee loop is seamless at any viewport
-  const tiles = [...partners, ...partners, ...partners];
+  const useMarquee = partners.length >= MARQUEE_THRESHOLD;
+  const tiles = useMarquee ? [...partners, ...partners, ...partners] : partners;
 
   return (
-    <section className="relative py-14 sm:py-20 overflow-hidden border-t border-white/[0.05]">
-      {/* Subtle background */}
+    <section className="relative py-16 sm:py-24 overflow-hidden border-t border-white/[0.05]">
       <div className="absolute inset-0 bg-gradient-to-b from-[#070911] to-[#080a0e]" />
       <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/8 to-transparent" />
 
       <div className="relative z-10">
         {/* Header */}
-        <div className="text-center mb-10 px-4">
+        <div className="text-center mb-12 px-4">
           <motion.p
             className="text-[10px] sm:text-[11px] font-semibold tracking-[0.22em] uppercase text-help-500/70 font-body mb-2"
             initial={{ opacity: 0, y: 8 }}
@@ -72,40 +75,72 @@ export default function PartnersBar() {
           </motion.p>
         </div>
 
-        {/* Marquee track */}
-        <div className="relative">
-          {/* Edge fade left */}
-          <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-24 sm:w-40 z-10 bg-gradient-to-r from-[#070911] to-transparent" />
-          {/* Edge fade right */}
-          <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-24 sm:w-40 z-10 bg-gradient-to-l from-[#070911] to-transparent" />
+        {useMarquee ? (
+          /* ── Infinite marquee (6+ partners) ── */
+          <div className="relative">
+            <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-24 sm:w-40 z-10 bg-gradient-to-r from-[#070911] to-transparent" />
+            <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-24 sm:w-40 z-10 bg-gradient-to-l from-[#070911] to-transparent" />
 
-          <div className="overflow-hidden py-2">
-            <motion.div
-              ref={trackRef}
-              className="flex gap-5"
-              animate={{ x: [`0%`, `-${100 / 3}%`] }}
-              transition={{
-                duration: partners.length * 4,
-                repeat: Infinity,
-                ease: 'linear',
-              }}
-              style={{ width: `${tiles.length * 216}px` }}
-            >
-              {tiles.map((partner, i) => (
-                <PartnerLogo key={`${partner.id}-${i}`} partner={partner} />
-              ))}
-            </motion.div>
+            <div className="overflow-hidden py-2">
+              <motion.div
+                ref={trackRef}
+                className="flex gap-5"
+                animate={{ x: [`0%`, `-${100 / 3}%`] }}
+                transition={{
+                  duration: partners.length * 5,
+                  repeat: Infinity,
+                  ease: 'linear',
+                }}
+                style={{ width: `${tiles.length * TILE_STRIDE}px` }}
+              >
+                {tiles.map((partner, i) => (
+                  <PartnerCard key={`${partner.id}-${i}`} partner={partner} />
+                ))}
+              </motion.div>
+            </div>
           </div>
-        </div>
+        ) : (
+          /* ── Static grid (fewer than 6 partners) ── */
+          <motion.div
+            className="px-6 sm:px-10 flex flex-wrap justify-center gap-5"
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+            variants={{
+              hidden: {},
+              visible: { transition: { staggerChildren: 0.07 } },
+            }}
+          >
+            {partners.map(partner => (
+              <motion.div
+                key={partner.id}
+                variants={{ hidden: { opacity: 0, y: 10 }, visible: { opacity: 1, y: 0 } }}
+                transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <PartnerCard partner={partner} />
+              </motion.div>
+            ))}
+          </motion.div>
+        )}
       </div>
     </section>
   );
 }
 
-function PartnerLogo({ partner }: { partner: Partner }) {
-  const content = (
+function PartnerCard({ partner }: { partner: Partner }) {
+  const card = (
     <motion.div
-      className="group flex-shrink-0 flex items-center justify-center w-[196px] h-[96px] rounded-2xl border border-white/[0.06] bg-white/[0.025] px-6 py-5 transition-all duration-300 hover:border-help-500/30 hover:bg-white/[0.05] hover:shadow-[0_0_24px_rgba(255,209,0,0.06)] overflow-hidden"
+      className="
+        group flex-shrink-0
+        flex items-center justify-center
+        w-[220px] h-[108px]
+        rounded-2xl border border-white/[0.06] bg-white/[0.025]
+        px-8 py-6
+        transition-all duration-300
+        hover:border-help-500/30 hover:bg-white/[0.05]
+        hover:shadow-[0_0_28px_rgba(255,209,0,0.07)]
+        overflow-hidden
+      "
       whileHover={{ scale: 1.04 }}
       transition={{ duration: 0.2 }}
     >
@@ -113,7 +148,14 @@ function PartnerLogo({ partner }: { partner: Partner }) {
       <img
         src={partner.logo_url}
         alt={partner.name}
-        className="block max-h-[56px] max-w-[148px] w-auto h-auto object-contain opacity-55 group-hover:opacity-100 transition-opacity duration-300 filter grayscale group-hover:grayscale-0 flex-shrink-0"
+        className="
+          block w-auto h-auto
+          max-h-[60px] max-w-[156px]
+          object-contain
+          opacity-50 group-hover:opacity-100
+          transition-opacity duration-300
+          filter grayscale group-hover:grayscale-0
+        "
         draggable={false}
       />
     </motion.div>
@@ -128,10 +170,10 @@ function PartnerLogo({ partner }: { partner: Partner }) {
         title={partner.name}
         className="outline-none focus-visible:ring-2 focus-visible:ring-help-500/50 rounded-2xl"
       >
-        {content}
+        {card}
       </a>
     );
   }
 
-  return <div title={partner.name}>{content}</div>;
+  return <div title={partner.name}>{card}</div>;
 }
