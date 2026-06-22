@@ -7,6 +7,7 @@ import QuoteSection from '@/components/home/QuoteSection';
 import MoodCheckPreview from '@/components/home/MoodCheckPreview';
 import WorkshopPreview from '@/components/home/WorkshopPreview';
 import EventsPreview from '@/components/home/EventsPreview';
+import PartnersBar from '@/components/home/PartnersBar';
 import ContactCTA from '@/components/home/ContactCTA';
 
 export default function HomePage() {
@@ -20,6 +21,7 @@ export default function HomePage() {
         <MoodCheckPreview />
         <EventsPreview />
         <WorkshopPreview />
+        <PartnersBar />
         <ContactCTA />
       </PageWrapper>
     </AppLayout>
