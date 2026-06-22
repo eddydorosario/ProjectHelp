@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Send, Upload, X, Image as ImageIcon, CircleCheck as CheckCircle2, Loader as Loader2, Heart } from 'lucide-react';
+import { ArrowLeft, Send, Upload, X, Image as ImageIcon, CircleCheck as CheckCircle2, Loader as Loader2, Heart, Sparkles, Eye } from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
 import { createClient } from '@supabase/supabase-js';
 
@@ -12,37 +12,241 @@ const db = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
 );
 
-interface FormData {
-  author_name: string;
-  organization: string;
-  message: string;
-  image_url: string;
-  consent: boolean;
+// ─── Types ────────────────────────────────────────────────────
+
+type Template = 'quote_only' | 'image_quote' | 'partner';
+type BgTheme  = 'space' | 'city_lights' | 'warm_glow' | 'calm_blue';
+
+interface FormState {
+  author_name:      string;
+  organization:     string;
+  message:          string;
+  category:         string;
+  template:         Template;
+  highlight_word:   string;
+  background_theme: BgTheme;
+  image_url:        string;
+  consent:          boolean;
 }
 
-const EMPTY: FormData = { author_name: '', organization: '', message: '', image_url: '', consent: false };
+const EMPTY: FormState = {
+  author_name:      '',
+  organization:     '',
+  message:          '',
+  category:         'hoop',
+  template:         'quote_only',
+  highlight_word:   '',
+  background_theme: 'space',
+  image_url:        '',
+  consent:          false,
+};
+
+// ─── Config ───────────────────────────────────────────────────
+
+const TEMPLATES: { key: Template; label: string; icon: string; desc: string }[] = [
+  { key: 'quote_only',  label: 'Quote only',      icon: '✦', desc: 'Alleen tekst' },
+  { key: 'image_quote', label: 'Image quote',     icon: '🖼', desc: 'Tekst + afbeelding' },
+  { key: 'partner',     label: 'Partner message', icon: '🤝', desc: 'Partner stijl' },
+];
+
+const BG_THEMES: { key: BgTheme; label: string; gradient: string }[] = [
+  { key: 'space',       label: 'Space',        gradient: 'linear-gradient(135deg,#040608 0%,#0d1120 50%,#080a14 100%)' },
+  { key: 'city_lights', label: 'City Lights',  gradient: 'linear-gradient(135deg,#0a0a14 0%,#1a0a2e 50%,#0d0d1f 100%)' },
+  { key: 'warm_glow',   label: 'Warm Glow',    gradient: 'linear-gradient(135deg,#100704 0%,#1a0c04 50%,#150906 100%)' },
+  { key: 'calm_blue',   label: 'Calm Blue',    gradient: 'linear-gradient(135deg,#030810 0%,#051828 50%,#040c1e 100%)' },
+];
+
+const CATEGORIES: { key: string; label: string; icon: string }[] = [
+  { key: 'hoop',        label: 'Hoop',        icon: '❤️' },
+  { key: 'motivatie',   label: 'Motivatie',   icon: '🔥' },
+  { key: 'rust',        label: 'Rust',        icon: '🌿' },
+  { key: 'doorzetten',  label: 'Doorzetten',  icon: '💪' },
+  { key: 'partners',    label: 'Partners',    icon: '🤝' },
+];
+
+// ─── Tiny star background ─────────────────────────────────────
+
+function MiniStars() {
+  const stars = useMemo(() => Array.from({ length: 80 }, (_, i) => ({
+    id: i,
+    x: Math.random() * 100,
+    y: Math.random() * 100,
+    size: Math.random() < 0.7 ? 1 : 1.5,
+    dur: 3 + Math.random() * 4,
+    delay: Math.random() * 5,
+  })), []);
+
+  return (
+    <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+      {stars.map(s => (
+        <motion.div
+          key={s.id}
+          className="absolute rounded-full bg-white"
+          style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.size, height: s.size }}
+          animate={{ opacity: [0.1, 0.55, 0.1] }}
+          transition={{ duration: s.dur, repeat: Infinity, delay: s.delay, ease: 'easeInOut' }}
+        />
+      ))}
+      <motion.div
+        className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[500px] rounded-full"
+        style={{ background: 'radial-gradient(ellipse at center,rgba(255,209,0,0.045) 0%,transparent 65%)' }}
+        animate={{ scale: [1, 1.1, 1], opacity: [0.6, 1, 0.6] }}
+        transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }}
+      />
+      <motion.div
+        className="absolute bottom-0 right-0 w-[500px] h-[400px] rounded-full"
+        style={{ background: 'radial-gradient(ellipse at center,rgba(59,130,246,0.035) 0%,transparent 65%)' }}
+        animate={{ scale: [1, 1.15, 1], opacity: [0.4, 0.8, 0.4] }}
+        transition={{ duration: 20, repeat: Infinity, ease: 'easeInOut', delay: 6 }}
+      />
+    </div>
+  );
+}
+
+// ─── Highlighted message renderer ────────────────────────────
+
+function HighlightedMessage({ message, highlight }: { message: string; highlight: string }) {
+  if (!highlight.trim() || !message) {
+    return <>{message || <span className="opacity-30 italic">Jouw boodschap verschijnt hier...</span>}</>;
+  }
+  const regex = new RegExp(`(${highlight.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+  const parts = message.split(regex);
+  return (
+    <>
+      {parts.map((part, i) =>
+        regex.test(part)
+          ? <span key={i} className="text-help-400">{part}</span>
+          : <span key={i}>{part}</span>
+      )}
+    </>
+  );
+}
+
+// ─── Live preview card ────────────────────────────────────────
+
+function PreviewCard({ form }: { form: FormState }) {
+  const theme = BG_THEMES.find(t => t.key === form.background_theme) ?? BG_THEMES[0];
+  const hasImage = !!form.image_url;
+
+  return (
+    <div>
+      <div className="flex items-center gap-1.5 mb-3">
+        <Eye className="w-3 h-3 text-white/25" />
+        <p className="text-[10px] font-semibold tracking-[0.2em] uppercase text-white/25 font-body">Live preview</p>
+      </div>
+
+      <div
+        className="relative rounded-2xl overflow-hidden border border-white/[0.09] shadow-[0_0_50px_rgba(0,0,0,0.6)] min-h-[260px]"
+        style={{ background: theme.gradient }}
+      >
+        {/* inner nebula glow */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{ background: 'radial-gradient(ellipse at 25% 20%,rgba(255,209,0,0.05) 0%,transparent 55%)' }}
+        />
+
+        {/* Image */}
+        {hasImage && (
+          <div className="relative w-full aspect-video overflow-hidden">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={form.image_url} alt="" className="w-full h-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+          </div>
+        )}
+
+        {/* Content */}
+        <div className={`relative z-10 p-6 ${hasImage ? 'pt-3' : 'flex flex-col justify-between min-h-[220px]'}`}>
+          {/* Template badge */}
+          {form.template === 'partner' && form.organization && (
+            <p className="text-[9px] font-semibold tracking-widest uppercase text-help-500/60 font-body mb-2">{form.organization}</p>
+          )}
+
+          {/* Quote */}
+          <blockquote className={`font-body leading-snug mb-4 ${
+            form.template === 'partner' ? 'text-white/80 text-sm' : 'text-white/90 text-base sm:text-lg'
+          }`}>
+            &ldquo;
+            <HighlightedMessage message={form.message} highlight={form.highlight_word} />
+            &rdquo;
+          </blockquote>
+
+          {/* Author */}
+          <div className="mt-auto">
+            <p className="text-xs font-semibold text-white/55 font-body">
+              {form.message && form.template !== 'partner' ? '— ' : ''}{form.author_name || <span className="opacity-30">Naam</span>}
+            </p>
+            {form.organization && form.template !== 'partner' && (
+              <p className="text-[10px] text-white/30 font-body mt-0.5">{form.organization}</p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Meta chips */}
+      <div className="flex flex-wrap gap-1.5 mt-3">
+        <span className="px-2 py-0.5 rounded-full text-[10px] font-body border border-white/[0.07] text-white/28">
+          {TEMPLATES.find(t => t.key === form.template)?.icon}{' '}
+          {TEMPLATES.find(t => t.key === form.template)?.label}
+        </span>
+        <span className="px-2 py-0.5 rounded-full text-[10px] font-body border border-white/[0.07] text-white/28">
+          {CATEGORIES.find(c => c.key === form.category)?.icon}{' '}
+          {CATEGORIES.find(c => c.key === form.category)?.label}
+        </span>
+        <span className="px-2 py-0.5 rounded-full text-[10px] font-body border border-amber-500/20 text-amber-400/60">
+          In behandeling
+        </span>
+      </div>
+
+      <p className="text-[11px] text-white/20 font-body mt-3 leading-relaxed">
+        Jouw boodschap wordt na controle zichtbaar op de Help Wall.
+      </p>
+    </div>
+  );
+}
+
+// ─── Field label helper ───────────────────────────────────────
+
+function Label({ text, required, hint }: { text: string; required?: boolean; hint?: string }) {
+  return (
+    <label className="flex items-center gap-1.5 text-xs font-medium text-white/45 font-body tracking-wide uppercase mb-1.5">
+      {text}
+      {required && <span className="text-help-400 normal-case tracking-normal font-normal">*</span>}
+      {hint && <span className="text-white/20 normal-case tracking-normal font-normal">{hint}</span>}
+    </label>
+  );
+}
+
+// ─── Input style ──────────────────────────────────────────────
+
+const inputCls = (err?: string) =>
+  `w-full px-4 py-3 rounded-xl bg-white/[0.04] border text-white/90 placeholder-white/18 font-body text-sm outline-none focus:border-help-500/45 focus:bg-white/[0.06] transition-all ${
+    err ? 'border-red-500/45' : 'border-white/[0.08]'
+  }`;
+
+// ─── Main page ────────────────────────────────────────────────
 
 export default function HelpWallSharePage() {
-  const [form, setForm] = useState<FormData>(EMPTY);
+  const [form, setForm] = useState<FormState>(EMPTY);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
+  const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [dragOver, setDragOver] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  function set<K extends keyof FormData>(key: K, value: FormData[K]) {
+  function upd<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm(f => ({ ...f, [key]: value }));
     setErrors(e => ({ ...e, [key]: undefined }));
   }
 
   function validate(): boolean {
-    const e: Partial<Record<keyof FormData, string>> = {};
-    if (!form.author_name.trim()) e.author_name = 'Naam is verplicht.';
-    if (!form.message.trim()) e.message = 'Boodschap is verplicht.';
-    if (form.message.trim().length < 10) e.message = 'Boodschap is te kort (minimaal 10 tekens).';
-    if (!form.consent) e.consent = 'Je moet toestemming geven om door te gaan.';
+    const e: Partial<Record<keyof FormState, string>> = {};
+    if (!form.author_name.trim())           e.author_name = 'Naam is verplicht.';
+    if (!form.message.trim())               e.message     = 'Boodschap is verplicht.';
+    if (form.message.trim().length < 10)    e.message     = 'Boodschap is te kort (minimaal 10 tekens).';
+    if (form.message.trim().length > 500)   e.message     = 'Boodschap is te lang (maximaal 500 tekens).';
+    if (!form.consent)                      e.consent     = 'Je moet toestemming geven om door te gaan.';
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -57,12 +261,8 @@ export default function HelpWallSharePage() {
     const { error } = await db.storage.from('helpwall').upload(filename, file, { upsert: false, contentType: file.type });
     if (error) { setUploadError('Upload mislukt — probeer opnieuw.'); setUploading(false); return; }
     const { data } = db.storage.from('helpwall').getPublicUrl(filename);
-    set('image_url', data.publicUrl);
+    upd('image_url', data.publicUrl);
     setUploading(false);
-  }
-
-  function handleFiles(files: FileList | null) {
-    if (files?.length) uploadImage(files[0]);
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -70,45 +270,63 @@ export default function HelpWallSharePage() {
     if (!validate()) return;
     setSubmitting(true);
     const { error } = await db.from('help_wall_posts').insert({
-      author_name: form.author_name.trim(),
-      organization: form.organization.trim() || null,
-      message: form.message.trim(),
-      image_url: form.image_url || null,
-      status: 'pending',
-      source_type: 'external',
+      author_name:      form.author_name.trim(),
+      organization:     form.organization.trim() || null,
+      message:          form.message.trim(),
+      category:         form.category,
+      template:         form.template,
+      highlight_word:   form.highlight_word.trim() || null,
+      background_theme: form.background_theme,
+      image_url:        form.image_url || null,
+      status:           'pending',
+      source_type:      'external',
+      text_position:    'bottom',
+      text_color:       'white',
+      accent_color:     'orange',
     });
     setSubmitting(false);
     if (!error) setSubmitted(true);
   }
 
+  // ─── Success screen ───────────────────────────────────────
+
   if (submitted) {
     return (
       <AppLayout>
-        <div className="min-h-screen flex items-center justify-center px-4 pt-20">
+        <MiniStars />
+        <div className="relative z-10 min-h-screen flex items-center justify-center px-4 pt-20">
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+            initial={{ opacity: 0, scale: 0.93, y: 24 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
             className="max-w-md w-full text-center"
           >
-            <div className="w-16 h-16 rounded-full bg-green-500/15 border border-green-500/25 flex items-center justify-center mx-auto mb-6">
-              <CheckCircle2 className="w-8 h-8 text-green-400" />
-            </div>
+            <motion.div
+              initial={{ scale: 0.5, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ delay: 0.15, duration: 0.5, ease: 'backOut' }}
+              className="w-20 h-20 rounded-full bg-green-500/12 border border-green-500/22 flex items-center justify-center mx-auto mb-6"
+            >
+              <CheckCircle2 className="w-9 h-9 text-green-400" />
+            </motion.div>
             <h2 className="font-heading font-bold text-2xl sm:text-3xl text-white mb-3">Bedankt!</h2>
-            <p className="text-white/55 font-body leading-relaxed mb-8">
-              Je boodschap wordt eerst bekeken voordat deze online komt.
+            <p className="text-white/50 font-body leading-relaxed mb-2 text-sm sm:text-base">
+              Je boodschap is ontvangen en wordt eerst bekeken door Project HELP.
+            </p>
+            <p className="text-white/28 font-body text-sm mb-10 italic">
+              Na goedkeuring verschijnt jouw boodschap op de Help Wall.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Link
                 href="/HelpWall"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-help-600 hover:bg-help-500 text-white font-body text-sm font-medium transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-help-600 hover:bg-help-500 text-white font-body text-sm font-medium transition-all hover:shadow-[0_0_20px_rgba(255,209,0,0.18)]"
               >
                 <Heart className="w-4 h-4" />
                 Bekijk de Help Wall
               </Link>
               <button
                 onClick={() => { setForm(EMPTY); setSubmitted(false); }}
-                className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl border border-white/10 text-white/55 hover:text-white/80 font-body text-sm transition-colors"
+                className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl border border-white/[0.09] text-white/45 hover:text-white/75 hover:border-white/18 font-body text-sm transition-all"
               >
                 Nog een boodschap
               </button>
@@ -119,196 +337,275 @@ export default function HelpWallSharePage() {
     );
   }
 
+  // ─── Creator layout ───────────────────────────────────────
+
   return (
     <AppLayout>
-      <div className="min-h-screen pt-24 pb-20 px-4">
-        <div className="max-w-lg mx-auto">
-          {/* Back */}
+      <MiniStars />
+
+      <div className="relative z-10 min-h-screen pt-24 pb-20 px-4">
+        <div className="max-w-6xl mx-auto">
+
+          {/* Back link */}
           <motion.div initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4 }}>
-            <Link href="/HelpWall" className="inline-flex items-center gap-1.5 text-white/35 hover:text-white/70 font-body text-sm transition-colors mb-8">
+            <Link href="/HelpWall" className="inline-flex items-center gap-1.5 text-white/30 hover:text-white/65 font-body text-sm transition-colors mb-8">
               <ArrowLeft className="w-3.5 h-3.5" />
               Terug naar Help Wall
             </Link>
           </motion.div>
 
-          {/* Header */}
+          {/* Page header */}
           <motion.div
-            initial={{ opacity: 0, y: 16 }}
+            initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, delay: 0.05 }}
-            className="mb-8"
+            className="mb-10"
           >
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-help-500/25 bg-help-500/[0.06] mb-4">
-              <Heart className="w-3 h-3 text-help-400 fill-help-400" />
-              <span className="text-[11px] font-semibold tracking-widest uppercase text-help-400 font-body">Deel jouw boodschap</span>
+              <Sparkles className="w-3 h-3 text-help-400" />
+              <span className="text-[11px] font-semibold tracking-widest uppercase text-help-400 font-body">Creator</span>
             </div>
-            <h1 className="font-heading font-bold text-3xl sm:text-4xl text-white mb-3">
+            <h1 className="font-heading font-bold text-3xl sm:text-4xl lg:text-5xl text-white mb-3 leading-[1.1]">
               Deel een positieve boodschap
             </h1>
-            <p className="text-white/45 font-body leading-relaxed text-sm sm:text-base">
-              Deel een boodschap, quote of afbeelding die jongeren kan bemoedigen. Na controle door Project HELP kan jouw boodschap zichtbaar worden op de Help Wall.
+            <p className="text-white/40 font-body leading-relaxed text-sm sm:text-base max-w-xl">
+              Maak een bemoedigende boodschap voor de Help Wall. Na controle door Project HELP kan jouw boodschap zichtbaar worden.
             </p>
           </motion.div>
 
-          {/* Form */}
-          <motion.form
+          {/* Two-column layout */}
+          <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, delay: 0.12 }}
-            onSubmit={handleSubmit}
-            className="space-y-5"
+            className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-8 items-start"
           >
-            {/* Name */}
-            <div>
-              <label className="block text-xs font-medium text-white/50 font-body tracking-wide uppercase mb-1.5">
-                Naam <span className="text-help-400">*</span>
-              </label>
-              <input
-                type="text"
-                value={form.author_name}
-                onChange={e => set('author_name', e.target.value)}
-                placeholder="Jouw naam"
-                className={`w-full px-4 py-3 rounded-xl bg-white/[0.04] border text-white placeholder-white/20 font-body text-sm outline-none focus:border-help-500/50 focus:bg-white/[0.06] transition-all ${errors.author_name ? 'border-red-500/50' : 'border-white/[0.08]'}`}
-              />
-              {errors.author_name && <p className="text-red-400/80 text-xs font-body mt-1">{errors.author_name}</p>}
-            </div>
+            {/* ── Left: Form ── */}
+            <form onSubmit={handleSubmit} className="space-y-5">
 
-            {/* Organization */}
-            <div>
-              <label className="block text-xs font-medium text-white/50 font-body tracking-wide uppercase mb-1.5">
-                Organisatie <span className="text-white/25">(optioneel)</span>
-              </label>
-              <input
-                type="text"
-                value={form.organization}
-                onChange={e => set('organization', e.target.value)}
-                placeholder="Bijv. Gemeente Amsterdam, School, ..."
-                className="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white placeholder-white/20 font-body text-sm outline-none focus:border-help-500/50 focus:bg-white/[0.06] transition-all"
-              />
-            </div>
-
-            {/* Message */}
-            <div>
-              <label className="block text-xs font-medium text-white/50 font-body tracking-wide uppercase mb-1.5">
-                Boodschap <span className="text-help-400">*</span>
-              </label>
-              <textarea
-                value={form.message}
-                onChange={e => set('message', e.target.value)}
-                placeholder="Schrijf hier jouw bemoedigende boodschap of quote..."
-                rows={5}
-                className={`w-full px-4 py-3 rounded-xl bg-white/[0.04] border text-white placeholder-white/20 font-body text-sm outline-none focus:border-help-500/50 focus:bg-white/[0.06] transition-all resize-none ${errors.message ? 'border-red-500/50' : 'border-white/[0.08]'}`}
-              />
-              <div className="flex items-center justify-between mt-1">
-                {errors.message
-                  ? <p className="text-red-400/80 text-xs font-body">{errors.message}</p>
-                  : <span />
-                }
-                <span className={`text-[11px] font-body ${form.message.length > 500 ? 'text-red-400' : 'text-white/20'}`}>
-                  {form.message.length}/500
-                </span>
-              </div>
-            </div>
-
-            {/* Image upload */}
-            <div>
-              <label className="block text-xs font-medium text-white/50 font-body tracking-wide uppercase mb-1.5">
-                Afbeelding <span className="text-white/25">(optioneel)</span>
-              </label>
-
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={e => handleFiles(e.target.files)}
-              />
-
-              <AnimatePresence mode="wait">
-                {form.image_url ? (
-                  <motion.div
-                    key="preview"
-                    initial={{ opacity: 0, scale: 0.97 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.97 }}
-                    className="relative rounded-xl overflow-hidden aspect-video border border-white/10 group"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={form.image_url} alt="" className="w-full h-full object-cover" />
-                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
-                      <button type="button" onClick={() => fileRef.current?.click()} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-body">
-                        <Upload className="w-3 h-3" /> Vervangen
-                      </button>
-                      <button type="button" onClick={() => set('image_url', '')} className="w-8 h-8 rounded-lg bg-rose-500/20 hover:bg-rose-500/40 flex items-center justify-center text-rose-400">
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </motion.div>
-                ) : (
-                  <motion.button
-                    key="dropzone"
-                    type="button"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    onClick={() => !uploading && fileRef.current?.click()}
-                    onDrop={e => { e.preventDefault(); setDragOver(false); handleFiles(e.dataTransfer.files); }}
-                    onDragOver={e => { e.preventDefault(); setDragOver(true); }}
-                    onDragLeave={() => setDragOver(false)}
-                    disabled={uploading}
-                    className={`w-full h-28 rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-2 transition-all cursor-pointer ${
-                      dragOver ? 'border-help-500/50 bg-help-500/[0.06]' : 'border-white/[0.1] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.04]'
-                    } ${uploading ? 'cursor-not-allowed opacity-60' : ''}`}
-                  >
-                    {uploading ? (
-                      <><Loader2 className="w-5 h-5 text-help-400 animate-spin" /><span className="text-white/40 text-xs font-body">Uploaden…</span></>
-                    ) : (
-                      <>
-                        <ImageIcon className={`w-5 h-5 ${dragOver ? 'text-help-400' : 'text-white/25'}`} />
-                        <div className="text-center">
-                          <p className="text-white/45 text-xs font-body font-medium">{dragOver ? 'Loslaten om te uploaden' : 'Klik of sleep een afbeelding'}</p>
-                          <p className="text-white/20 text-[10px] font-body mt-0.5">JPG, PNG, WebP · max 8 MB</p>
-                        </div>
-                      </>
-                    )}
-                  </motion.button>
-                )}
-              </AnimatePresence>
-
-              {uploadError && <p className="text-red-400/80 text-xs font-body mt-1">{uploadError}</p>}
-            </div>
-
-            {/* Consent */}
-            <div>
-              <label className="flex items-start gap-3 cursor-pointer group">
-                <div
-                  onClick={() => set('consent', !form.consent)}
-                  className={`mt-0.5 w-5 h-5 flex-shrink-0 rounded-md border transition-all ${
-                    form.consent ? 'bg-help-600 border-help-500' : errors.consent ? 'border-red-500/50' : 'border-white/[0.15] bg-white/[0.04] group-hover:border-white/30'
-                  } flex items-center justify-center`}
-                >
-                  {form.consent && <CheckCircle2 className="w-3 h-3 text-white" />}
+              {/* Template selector */}
+              <div>
+                <Label text="Template" />
+                <div className="grid grid-cols-3 gap-2">
+                  {TEMPLATES.map(t => (
+                    <button
+                      key={t.key}
+                      type="button"
+                      onClick={() => upd('template', t.key)}
+                      className={`flex flex-col items-start gap-1 p-3 rounded-xl border text-left transition-all ${
+                        form.template === t.key
+                          ? 'border-help-500/40 bg-help-500/[0.07] text-white'
+                          : 'border-white/[0.07] bg-white/[0.02] text-white/40 hover:text-white/65 hover:border-white/14'
+                      }`}
+                    >
+                      <span className="text-base">{t.icon}</span>
+                      <span className="text-xs font-semibold font-body leading-tight">{t.label}</span>
+                      <span className="text-[10px] text-white/25 font-body">{t.desc}</span>
+                    </button>
+                  ))}
                 </div>
-                <span className="text-xs text-white/45 font-body leading-relaxed">
-                  Ik geef Project HELP toestemming om mijn boodschap te delen op de Help Wall.
-                </span>
-              </label>
-              {errors.consent && <p className="text-red-400/80 text-xs font-body mt-1 ml-8">{errors.consent}</p>}
-            </div>
+              </div>
 
-            {/* Submit */}
-            <button
-              type="submit"
-              disabled={submitting || uploading}
-              className="w-full flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-help-600 hover:bg-help-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-body font-medium text-sm transition-all duration-200 hover:shadow-[0_0_24px_rgba(255,209,0,0.18)]"
+              {/* Name + Organization */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <Label text="Naam" required />
+                  <input
+                    type="text"
+                    value={form.author_name}
+                    onChange={e => upd('author_name', e.target.value)}
+                    placeholder="Jouw naam"
+                    className={inputCls(errors.author_name)}
+                  />
+                  {errors.author_name && <p className="text-red-400/75 text-xs font-body mt-1">{errors.author_name}</p>}
+                </div>
+                <div>
+                  <Label text="Organisatie" hint="(optioneel)" />
+                  <input
+                    type="text"
+                    value={form.organization}
+                    onChange={e => upd('organization', e.target.value)}
+                    placeholder="Bijv. Gemeente, School..."
+                    className={inputCls()}
+                  />
+                </div>
+              </div>
+
+              {/* Message */}
+              <div>
+                <Label text="Boodschap" required />
+                <textarea
+                  value={form.message}
+                  onChange={e => upd('message', e.target.value)}
+                  placeholder="Schrijf hier jouw bemoedigende boodschap of quote..."
+                  rows={5}
+                  className={`${inputCls(errors.message)} resize-none`}
+                />
+                <div className="flex items-center justify-between mt-1">
+                  {errors.message
+                    ? <p className="text-red-400/75 text-xs font-body">{errors.message}</p>
+                    : <span />
+                  }
+                  <span className={`text-[11px] font-body ${form.message.length > 500 ? 'text-red-400' : 'text-white/20'}`}>
+                    {form.message.length}/500
+                  </span>
+                </div>
+              </div>
+
+              {/* Highlight word */}
+              <div>
+                <Label text="Highlight woord" hint="(optioneel)" />
+                <input
+                  type="text"
+                  value={form.highlight_word}
+                  onChange={e => upd('highlight_word', e.target.value)}
+                  placeholder="Een woord dat oranje oplicht in de preview..."
+                  className={inputCls()}
+                />
+              </div>
+
+              {/* Category + Background theme */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <Label text="Categorie" />
+                  <select
+                    value={form.category}
+                    onChange={e => upd('category', e.target.value)}
+                    className={inputCls()}
+                  >
+                    {CATEGORIES.map(c => (
+                      <option key={c.key} value={c.key} className="bg-[#0c0f18]">{c.icon} {c.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <Label text="Achtergrond" />
+                  <select
+                    value={form.background_theme}
+                    onChange={e => upd('background_theme', e.target.value as BgTheme)}
+                    className={inputCls()}
+                  >
+                    {BG_THEMES.map(t => (
+                      <option key={t.key} value={t.key} className="bg-[#0c0f18]">{t.label}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Image upload */}
+              <div>
+                <Label text="Afbeelding" hint="(optioneel · max 8 MB)" />
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={e => { if (e.target.files?.[0]) uploadImage(e.target.files[0]); }}
+                />
+                <AnimatePresence mode="wait">
+                  {form.image_url ? (
+                    <motion.div
+                      key="img"
+                      initial={{ opacity: 0, scale: 0.97 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.97 }}
+                      className="relative rounded-xl overflow-hidden aspect-video border border-white/[0.09] group"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={form.image_url} alt="" className="w-full h-full object-cover" />
+                      <div className="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
+                        <button type="button" onClick={() => fileRef.current?.click()} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-body">
+                          <Upload className="w-3 h-3" /> Vervangen
+                        </button>
+                        <button type="button" onClick={() => { upd('image_url', ''); setUploadError(''); }} className="w-8 h-8 rounded-lg bg-rose-500/20 hover:bg-rose-500/40 flex items-center justify-center text-rose-400">
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </motion.div>
+                  ) : (
+                    <motion.button
+                      key="dropzone"
+                      type="button"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      onClick={() => !uploading && fileRef.current?.click()}
+                      onDrop={e => { e.preventDefault(); setDragOver(false); if (e.dataTransfer.files?.[0]) uploadImage(e.dataTransfer.files[0]); }}
+                      onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+                      onDragLeave={() => setDragOver(false)}
+                      disabled={uploading}
+                      className={`w-full h-28 rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-2 transition-all ${
+                        dragOver ? 'border-help-500/50 bg-help-500/[0.06]' : 'border-white/[0.09] bg-white/[0.02] hover:border-white/18 hover:bg-white/[0.035]'
+                      } ${uploading ? 'cursor-not-allowed opacity-55' : 'cursor-pointer'}`}
+                    >
+                      {uploading ? (
+                        <><Loader2 className="w-5 h-5 text-help-400 animate-spin" /><span className="text-white/35 text-xs font-body">Uploaden...</span></>
+                      ) : (
+                        <>
+                          <ImageIcon className={`w-5 h-5 ${dragOver ? 'text-help-400' : 'text-white/22'}`} />
+                          <div className="text-center">
+                            <p className="text-white/40 text-xs font-body font-medium">{dragOver ? 'Loslaten om te uploaden' : 'Klik of sleep een afbeelding'}</p>
+                            <p className="text-white/18 text-[10px] font-body mt-0.5">JPG, PNG, WebP · max 8 MB</p>
+                          </div>
+                        </>
+                      )}
+                    </motion.button>
+                  )}
+                </AnimatePresence>
+                {uploadError && <p className="text-red-400/75 text-xs font-body mt-1">{uploadError}</p>}
+              </div>
+
+              {/* Consent */}
+              <div>
+                <label className="flex items-start gap-3 cursor-pointer group select-none">
+                  <div
+                    role="checkbox"
+                    aria-checked={form.consent}
+                    onClick={() => upd('consent', !form.consent)}
+                    className={`mt-0.5 w-5 h-5 flex-shrink-0 rounded-md border transition-all flex items-center justify-center ${
+                      form.consent
+                        ? 'bg-help-600 border-help-500'
+                        : errors.consent
+                          ? 'border-red-500/50 bg-white/[0.03]'
+                          : 'border-white/[0.14] bg-white/[0.03] group-hover:border-white/28'
+                    }`}
+                  >
+                    {form.consent && (
+                      <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ duration: 0.2, ease: 'backOut' }}>
+                        <CheckCircle2 className="w-3 h-3 text-white" />
+                      </motion.div>
+                    )}
+                  </div>
+                  <span className="text-xs text-white/40 font-body leading-relaxed">
+                    Ik geef Project HELP toestemming om mijn boodschap te delen op de Help Wall.
+                  </span>
+                </label>
+                {errors.consent && <p className="text-red-400/75 text-xs font-body mt-1 ml-8">{errors.consent}</p>}
+              </div>
+
+              {/* Submit */}
+              <button
+                type="submit"
+                disabled={submitting || uploading}
+                className="w-full flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-help-600 hover:bg-help-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-body font-medium text-sm transition-all duration-200 hover:shadow-[0_0_28px_rgba(255,209,0,0.2)] active:scale-[0.98]"
+              >
+                {submitting
+                  ? <><Loader2 className="w-4 h-4 animate-spin" /> Verzenden...</>
+                  : <><Send className="w-4 h-4" /> Boodschap versturen</>
+                }
+              </button>
+            </form>
+
+            {/* ── Right: Live preview (sticky on desktop) ── */}
+            <motion.div
+              initial={{ opacity: 0, x: 16 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.55, delay: 0.2 }}
+              className="lg:sticky lg:top-8"
             >
-              {submitting ? (
-                <><Loader2 className="w-4 h-4 animate-spin" /> Verzenden…</>
-              ) : (
-                <><Send className="w-4 h-4" /> Boodschap versturen</>
-              )}
-            </button>
-          </motion.form>
+              <PreviewCard form={form} />
+            </motion.div>
+          </motion.div>
         </div>
       </div>
     </AppLayout>
