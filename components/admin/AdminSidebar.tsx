@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
-import { BookOpen, Video, CalendarDays, Heart, Image as ImageIcon, Menu, X, LayoutDashboard, ArrowLeft, LayoutGrid, FileText, Images, ClipboardList, Languages, ChartBar as BarChart2, Ticket, Handshake } from 'lucide-react';
+import { BookOpen, Video, CalendarDays, Heart, Image as ImageIcon, Menu, X, LayoutDashboard, ArrowLeft, LayoutGrid, FileText, Images, ClipboardList, Languages, ChartBar as BarChart2, Ticket, Handshake, Wallpaper } from 'lucide-react';
 
 const NAV = [
   { href: '/admin',                    label: 'Overzicht',        icon: LayoutDashboard },
@@ -18,6 +18,7 @@ const NAV = [
   { href: '/admin/aanvragen',   label: 'Aanvragen',        icon: ClipboardList },
   { href: '/admin/galerijen',   label: 'Galerijen',        icon: Images },
   { href: '/admin/daily',       label: 'Dagelijkse steun', icon: Heart },
+  { href: '/admin/helpwall',    label: 'Help Wall',        icon: Wallpaper },
   { href: '/admin/media',       label: 'Media',            icon: ImageIcon },
   { href: '/admin/modules',     label: 'Site modules',     icon: LayoutGrid },
   { href: '/admin/languages',   label: 'Talen',            icon: Languages },
