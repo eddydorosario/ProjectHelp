@@ -1,13 +1,14 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Pencil, Trash2, X, Globe, ArrowUp, ArrowDown, ExternalLink } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Globe, ArrowUp, ArrowDown, ExternalLink, Upload, Image as ImageIcon, Loader as Loader2 } from 'lucide-react';
 import AdminShell from '@/components/admin/AdminShell';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import AdminCard from '@/components/admin/AdminCard';
 import { AdminInput, AdminField } from '@/components/admin/AdminField';
 import { createClient } from '@supabase/supabase-js';
+import { supabase } from '@/lib/supabase';
 
 // Untyped client for partners table (not yet in generated types)
 const db = createClient(
@@ -256,28 +257,12 @@ export default function PartnersAdminPage() {
               />
             </AdminField>
 
-            <AdminField label="Logo URL">
-              <AdminInput
-                value={draft.logo_url}
-                onChange={e => { setPreviewError(false); setDraft(d => ({ ...d, logo_url: e.target.value })); }}
-                placeholder="https://example.com/logo.png"
-              />
-              {draft.logo_url.trim() && (
-                <div className="mt-2 flex items-center gap-3 p-3 rounded-xl border border-white/[0.07] bg-white/[0.03]">
-                  {!previewError ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={draft.logo_url}
-                      alt="preview"
-                      className="max-h-10 max-w-[100px] object-contain opacity-80"
-                      onError={() => setPreviewError(true)}
-                    />
-                  ) : (
-                    <span className="text-xs text-red-400/70 font-body">Logo kon niet geladen worden.</span>
-                  )}
-                </div>
-              )}
-            </AdminField>
+            <LogoUploadField
+              value={draft.logo_url}
+              onChange={url => { setPreviewError(false); setDraft(d => ({ ...d, logo_url: url })); }}
+              previewError={previewError}
+              onPreviewError={() => setPreviewError(true)}
+            />
 
             <AdminField label="Website URL" hint="Optioneel — partner opent in nieuwe tab">
               <AdminInput
@@ -349,6 +334,152 @@ export default function PartnersAdminPage() {
         )}
       </AnimatePresence>
     </AdminShell>
+  );
+}
+
+function LogoUploadField({
+  value,
+  onChange,
+  previewError,
+  onPreviewError,
+}: {
+  value: string;
+  onChange: (url: string) => void;
+  previewError: boolean;
+  onPreviewError: () => void;
+}) {
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+  const [dragOver, setDragOver] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/svg+xml'];
+
+  async function uploadFile(file: File) {
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      setUploadError('Alleen PNG, JPG/JPEG en SVG zijn toegestaan.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadError('Logo mag niet groter zijn dan 5 MB.');
+      return;
+    }
+    setUploadError('');
+    setUploading(true);
+    const ext = file.name.split('.').pop() ?? 'png';
+    const filename = `logos/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+    const { error } = await supabase.storage
+      .from('partners')
+      .upload(filename, file, { upsert: false, contentType: file.type });
+    if (error) {
+      setUploadError('Upload mislukt — probeer opnieuw.');
+      setUploading(false);
+      return;
+    }
+    const { data } = supabase.storage.from('partners').getPublicUrl(filename);
+    onChange(data.publicUrl);
+    setUploading(false);
+  }
+
+  function handleFiles(files: FileList | null) {
+    if (!files?.length) return;
+    uploadFile(files[0]);
+  }
+
+  return (
+    <div className="space-y-2">
+      <label className="block text-xs font-medium text-white/50 font-body tracking-wide uppercase">
+        Logo
+      </label>
+
+      {/* Upload zone */}
+      {value ? (
+        <div className="relative rounded-xl border border-white/[0.08] bg-white/[0.025] p-4 flex items-center gap-4 group">
+          <div className="w-20 h-14 flex-shrink-0 flex items-center justify-center rounded-lg border border-white/[0.06] bg-white/[0.03] overflow-hidden">
+            {!previewError ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={value}
+                alt="logo preview"
+                className="max-h-10 max-w-[72px] w-auto h-auto object-contain"
+                onError={onPreviewError}
+              />
+            ) : (
+              <ImageIcon className="w-5 h-5 text-white/20" />
+            )}
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs text-white/50 font-body truncate">{previewError ? 'Logo kon niet geladen worden.' : 'Logo ingesteld'}</p>
+            <div className="flex items-center gap-2 mt-1.5">
+              <button
+                type="button"
+                onClick={() => inputRef.current?.click()}
+                disabled={uploading}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.1] text-white/60 hover:text-white/90 text-xs font-body transition-all"
+              >
+                {uploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
+                {uploading ? 'Uploaden…' : 'Vervangen'}
+              </button>
+              <button
+                type="button"
+                onClick={() => { onChange(''); setUploadError(''); }}
+                className="px-3 py-1.5 rounded-lg bg-red-500/[0.08] hover:bg-red-500/[0.15] text-red-400/70 hover:text-red-400 text-xs font-body transition-all"
+              >
+                Verwijderen
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => !uploading && inputRef.current?.click()}
+          onDrop={e => { e.preventDefault(); setDragOver(false); handleFiles(e.dataTransfer.files); }}
+          onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+          onDragLeave={() => setDragOver(false)}
+          disabled={uploading}
+          className={`w-full h-24 rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-2 transition-all duration-200 ${
+            dragOver ? 'border-help-500/50 bg-help-500/[0.06]' : 'border-white/[0.1] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.04]'
+          } ${uploading ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
+        >
+          {uploading ? (
+            <>
+              <Loader2 className="w-5 h-5 text-help-400 animate-spin" />
+              <span className="text-white/40 text-xs font-body">Uploaden…</span>
+            </>
+          ) : (
+            <>
+              <Upload className={`w-5 h-5 transition-colors ${dragOver ? 'text-help-400' : 'text-white/25'}`} />
+              <div className="text-center">
+                <p className="text-white/50 text-xs font-body font-medium">{dragOver ? 'Loslaten om te uploaden' : 'Klik of sleep een logo'}</p>
+                <p className="text-white/25 text-[10px] font-body mt-0.5">PNG, JPG, JPEG, SVG · max 5 MB</p>
+              </div>
+            </>
+          )}
+        </button>
+      )}
+
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/jpg,image/svg+xml"
+        className="hidden"
+        onChange={e => handleFiles(e.target.files)}
+      />
+
+      {uploadError && (
+        <p className="text-red-400/80 text-xs font-body">{uploadError}</p>
+      )}
+
+      {/* Manual URL fallback */}
+      <AdminField label="Of voer URL handmatig in" hint="Optioneel — als alternatief voor upload">
+        <AdminInput
+          value={value}
+          onChange={e => { setUploadError(''); onChange(e.target.value); }}
+          placeholder="https://example.com/logo.png"
+        />
+      </AdminField>
+    </div>
   );
 }
 
