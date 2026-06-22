@@ -79,17 +79,17 @@ export default function PartnersBar() {
           {/* Edge fade right */}
           <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-24 sm:w-40 z-10 bg-gradient-to-l from-[#070911] to-transparent" />
 
-          <div className="overflow-hidden">
+          <div className="overflow-hidden py-2">
             <motion.div
               ref={trackRef}
-              className="flex gap-6 sm:gap-8"
+              className="flex gap-5"
               animate={{ x: [`0%`, `-${100 / 3}%`] }}
               transition={{
                 duration: partners.length * 4,
                 repeat: Infinity,
                 ease: 'linear',
               }}
-              style={{ width: `${tiles.length * 180}px` }}
+              style={{ width: `${tiles.length * 216}px` }}
             >
               {tiles.map((partner, i) => (
                 <PartnerLogo key={`${partner.id}-${i}`} partner={partner} />
@@ -105,7 +105,7 @@ export default function PartnersBar() {
 function PartnerLogo({ partner }: { partner: Partner }) {
   const content = (
     <motion.div
-      className="group flex-shrink-0 flex items-center justify-center w-[148px] sm:w-[164px] h-[72px] sm:h-[80px] rounded-2xl border border-white/[0.06] bg-white/[0.025] px-5 transition-all duration-300 hover:border-help-500/30 hover:bg-white/[0.05] hover:shadow-[0_0_24px_rgba(255,209,0,0.06)]"
+      className="group flex-shrink-0 flex items-center justify-center w-[196px] h-[96px] rounded-2xl border border-white/[0.06] bg-white/[0.025] px-6 py-5 transition-all duration-300 hover:border-help-500/30 hover:bg-white/[0.05] hover:shadow-[0_0_24px_rgba(255,209,0,0.06)] overflow-hidden"
       whileHover={{ scale: 1.04 }}
       transition={{ duration: 0.2 }}
     >
@@ -113,7 +113,7 @@ function PartnerLogo({ partner }: { partner: Partner }) {
       <img
         src={partner.logo_url}
         alt={partner.name}
-        className="max-h-10 sm:max-h-12 max-w-[120px] sm:max-w-[136px] w-auto h-auto object-contain opacity-55 group-hover:opacity-100 transition-opacity duration-300 filter grayscale group-hover:grayscale-0"
+        className="block max-h-[56px] max-w-[148px] w-auto h-auto object-contain opacity-55 group-hover:opacity-100 transition-opacity duration-300 filter grayscale group-hover:grayscale-0 flex-shrink-0"
         draggable={false}
       />
     </motion.div>
