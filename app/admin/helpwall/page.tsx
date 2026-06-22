@@ -6,6 +6,7 @@ import {
   Check, X, Trash2, Pencil, Star, StarOff, Plus,
   Heart, Eye, EyeOff, RefreshCw, Loader as Loader2,
   Image as ImageIcon, Upload, ChevronDown, ChevronUp,
+  Sparkles,
 } from 'lucide-react';
 import AdminShell from '@/components/admin/AdminShell';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
@@ -13,6 +14,7 @@ import AdminCard from '@/components/admin/AdminCard';
 import { AdminInput, AdminField } from '@/components/admin/AdminField';
 import { createClient } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+import Link from 'next/link';
 
 const db = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -199,13 +201,22 @@ export default function HelpWallAdminPage() {
           title="Help Wall"
           description="Beheer ingezonden boodschappen voor de Help Wall."
           action={
-            <button
-              onClick={() => { setDraft(EMPTY_DRAFT); setNewModal(true); setUploadError(''); }}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-help-600 hover:bg-help-500 text-white text-sm font-medium font-body transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              Nieuwe boodschap
-            </button>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/admin/helpwall/creator"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-white/[0.09] text-white/55 hover:text-white/85 hover:border-white/20 text-sm font-medium font-body transition-all"
+              >
+                <Sparkles className="w-4 h-4" />
+                Open Creator
+              </Link>
+              <button
+                onClick={() => { setDraft(EMPTY_DRAFT); setNewModal(true); setUploadError(''); }}
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-help-600 hover:bg-help-500 text-white text-sm font-medium font-body transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+                Nieuwe boodschap
+              </button>
+            </div>
           }
         />
 
