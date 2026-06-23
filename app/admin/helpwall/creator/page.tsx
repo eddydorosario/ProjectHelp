@@ -3,11 +3,12 @@
 import { useState, useRef } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Save, Star, Upload, X, Image as ImageIcon, Sparkles, Loader as Loader2, CircleCheck as CheckCircle2, Eye } from 'lucide-react';
+import { ArrowLeft, Save, Star, Upload, X, Image as ImageIcon, Sparkles, Loader as Loader2, CircleCheck as CheckCircle2, Eye, Download, Monitor, Instagram, CircleAlert as AlertCircle } from 'lucide-react';
 import AdminShell from '@/components/admin/AdminShell';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import { AdminField } from '@/components/admin/AdminField';
 import { createClient } from '@supabase/supabase-js';
+import { exportHelpWallCard, EXPORT_SPECS, type ExportFormat } from '@/lib/helpwall-export';
 
 const db = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -46,13 +47,13 @@ const EMPTY: CreatorForm = {
   status: 'approved',
 };
 
-// ─── Template config ──────────────────────────────────────────
+// ─── Config ───────────────────────────────────────────────────
 
 const TEMPLATES: { key: Template; label: string; desc: string; icon: string }[] = [
-  { key: 'quote_only',     label: 'Quote only',        desc: 'Alleen tekst, geen afbeelding',        icon: '✦' },
-  { key: 'image_quote',    label: 'Image quote',       desc: 'Afbeelding met quote overlay',          icon: '🖼' },
-  { key: 'partner',        label: 'Partner message',   desc: 'Partner stijl met logo/afbeelding',    icon: '🤝' },
-  { key: 'quote_of_week',  label: 'Quote van de Week', desc: 'Uitgelichte boodschap bovenaan',       icon: '⭐' },
+  { key: 'quote_only',    label: 'Quote only',        desc: 'Alleen tekst, geen afbeelding',   icon: '✦' },
+  { key: 'image_quote',   label: 'Image quote',       desc: 'Afbeelding met quote overlay',    icon: '🖼' },
+  { key: 'partner',       label: 'Partner message',   desc: 'Partner stijl met logo/afbeelding', icon: '🤝' },
+  { key: 'quote_of_week', label: 'Quote van de Week', desc: 'Uitgelichte boodschap bovenaan',  icon: '⭐' },
 ];
 
 const BG_THEMES: { key: BgTheme; label: string; gradient: string }[] = [
@@ -73,22 +74,18 @@ const CATEGORIES = [
 
 // ─── Highlighted message renderer ────────────────────────────
 
-function HighlightedMessage({
-  message,
-  highlight,
-  className = '',
-}: {
-  message: string;
-  highlight: string;
-  className?: string;
+function HighlightedMessage({ message, highlight, className = '' }: {
+  message: string; highlight: string; className?: string;
 }) {
   if (!highlight.trim() || !message) {
-    return <span className={className}>{message || <span className="opacity-30 italic">Jouw boodschap verschijnt hier...</span>}</span>;
+    return (
+      <span className={className}>
+        {message || <span className="opacity-30 italic">Jouw boodschap verschijnt hier...</span>}
+      </span>
+    );
   }
-
   const regex = new RegExp(`(${highlight.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
   const parts = message.split(regex);
-
   return (
     <span className={className}>
       {parts.map((part, i) =>
@@ -103,100 +100,88 @@ function HighlightedMessage({
 // ─── Live preview card ────────────────────────────────────────
 
 function PreviewCard({ form }: { form: CreatorForm }) {
-  const theme = BG_THEMES.find(t => t.key === form.background_theme) ?? BG_THEMES[0];
+  const theme        = BG_THEMES.find(t => t.key === form.background_theme) ?? BG_THEMES[0];
   const isQuoteOfWeek = form.template === 'quote_of_week';
-  const isPartner = form.template === 'partner';
-  const hasImage = !!form.image_url;
+  const isPartner     = form.template === 'partner';
+  const hasImage      = !!form.image_url;
+
+  const msgLen    = form.message.length;
+  const quoteCls  = isQuoteOfWeek
+    ? 'font-heading font-bold text-xl sm:text-2xl text-white'
+    : msgLen > 200
+    ? 'text-sm sm:text-base text-white/88'
+    : msgLen > 100
+    ? 'text-base sm:text-lg text-white/88'
+    : 'text-lg sm:text-xl text-white/90';
 
   return (
-    <div className="sticky top-6">
-      <p className="text-[10px] font-semibold tracking-[0.2em] uppercase text-white/30 font-body mb-3 flex items-center gap-1.5">
-        <Eye className="w-3 h-3" /> Live preview
-      </p>
+    <div>
+      <div className="flex items-center gap-1.5 mb-3">
+        <Eye className="w-3 h-3 text-white/25" />
+        <p className="text-[10px] font-semibold tracking-[0.2em] uppercase text-white/25 font-body">Live preview</p>
+      </div>
 
       {/* Card */}
       <div
-        className="relative rounded-2xl overflow-hidden border border-white/[0.08] shadow-[0_0_60px_rgba(0,0,0,0.5)]"
+        className="relative rounded-2xl overflow-hidden border border-white/[0.09] shadow-[0_0_60px_rgba(0,0,0,0.6)] hover:border-white/[0.15] transition-all duration-500 min-h-[260px]"
         style={{ background: theme.gradient }}
       >
-        {/* Subtle nebula glow inside preview */}
-        <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse at 30% 20%, rgba(255,209,0,0.04) 0%, transparent 60%)' }} />
+        {/* Nebula glow */}
+        <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse at 25% 18%,rgba(255,209,0,0.055) 0%,transparent 55%)' }} />
 
         {/* Image */}
         {hasImage && (
           <div className="relative w-full aspect-video overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={form.image_url} alt="" className="w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
-            {isPartner && (
-              <div className="absolute inset-0 flex items-center justify-center">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={form.image_url} alt="" className="max-h-16 max-w-[60%] object-contain opacity-80" />
-              </div>
-            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/88 via-black/30 to-transparent" />
           </div>
         )}
 
         {/* Content */}
-        <div className={`relative z-10 ${hasImage && !isPartner ? 'absolute bottom-0 left-0 right-0 p-5' : 'p-6'}`}>
-          {/* Quote of the week badge */}
+        <div className={`relative z-10 ${hasImage && !isPartner ? 'absolute bottom-0 left-0 right-0 p-5' : 'p-6'} ${!hasImage ? 'min-h-[220px] flex flex-col justify-end' : ''}`}>
+          {/* Decorative quote mark */}
+          {!hasImage && (
+            <div className="absolute top-3 right-5 text-[80px] leading-none text-white/[0.025] font-heading select-none pointer-events-none">&ldquo;</div>
+          )}
+
           {isQuoteOfWeek && (
-            <div className="flex items-center gap-1.5 mb-4">
+            <div className="flex items-center gap-1.5 mb-3">
               <Sparkles className="w-3 h-3 text-help-400" />
               <span className="text-[9px] font-semibold tracking-[0.22em] uppercase text-help-400/80 font-body">Quote van de Week</span>
             </div>
           )}
 
-          {/* Partner label */}
           {isPartner && form.organization && (
             <p className="text-[9px] font-semibold tracking-widest uppercase text-help-500/60 font-body mb-2">{form.organization}</p>
           )}
 
-          {/* Message */}
-          <blockquote
-            className={`font-body leading-snug mb-4 ${
-              isQuoteOfWeek
-                ? 'font-heading font-bold text-xl sm:text-2xl text-white'
-                : 'text-white/88 text-sm sm:text-base'
-            }`}
-          >
-            {form.message || isQuoteOfWeek ? (
-              <>
-                &ldquo;
-                <HighlightedMessage
-                  message={form.message || 'Jouw boodschap...'}
-                  highlight={form.highlight_word}
-                />
-                &rdquo;
-              </>
-            ) : (
-              <span className="opacity-30 italic">&ldquo;Jouw boodschap verschijnt hier...&rdquo;</span>
-            )}
+          <blockquote className={`font-body leading-snug mb-4 font-medium ${quoteCls}`}>
+            &ldquo;
+            <HighlightedMessage message={form.message || 'Jouw boodschap...'} highlight={form.highlight_word} />
+            &rdquo;
           </blockquote>
 
-          {/* Author */}
-          <div className="flex items-center justify-between">
+          <div className="flex items-end justify-between gap-2 mt-auto">
             <div>
-              <p className="text-xs font-semibold text-white/60 font-body">
-                {form.template === 'quote_of_week' ? '— ' : ''}{form.author_name || <span className="opacity-30">Naam</span>}
+              <p className="text-xs font-semibold text-white/58 font-body">
+                {isQuoteOfWeek ? '— ' : ''}{form.author_name || <span className="opacity-30">Naam</span>}
               </p>
               {form.organization && !isPartner && (
-                <p className="text-[10px] text-white/30 font-body">{form.organization}</p>
+                <p className="text-[10px] text-white/30 font-body mt-0.5">{form.organization}</p>
               )}
             </div>
-            {form.is_featured && (
-              <Star className="w-3.5 h-3.5 text-help-400/60 fill-help-400/30" />
-            )}
+            {form.is_featured && <Star className="w-3.5 h-3.5 text-help-400/60 fill-help-400/30 flex-shrink-0" />}
           </div>
         </div>
       </div>
 
       {/* Meta chips */}
       <div className="flex flex-wrap gap-1.5 mt-3">
-        <span className="px-2 py-0.5 rounded-full text-[10px] font-body border border-white/[0.07] text-white/30">
+        <span className="px-2 py-0.5 rounded-full text-[10px] font-body border border-white/[0.07] text-white/28">
           {TEMPLATES.find(t => t.key === form.template)?.icon} {TEMPLATES.find(t => t.key === form.template)?.label}
         </span>
-        <span className="px-2 py-0.5 rounded-full text-[10px] font-body border border-white/[0.07] text-white/30">
+        <span className="px-2 py-0.5 rounded-full text-[10px] font-body border border-white/[0.07] text-white/28">
           {CATEGORIES.find(c => c.key === form.category)?.icon} {CATEGORIES.find(c => c.key === form.category)?.label}
         </span>
         <span className={`px-2 py-0.5 rounded-full text-[10px] font-body border ${
@@ -205,6 +190,104 @@ function PreviewCard({ form }: { form: CreatorForm }) {
           {form.status === 'approved' ? 'Goedgekeurd' : 'In behandeling'}
         </span>
       </div>
+    </div>
+  );
+}
+
+// ─── Export buttons ───────────────────────────────────────────
+
+const FORMAT_ICONS: Record<ExportFormat, React.ReactNode> = {
+  website:          <Monitor className="w-3.5 h-3.5" />,
+  instagram_post:   <Instagram className="w-3.5 h-3.5" />,
+  instagram_story:  <Instagram className="w-3.5 h-3.5" />,
+};
+
+function ExportPanel({ form }: { form: CreatorForm }) {
+  const [exporting, setExporting] = useState<ExportFormat | null>(null);
+  const [exportError, setExportError] = useState('');
+
+  async function handleExport(spec: typeof EXPORT_SPECS[number]) {
+    if (exporting) return;
+    if (!form.message.trim()) { setExportError('Voeg een boodschap toe voor je exporteert.'); return; }
+    if (!form.author_name.trim()) { setExportError('Voeg een naam toe voor je exporteert.'); return; }
+    setExportError('');
+    setExporting(spec.format);
+    try {
+      await exportHelpWallCard(
+        {
+          message:          form.message,
+          author_name:      form.author_name,
+          organization:     form.organization,
+          highlight_word:   form.highlight_word,
+          background_theme: form.background_theme,
+          image_url:        form.image_url,
+          template:         form.template,
+        },
+        spec,
+      );
+    } catch {
+      setExportError('Export mislukt — probeer opnieuw.');
+    } finally {
+      setExporting(null);
+    }
+  }
+
+  return (
+    <div className="mt-5 pt-4 border-t border-white/[0.06]">
+      <p className="text-[10px] font-semibold tracking-[0.18em] uppercase text-white/22 font-body mb-3 flex items-center gap-1.5">
+        <Download className="w-3 h-3" /> Exporteren
+      </p>
+
+      <div className="space-y-2">
+        {EXPORT_SPECS.map(spec => {
+          const isLoading = exporting === spec.format;
+          return (
+            <button
+              key={spec.format}
+              type="button"
+              onClick={() => handleExport(spec)}
+              disabled={!!exporting}
+              className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-white/[0.07] bg-white/[0.025] hover:bg-white/[0.05] hover:border-white/[0.14] disabled:opacity-40 disabled:cursor-not-allowed transition-all group"
+            >
+              <div className="flex items-center gap-2.5">
+                <span className="text-white/35 group-hover:text-white/65 transition-colors">
+                  {FORMAT_ICONS[spec.format]}
+                </span>
+                <div className="text-left">
+                  <p className="text-xs font-semibold text-white/65 font-body leading-tight group-hover:text-white/85 transition-colors">
+                    {spec.label}
+                  </p>
+                  <p className="text-[10px] text-white/22 font-body">{spec.ratio} · {spec.width}×{spec.height}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 flex-shrink-0">
+                {isLoading
+                  ? <Loader2 className="w-3.5 h-3.5 text-white/40 animate-spin" />
+                  : <Download className="w-3.5 h-3.5 text-white/22 group-hover:text-white/55 transition-colors" />
+                }
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      <AnimatePresence>
+        {exportError && (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className="flex items-center gap-2 mt-3 px-3 py-2 rounded-lg bg-red-500/[0.08] border border-red-500/20 text-red-400/80 text-xs font-body"
+          >
+            <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+            {exportError}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <p className="text-[10px] text-white/15 font-body mt-3 leading-relaxed">
+        Exporteert als PNG · inclusief Project HELP branding
+      </p>
     </div>
   );
 }
@@ -220,7 +303,7 @@ export default function HelpWallCreatorPage() {
   const [errors, setErrors] = useState<Partial<Record<keyof CreatorForm, string>>>({});
   const fileRef = useRef<HTMLInputElement>(null);
 
-  function set<K extends keyof CreatorForm>(key: K, value: CreatorForm[K]) {
+  function upd<K extends keyof CreatorForm>(key: K, value: CreatorForm[K]) {
     setForm(f => ({ ...f, [key]: value }));
     setErrors(e => ({ ...e, [key]: undefined }));
   }
@@ -235,14 +318,14 @@ export default function HelpWallCreatorPage() {
     const { error } = await db.storage.from('helpwall').upload(filename, file, { upsert: false, contentType: file.type });
     if (error) { setUploadError('Upload mislukt.'); setUploading(false); return; }
     const { data } = db.storage.from('helpwall').getPublicUrl(filename);
-    set('image_url', data.publicUrl);
+    upd('image_url', data.publicUrl);
     setUploading(false);
   }
 
   function validate(): boolean {
     const e: Partial<Record<keyof CreatorForm, string>> = {};
     if (!form.author_name.trim()) e.author_name = 'Naam is verplicht.';
-    if (!form.message.trim()) e.message = 'Boodschap is verplicht.';
+    if (!form.message.trim())     e.message     = 'Boodschap is verplicht.';
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -254,20 +337,20 @@ export default function HelpWallCreatorPage() {
       await db.from('help_wall_posts').update({ is_featured: false }).eq('is_featured', true);
     }
     const { error } = await db.from('help_wall_posts').insert({
-      author_name: form.author_name.trim(),
-      organization: form.organization.trim() || null,
-      message: form.message.trim(),
-      category: form.category,
-      template: form.template,
-      highlight_word: form.highlight_word.trim() || null,
+      author_name:      form.author_name.trim(),
+      organization:     form.organization.trim() || null,
+      message:          form.message.trim(),
+      category:         form.category,
+      template:         form.template,
+      highlight_word:   form.highlight_word.trim() || null,
       background_theme: form.background_theme,
-      image_url: form.image_url || null,
-      is_featured: form.is_featured,
-      status: form.status,
-      source_type: 'internal',
-      text_position: 'bottom',
-      text_color: 'white',
-      accent_color: 'orange',
+      image_url:        form.image_url || null,
+      is_featured:      form.is_featured,
+      status:           form.status,
+      source_type:      'internal',
+      text_position:    'bottom',
+      text_color:       'white',
+      accent_color:     'orange',
     });
     setSaving(false);
     if (!error) {
@@ -309,190 +392,175 @@ export default function HelpWallCreatorPage() {
           )}
         </AnimatePresence>
 
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_420px] gap-8 xl:gap-12 items-start">
+
           {/* ── Left: Form ── */}
           <div className="space-y-6">
 
-            {/* Template selector */}
+            {/* Template */}
             <div>
-              <p className="text-xs font-medium text-white/45 font-body tracking-wide uppercase mb-3">Template</p>
+              <p className="text-xs font-medium text-white/42 font-body tracking-wide uppercase mb-3">Template</p>
               <div className="grid grid-cols-2 gap-2">
                 {TEMPLATES.map(t => (
                   <button
                     key={t.key}
                     type="button"
-                    onClick={() => set('template', t.key)}
+                    onClick={() => upd('template', t.key)}
                     className={`flex flex-col items-start gap-1 p-3 rounded-xl border text-left transition-all ${
                       form.template === t.key
                         ? 'border-help-500/40 bg-help-500/[0.06] text-white'
-                        : 'border-white/[0.07] bg-white/[0.02] text-white/45 hover:text-white/70 hover:border-white/15'
+                        : 'border-white/[0.07] bg-white/[0.02] text-white/42 hover:text-white/68 hover:border-white/13'
                     }`}
                   >
                     <span className="text-lg">{t.icon}</span>
                     <span className="text-xs font-semibold font-body">{t.label}</span>
-                    <span className="text-[10px] text-white/30 font-body leading-snug">{t.desc}</span>
+                    <span className="text-[10px] text-white/28 font-body leading-snug">{t.desc}</span>
                   </button>
                 ))}
               </div>
             </div>
 
             {/* Message */}
-            <div>
-              <AdminField label="Boodschap" hint="Verplicht">
-                <textarea
-                  value={form.message}
-                  onChange={e => set('message', e.target.value)}
-                  rows={4}
-                  placeholder="Schrijf hier de boodschap of quote..."
-                  className={`w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border text-white/85 placeholder-white/18 font-body text-sm outline-none focus:border-help-500/40 transition-all resize-none ${errors.message ? 'border-red-500/40' : 'border-white/[0.08]'}`}
-                />
-                {errors.message && <p className="text-red-400/70 text-xs font-body mt-1">{errors.message}</p>}
-              </AdminField>
-            </div>
+            <AdminField label="Boodschap" hint="Verplicht">
+              <textarea
+                value={form.message}
+                onChange={e => upd('message', e.target.value)}
+                rows={4}
+                placeholder="Schrijf hier de boodschap of quote..."
+                className={`w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border text-white/85 placeholder-white/18 font-body text-sm outline-none focus:border-help-500/40 transition-all resize-none ${errors.message ? 'border-red-500/40' : 'border-white/[0.08]'}`}
+              />
+              {errors.message && <p className="text-red-400/70 text-xs font-body mt-1">{errors.message}</p>}
+            </AdminField>
 
             {/* Highlight word */}
-            <div>
-              <AdminField label="Highlight woord" hint="Optioneel — wordt oranje in de preview">
+            <AdminField label="Highlight woord" hint="Optioneel — wordt oranje in preview + export">
+              <input
+                type="text"
+                value={form.highlight_word}
+                onChange={e => upd('highlight_word', e.target.value)}
+                placeholder="Bijv. hoop, kracht, doorgaan..."
+                className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/85 placeholder-white/18 font-body text-sm outline-none focus:border-help-500/40 transition-all"
+              />
+            </AdminField>
+
+            {/* Author + organization */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <AdminField label="Naam" hint="Verplicht">
                 <input
                   type="text"
-                  value={form.highlight_word}
-                  onChange={e => set('highlight_word', e.target.value)}
-                  placeholder="Bijv. hoop, kracht, doorgaan..."
+                  value={form.author_name}
+                  onChange={e => upd('author_name', e.target.value)}
+                  placeholder="Naam of organisatie"
+                  className={`w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border text-white/85 placeholder-white/18 font-body text-sm outline-none focus:border-help-500/40 transition-all ${errors.author_name ? 'border-red-500/40' : 'border-white/[0.08]'}`}
+                />
+                {errors.author_name && <p className="text-red-400/70 text-xs font-body mt-1">{errors.author_name}</p>}
+              </AdminField>
+              <AdminField label="Organisatie" hint="Optioneel">
+                <input
+                  type="text"
+                  value={form.organization}
+                  onChange={e => upd('organization', e.target.value)}
+                  placeholder="Bijv. Gemeente, School..."
                   className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/85 placeholder-white/18 font-body text-sm outline-none focus:border-help-500/40 transition-all"
                 />
               </AdminField>
             </div>
 
-            {/* Author + organization */}
+            {/* Category + Background */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <AdminField label="Naam" hint="Verplicht">
-                  <input
-                    type="text"
-                    value={form.author_name}
-                    onChange={e => set('author_name', e.target.value)}
-                    placeholder="Naam of organisatie"
-                    className={`w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border text-white/85 placeholder-white/18 font-body text-sm outline-none focus:border-help-500/40 transition-all ${errors.author_name ? 'border-red-500/40' : 'border-white/[0.08]'}`}
-                  />
-                  {errors.author_name && <p className="text-red-400/70 text-xs font-body mt-1">{errors.author_name}</p>}
-                </AdminField>
-              </div>
-              <div>
-                <AdminField label="Organisatie" hint="Optioneel">
-                  <input
-                    type="text"
-                    value={form.organization}
-                    onChange={e => set('organization', e.target.value)}
-                    placeholder="Bijv. Gemeente, School..."
-                    className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/85 placeholder-white/18 font-body text-sm outline-none focus:border-help-500/40 transition-all"
-                  />
-                </AdminField>
-              </div>
-            </div>
-
-            {/* Category + Background theme */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <AdminField label="Categorie">
-                  <select
-                    value={form.category}
-                    onChange={e => set('category', e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/85 font-body text-sm outline-none focus:border-help-500/40 transition-all"
-                  >
-                    {CATEGORIES.map(c => (
-                      <option key={c.key} value={c.key} className="bg-[#0c0f18]">{c.icon} {c.label}</option>
-                    ))}
-                  </select>
-                </AdminField>
-              </div>
-              <div>
-                <AdminField label="Achtergrond thema">
-                  <select
-                    value={form.background_theme}
-                    onChange={e => set('background_theme', e.target.value as BgTheme)}
-                    className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/85 font-body text-sm outline-none focus:border-help-500/40 transition-all"
-                  >
-                    {BG_THEMES.map(t => (
-                      <option key={t.key} value={t.key} className="bg-[#0c0f18]">{t.label}</option>
-                    ))}
-                  </select>
-                </AdminField>
-              </div>
+              <AdminField label="Categorie">
+                <select
+                  value={form.category}
+                  onChange={e => upd('category', e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/85 font-body text-sm outline-none focus:border-help-500/40 transition-all"
+                >
+                  {CATEGORIES.map(c => (
+                    <option key={c.key} value={c.key} className="bg-[#0c0f18]">{c.icon} {c.label}</option>
+                  ))}
+                </select>
+              </AdminField>
+              <AdminField label="Achtergrond thema">
+                <select
+                  value={form.background_theme}
+                  onChange={e => upd('background_theme', e.target.value as BgTheme)}
+                  className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/85 font-body text-sm outline-none focus:border-help-500/40 transition-all"
+                >
+                  {BG_THEMES.map(t => (
+                    <option key={t.key} value={t.key} className="bg-[#0c0f18]">{t.label}</option>
+                  ))}
+                </select>
+              </AdminField>
             </div>
 
             {/* Image upload */}
-            <div>
-              <AdminField label="Afbeelding" hint="Optioneel · max 8 MB">
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={e => e.target.files?.[0] && uploadImage(e.target.files[0])}
-                />
-                {form.image_url ? (
-                  <div className="relative rounded-xl overflow-hidden aspect-video border border-white/[0.08] group">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={form.image_url} alt="" className="w-full h-full object-cover" />
-                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
-                      <button type="button" onClick={() => fileRef.current?.click()} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 text-white text-xs font-body">
-                        <Upload className="w-3 h-3" /> Vervangen
-                      </button>
-                      <button type="button" onClick={() => { set('image_url', ''); setUploadError(''); }} className="w-8 h-8 rounded-lg bg-rose-500/20 flex items-center justify-center text-rose-400">
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+            <AdminField label="Afbeelding" hint="Optioneel · max 8 MB">
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={e => e.target.files?.[0] && uploadImage(e.target.files[0])}
+              />
+              {form.image_url ? (
+                <div className="relative rounded-xl overflow-hidden aspect-video border border-white/[0.08] group">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={form.image_url} alt="" className="w-full h-full object-cover" />
+                  <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
+                    <button type="button" onClick={() => fileRef.current?.click()} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 text-white text-xs font-body">
+                      <Upload className="w-3 h-3" /> Vervangen
+                    </button>
+                    <button type="button" onClick={() => { upd('image_url', ''); setUploadError(''); }} className="w-8 h-8 rounded-lg bg-rose-500/20 flex items-center justify-center text-rose-400">
+                      <X className="w-3.5 h-3.5" />
+                    </button>
                   </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => fileRef.current?.click()}
-                    disabled={uploading}
-                    className="w-full h-24 rounded-xl border-2 border-dashed border-white/[0.09] flex items-center justify-center gap-2 text-white/28 hover:text-white/55 hover:border-white/18 transition-all text-xs font-body disabled:opacity-50"
-                  >
-                    {uploading
-                      ? <><Loader2 className="w-4 h-4 animate-spin" /> Uploaden...</>
-                      : <><ImageIcon className="w-4 h-4" /> Afbeelding uploaden</>
-                    }
-                  </button>
-                )}
-                {uploadError && <p className="text-red-400/70 text-xs font-body mt-1">{uploadError}</p>}
-              </AdminField>
-            </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  disabled={uploading}
+                  className="w-full h-24 rounded-xl border-2 border-dashed border-white/[0.09] flex items-center justify-center gap-2 text-white/28 hover:text-white/55 hover:border-white/18 transition-all text-xs font-body disabled:opacity-50"
+                >
+                  {uploading
+                    ? <><Loader2 className="w-4 h-4 animate-spin" /> Uploaden...</>
+                    : <><ImageIcon className="w-4 h-4" /> Afbeelding uploaden</>
+                  }
+                </button>
+              )}
+              {uploadError && <p className="text-red-400/70 text-xs font-body mt-1">{uploadError}</p>}
+            </AdminField>
 
             {/* Status */}
-            <div>
-              <AdminField label="Status">
-                <div className="flex gap-2">
-                  {(['approved', 'pending'] as Status[]).map(s => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => set('status', s)}
-                      className={`flex-1 py-2.5 rounded-xl text-xs font-medium font-body border transition-all ${
-                        form.status === s
-                          ? s === 'approved'
-                            ? 'bg-green-500/10 border-green-500/30 text-green-400'
-                            : 'bg-amber-500/10 border-amber-500/30 text-amber-400'
-                          : 'border-white/[0.07] text-white/35 hover:text-white/65'
-                      }`}
-                    >
-                      {s === 'approved' ? 'Goedgekeurd' : 'In behandeling'}
-                    </button>
-                  ))}
-                </div>
-              </AdminField>
-            </div>
+            <AdminField label="Status">
+              <div className="flex gap-2">
+                {(['approved', 'pending'] as Status[]).map(s => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => upd('status', s)}
+                    className={`flex-1 py-2.5 rounded-xl text-xs font-medium font-body border transition-all ${
+                      form.status === s
+                        ? s === 'approved'
+                          ? 'bg-green-500/10 border-green-500/30 text-green-400'
+                          : 'bg-amber-500/10 border-amber-500/30 text-amber-400'
+                        : 'border-white/[0.07] text-white/32 hover:text-white/62'
+                    }`}
+                  >
+                    {s === 'approved' ? 'Goedgekeurd' : 'In behandeling'}
+                  </button>
+                ))}
+              </div>
+            </AdminField>
 
             {/* Featured toggle */}
             <div className="flex items-center justify-between py-1 px-4 rounded-xl border border-white/[0.06] bg-white/[0.02]">
               <div>
-                <p className="text-sm text-white/60 font-body font-medium">Quote van de Week</p>
-                <p className="text-[11px] text-white/28 font-body mt-0.5">Markeer als uitgelichte boodschap bovenaan de Help Wall</p>
+                <p className="text-sm text-white/58 font-body font-medium">Quote van de Week</p>
+                <p className="text-[11px] text-white/25 font-body mt-0.5">Markeer als uitgelichte boodschap bovenaan de Help Wall</p>
               </div>
               <button
                 type="button"
-                onClick={() => set('is_featured', !form.is_featured)}
+                onClick={() => upd('is_featured', !form.is_featured)}
                 className={`relative flex-shrink-0 w-10 h-6 rounded-full border transition-all duration-200 ${form.is_featured ? 'bg-help-600 border-help-500' : 'bg-white/[0.05] border-white/[0.1]'}`}
               >
                 <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-all duration-200 ${form.is_featured ? 'left-[18px]' : 'left-0.5'}`} />
@@ -513,8 +581,11 @@ export default function HelpWallCreatorPage() {
             </button>
           </div>
 
-          {/* ── Right: Preview ── */}
-          <PreviewCard form={form} />
+          {/* ── Right: Preview + Export ── */}
+          <div className="lg:sticky lg:top-6 space-y-0">
+            <PreviewCard form={form} />
+            <ExportPanel form={form} />
+          </div>
         </div>
       </div>
     </AdminShell>
