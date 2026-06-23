@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Save, Star, Upload, X, Image as ImageIcon, Sparkles, Loader as Loader2, CircleCheck as CheckCircle2, Eye, Download, Monitor, Instagram, CircleAlert as AlertCircle } from 'lucide-react';
+import { ArrowLeft, Save, Star, Upload, X, Image as ImageIcon, Sparkles, Loader as Loader2, CircleCheck as CheckCircle2, Eye, Download, Monitor, Instagram, CircleAlert as AlertCircle, ChevronDown, ChevronUp } from 'lucide-react';
 import AdminShell from '@/components/admin/AdminShell';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import { AdminField } from '@/components/admin/AdminField';
@@ -18,7 +18,7 @@ const db = createClient(
 // ─── Types ────────────────────────────────────────────────────
 
 type Template = 'quote_only' | 'image_quote' | 'partner' | 'quote_of_week';
-type BgTheme = 'space' | 'city_lights' | 'mountains' | 'warm_glow' | 'calm_blue';
+type BgTheme = 'space' | 'city_lights' | 'mountains' | 'warm_glow' | 'calm_blue' | string;
 type Status = 'pending' | 'approved';
 
 interface CreatorForm {
@@ -64,6 +64,236 @@ const BG_THEMES: { key: BgTheme; label: string; gradient: string }[] = [
   { key: 'calm_blue',   label: 'Calm Blue',    gradient: 'linear-gradient(135deg, #030810 0%, #051828 50%, #040c1e 100%)' },
 ];
 
+// Background picker — storage images + built-in gradient themes
+interface StorageBg {
+  name: string;      // display name derived from filename
+  url: string;       // public URL
+  category: string;  // folder segment
+}
+
+const BG_FOLDER_CATEGORIES = [
+  { key: 'space',       label: 'Space' },
+  { key: 'mountains',   label: 'Mountains' },
+  { key: 'city_lights', label: 'City Lights' },
+  { key: 'calm_blue',   label: 'Calm Blue' },
+  { key: 'warm_glow',   label: 'Warm Glow' },
+  { key: 'abstract',    label: 'Abstract' },
+];
+
+function useStorageBackgrounds() {
+  const [images, setImages] = useState<StorageBg[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      try {
+        const { data, error } = await db.storage.from('helpwall').list('helpwall-backgrounds', { limit: 200, sortBy: { column: 'name', order: 'asc' } });
+        if (error || !data || cancelled) { setLoading(false); return; }
+
+        // Also try sub-folders per category
+        const allFiles: StorageBg[] = [];
+        for (const item of data) {
+          if (item.metadata) {
+            // It's a file at root of helpwall-backgrounds/
+            const { data: pub } = db.storage.from('helpwall').getPublicUrl(`helpwall-backgrounds/${item.name}`);
+            const name = item.name.replace(/\.[^.]+$/, '').replace(/[-_]/g, ' ');
+            allFiles.push({ name, url: pub.publicUrl, category: 'abstract' });
+          } else {
+            // It's a sub-folder — list its contents
+            const { data: sub } = await db.storage.from('helpwall').list(`helpwall-backgrounds/${item.name}`, { limit: 100 });
+            if (sub && !cancelled) {
+              for (const f of sub) {
+                if (!f.metadata) continue;
+                const { data: pub } = db.storage.from('helpwall').getPublicUrl(`helpwall-backgrounds/${item.name}/${f.name}`);
+                const displayName = f.name.replace(/\.[^.]+$/, '').replace(/[-_]/g, ' ');
+                allFiles.push({ name: displayName, url: pub.publicUrl, category: item.name });
+              }
+            }
+          }
+        }
+        if (!cancelled) setImages(allFiles);
+      } catch {
+        // silently fall back to gradient themes only
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    load();
+    return () => { cancelled = true; };
+  }, []);
+
+  return { images, loading };
+}
+
+function BackgroundPicker({ value, onChange }: { value: BgTheme; onChange: (v: BgTheme) => void }) {
+  const [activeTab, setActiveTab] = useState<'themes' | 'photos'>('themes');
+  const [activeCategory, setActiveCategory] = useState('all');
+  const [expanded, setExpanded] = useState(false);
+  const { images, loading } = useStorageBackgrounds();
+
+  const filteredImages = activeCategory === 'all'
+    ? images
+    : images.filter(img => img.category === activeCategory);
+
+  const usedCategories = ['all', ...Array.from(new Set(images.map(i => i.category)))];
+
+  const isImageUrl = value.startsWith('http');
+
+  return (
+    <div className="space-y-3">
+      {/* Tab switcher */}
+      <div className="flex gap-1 p-0.5 rounded-xl bg-white/[0.04] border border-white/[0.06]">
+        {(['themes', 'photos'] as const).map(tab => (
+          <button
+            key={tab}
+            type="button"
+            onClick={() => setActiveTab(tab)}
+            className={`flex-1 py-1.5 rounded-[10px] text-xs font-medium font-body transition-all ${
+              activeTab === tab
+                ? 'bg-white/[0.09] text-white/85'
+                : 'text-white/32 hover:text-white/60'
+            }`}
+          >
+            {tab === 'themes' ? 'Thema\'s' : 'Foto\'s'}
+            {tab === 'photos' && images.length > 0 && (
+              <span className="ml-1 text-[9px] text-white/25">{images.length}</span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === 'themes' && (
+        <div className="grid grid-cols-5 gap-2">
+          {BG_THEMES.map(t => (
+            <button
+              key={t.key}
+              type="button"
+              title={t.label}
+              onClick={() => onChange(t.key)}
+              className={`group relative aspect-square rounded-xl overflow-hidden transition-all duration-200 ${
+                value === t.key
+                  ? 'ring-2 ring-help-500 ring-offset-1 ring-offset-[#0c0f18] scale-105'
+                  : 'hover:scale-105 hover:ring-1 hover:ring-white/25'
+              }`}
+              style={{ background: t.gradient }}
+            >
+              {/* Nebula glow overlay for visual richness */}
+              <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at 30% 20%,rgba(255,209,0,0.10) 0%,transparent 60%)' }} />
+              {/* Selected indicator */}
+              {value === t.key && (
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div className="w-2 h-2 rounded-full bg-help-400 shadow-[0_0_6px_rgba(255,209,0,0.8)]" />
+                </div>
+              )}
+              {/* Label tooltip on hover */}
+              <div className="absolute inset-x-0 bottom-0 py-1 px-1 bg-gradient-to-t from-black/70 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+                <p className="text-[8px] text-white/80 font-body text-center truncate leading-none">{t.label}</p>
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {activeTab === 'photos' && (
+        <div>
+          {/* Category filter chips */}
+          {usedCategories.length > 1 && (
+            <div className="flex gap-1.5 flex-wrap mb-3">
+              {usedCategories.map(cat => {
+                const label = cat === 'all' ? 'Alle' : (BG_FOLDER_CATEGORIES.find(c => c.key === cat)?.label ?? cat);
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setActiveCategory(cat)}
+                    className={`px-2.5 py-1 rounded-full text-[10px] font-body font-medium transition-all ${
+                      activeCategory === cat
+                        ? 'bg-help-500/20 border border-help-500/35 text-help-400'
+                        : 'border border-white/[0.07] text-white/32 hover:text-white/60 hover:border-white/14'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {loading && (
+            <div className="flex items-center justify-center h-24 gap-2 text-white/25 text-xs font-body">
+              <Loader2 className="w-3.5 h-3.5 animate-spin" /> Laden...
+            </div>
+          )}
+
+          {!loading && filteredImages.length === 0 && (
+            <div className="flex flex-col items-center justify-center h-24 gap-2 text-center">
+              <ImageIcon className="w-5 h-5 text-white/15" />
+              <p className="text-[11px] text-white/25 font-body leading-snug">
+                Geen foto&apos;s gevonden.<br />
+                Upload afbeeldingen naar <span className="text-white/40 font-mono">helpwall-backgrounds/</span> in Storage.
+              </p>
+            </div>
+          )}
+
+          {!loading && filteredImages.length > 0 && (
+            <>
+              <div className={`grid grid-cols-3 gap-2 overflow-hidden transition-all duration-300 ${expanded ? '' : 'max-h-[252px]'}`}>
+                {filteredImages.map(img => (
+                  <button
+                    key={img.url}
+                    type="button"
+                    title={img.name}
+                    onClick={() => onChange(img.url)}
+                    className={`group relative aspect-video rounded-xl overflow-hidden transition-all duration-200 ${
+                      value === img.url
+                        ? 'ring-2 ring-help-500 ring-offset-1 ring-offset-[#0c0f18] scale-[1.03]'
+                        : 'hover:scale-[1.03] hover:ring-1 hover:ring-white/30'
+                    }`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={img.url} alt={img.name} className="w-full h-full object-cover" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                    {value === img.url && (
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <div className="w-2.5 h-2.5 rounded-full bg-help-400 shadow-[0_0_8px_rgba(255,209,0,0.9)]" />
+                      </div>
+                    )}
+                    <div className="absolute inset-x-0 bottom-0 py-1 px-1 bg-gradient-to-t from-black/70 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+                      <p className="text-[8px] text-white/80 font-body text-center truncate capitalize leading-none">{img.name}</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+
+              {filteredImages.length > 9 && (
+                <button
+                  type="button"
+                  onClick={() => setExpanded(e => !e)}
+                  className="w-full mt-2 flex items-center justify-center gap-1 py-1.5 text-[10px] text-white/28 hover:text-white/55 font-body transition-colors"
+                >
+                  {expanded ? <><ChevronUp className="w-3 h-3" /> Minder tonen</> : <><ChevronDown className="w-3 h-3" /> {filteredImages.length - 9} meer tonen</>}
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Current selection label */}
+      <p className="text-[10px] text-white/22 font-body">
+        Geselecteerd:{' '}
+        <span className="text-white/45">
+          {isImageUrl
+            ? 'Foto'
+            : (BG_THEMES.find(t => t.key === value)?.label ?? value)
+          }
+        </span>
+      </p>
+    </div>
+  );
+}
+
 const CATEGORIES = [
   { key: 'hoop',       label: 'Hoop',       icon: '❤️' },
   { key: 'motivatie',  label: 'Motivatie',  icon: '🔥' },
@@ -101,6 +331,7 @@ function HighlightedMessage({ message, highlight, className = '' }: {
 
 function PreviewCard({ form }: { form: CreatorForm }) {
   const theme        = BG_THEMES.find(t => t.key === form.background_theme) ?? BG_THEMES[0];
+  const isBgPhoto    = form.background_theme.startsWith('http');
   const isQuoteOfWeek = form.template === 'quote_of_week';
   const isPartner     = form.template === 'partner';
   const hasImage      = !!form.image_url;
@@ -114,6 +345,10 @@ function PreviewCard({ form }: { form: CreatorForm }) {
     ? 'text-base sm:text-lg text-white/88'
     : 'text-lg sm:text-xl text-white/90';
 
+  const cardStyle: React.CSSProperties = isBgPhoto
+    ? {}
+    : { background: theme.gradient };
+
   return (
     <div>
       <div className="flex items-center gap-1.5 mb-3">
@@ -124,8 +359,17 @@ function PreviewCard({ form }: { form: CreatorForm }) {
       {/* Card */}
       <div
         className="relative rounded-2xl overflow-hidden border border-white/[0.09] shadow-[0_0_60px_rgba(0,0,0,0.6)] hover:border-white/[0.15] transition-all duration-500 min-h-[260px]"
-        style={{ background: theme.gradient }}
+        style={cardStyle}
       >
+        {/* Background photo layer */}
+        {isBgPhoto && (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={form.background_theme} alt="" className="absolute inset-0 w-full h-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-br from-black/40 via-black/55 to-black/85" />
+          </>
+        )}
+
         {/* Nebula glow */}
         <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse at 25% 18%,rgba(255,209,0,0.055) 0%,transparent 55%)' }} />
 
@@ -467,7 +711,7 @@ export default function HelpWallCreatorPage() {
             </div>
 
             {/* Category + Background */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <AdminField label="Categorie">
                 <select
                   value={form.category}
@@ -479,16 +723,8 @@ export default function HelpWallCreatorPage() {
                   ))}
                 </select>
               </AdminField>
-              <AdminField label="Achtergrond thema">
-                <select
-                  value={form.background_theme}
-                  onChange={e => upd('background_theme', e.target.value as BgTheme)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/85 font-body text-sm outline-none focus:border-help-500/40 transition-all"
-                >
-                  {BG_THEMES.map(t => (
-                    <option key={t.key} value={t.key} className="bg-[#0c0f18]">{t.label}</option>
-                  ))}
-                </select>
+              <AdminField label="Achtergrond">
+                <BackgroundPicker value={form.background_theme} onChange={v => upd('background_theme', v)} />
               </AdminField>
             </div>
 
