@@ -3,7 +3,11 @@
 import { useState, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Send, Upload, X, Image as ImageIcon, CircleCheck as CheckCircle2, Loader as Loader2, Heart, Sparkles, Eye } from 'lucide-react';
+import {
+  ArrowLeft, Send, Upload, X, Image as ImageIcon,
+  CircleCheck as CheckCircle2, Loader as Loader2,
+  Heart, Sparkles, Eye,
+} from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
 import { createClient } from '@supabase/supabase-js';
 
@@ -12,7 +16,7 @@ const db = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
 );
 
-// ─── Types ────────────────────────────────────────────────────
+// ─── Types ─────────────────────────────────────────────────────
 
 type Template = 'quote_only' | 'image_quote' | 'partner';
 type BgTheme  = 'space' | 'city_lights' | 'warm_glow' | 'calm_blue';
@@ -41,7 +45,7 @@ const EMPTY: FormState = {
   consent:          false,
 };
 
-// ─── Config ───────────────────────────────────────────────────
+// ─── Config ─────────────────────────────────────────────────────
 
 const TEMPLATES: { key: Template; label: string; icon: string; desc: string }[] = [
   { key: 'quote_only',  label: 'Quote only',      icon: '✦', desc: 'Alleen tekst' },
@@ -64,7 +68,7 @@ const CATEGORIES: { key: string; label: string; icon: string }[] = [
   { key: 'partners',    label: 'Partners',    icon: '🤝' },
 ];
 
-// ─── Tiny star background ─────────────────────────────────────
+// ─── Star background ────────────────────────────────────────────
 
 function MiniStars() {
   const stars = useMemo(() => Array.from({ length: 80 }, (_, i) => ({
@@ -103,81 +107,108 @@ function MiniStars() {
   );
 }
 
-// ─── Highlighted message renderer ────────────────────────────
+// ─── Highlighted message ────────────────────────────────────────
 
-function HighlightedMessage({ message, highlight }: { message: string; highlight: string }) {
+function HighlightedMessage({ message, highlight, className = '' }: {
+  message: string; highlight: string; className?: string;
+}) {
   if (!highlight.trim() || !message) {
-    return <>{message || <span className="opacity-30 italic">Jouw boodschap verschijnt hier...</span>}</>;
+    return (
+      <span className={className}>
+        {message || <span className="opacity-30 italic">Jouw boodschap verschijnt hier...</span>}
+      </span>
+    );
   }
   const regex = new RegExp(`(${highlight.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
   const parts = message.split(regex);
   return (
-    <>
+    <span className={className}>
       {parts.map((part, i) =>
         regex.test(part)
           ? <span key={i} className="text-help-400">{part}</span>
           : <span key={i}>{part}</span>
       )}
-    </>
+    </span>
   );
 }
 
-// ─── Live preview card ────────────────────────────────────────
+// ─── Live preview card ──────────────────────────────────────────
+// Mirrors the public Help Wall card exactly
 
 function PreviewCard({ form }: { form: FormState }) {
-  const theme = BG_THEMES.find(t => t.key === form.background_theme) ?? BG_THEMES[0];
+  const theme    = BG_THEMES.find(t => t.key === form.background_theme) ?? BG_THEMES[0];
   const hasImage = !!form.image_url;
+  const isPartner = form.template === 'partner';
+
+  // Adaptive font size: longer message → smaller text
+  const msgLen = form.message.length;
+  const quoteCls = msgLen > 200
+    ? 'text-sm sm:text-base'
+    : msgLen > 100
+    ? 'text-base sm:text-lg'
+    : 'text-lg sm:text-2xl';
 
   return (
     <div>
+      {/* Label */}
       <div className="flex items-center gap-1.5 mb-3">
         <Eye className="w-3 h-3 text-white/25" />
         <p className="text-[10px] font-semibold tracking-[0.2em] uppercase text-white/25 font-body">Live preview</p>
       </div>
 
+      {/* Card — matches public Help Wall card proportions */}
       <div
-        className="relative rounded-2xl overflow-hidden border border-white/[0.09] shadow-[0_0_50px_rgba(0,0,0,0.6)] min-h-[260px]"
+        className="relative rounded-2xl overflow-hidden border border-white/[0.1] shadow-[0_0_60px_rgba(0,0,0,0.65)] hover:border-white/[0.16] transition-all duration-500"
         style={{ background: theme.gradient }}
       >
-        {/* inner nebula glow */}
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{ background: 'radial-gradient(ellipse at 25% 20%,rgba(255,209,0,0.05) 0%,transparent 55%)' }}
-        />
+        {/* Inner nebula */}
+        <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse at 25% 20%,rgba(255,209,0,0.055) 0%,transparent 55%)' }} />
 
-        {/* Image */}
+        {/* Image layer */}
         {hasImage && (
           <div className="relative w-full aspect-video overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={form.image_url} alt="" className="w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent" />
+            {isPartner && (
+              <div className="absolute inset-0 flex items-center justify-center px-6">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={form.image_url} alt="" className="max-h-16 max-w-[55%] object-contain opacity-85" />
+              </div>
+            )}
           </div>
         )}
 
         {/* Content */}
-        <div className={`relative z-10 p-6 ${hasImage ? 'pt-3' : 'flex flex-col justify-between min-h-[220px]'}`}>
-          {/* Template badge */}
-          {form.template === 'partner' && form.organization && (
+        <div className={`relative z-10 ${hasImage && !isPartner ? 'absolute bottom-0 left-0 right-0 p-5 sm:p-6' : 'p-6 sm:p-8'} ${!hasImage ? 'min-h-[240px] flex flex-col justify-end' : ''}`}>
+          {isPartner && form.organization && (
             <p className="text-[9px] font-semibold tracking-widest uppercase text-help-500/60 font-body mb-2">{form.organization}</p>
           )}
 
-          {/* Quote */}
-          <blockquote className={`font-body leading-snug mb-4 ${
-            form.template === 'partner' ? 'text-white/80 text-sm' : 'text-white/90 text-base sm:text-lg'
-          }`}>
+          {/* Decorative large quotemark */}
+          {!hasImage && (
+            <div className="absolute top-4 right-5 text-[80px] leading-none text-white/[0.025] font-heading select-none pointer-events-none">&ldquo;</div>
+          )}
+
+          <blockquote className={`font-body leading-relaxed mb-4 font-medium ${quoteCls} ${hasImage ? 'text-white drop-shadow-lg' : 'text-white/90'}`}>
             &ldquo;
             <HighlightedMessage message={form.message} highlight={form.highlight_word} />
             &rdquo;
           </blockquote>
 
-          {/* Author */}
-          <div className="mt-auto">
-            <p className="text-xs font-semibold text-white/55 font-body">
-              {form.message && form.template !== 'partner' ? '— ' : ''}{form.author_name || <span className="opacity-30">Naam</span>}
-            </p>
-            {form.organization && form.template !== 'partner' && (
-              <p className="text-[10px] text-white/30 font-body mt-0.5">{form.organization}</p>
-            )}
+          <div className="flex items-end justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold text-white/60 font-body">
+                {form.author_name || <span className="opacity-30">Naam</span>}
+              </p>
+              {form.organization && !isPartner && (
+                <p className="text-[10px] text-white/30 font-body mt-0.5">{form.organization}</p>
+              )}
+            </div>
+            {/* Mock like button */}
+            <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-white/[0.07] text-white/25 text-xs font-body">
+              <Heart className="w-3 h-3" /> 0
+            </div>
           </div>
         </div>
       </div>
@@ -197,33 +228,21 @@ function PreviewCard({ form }: { form: FormState }) {
         </span>
       </div>
 
-      <p className="text-[11px] text-white/20 font-body mt-3 leading-relaxed">
+      <p className="text-[11px] text-white/20 font-body mt-3 leading-relaxed italic">
         Jouw boodschap wordt na controle zichtbaar op de Help Wall.
       </p>
     </div>
   );
 }
 
-// ─── Field label helper ───────────────────────────────────────
-
-function Label({ text, required, hint }: { text: string; required?: boolean; hint?: string }) {
-  return (
-    <label className="flex items-center gap-1.5 text-xs font-medium text-white/45 font-body tracking-wide uppercase mb-1.5">
-      {text}
-      {required && <span className="text-help-400 normal-case tracking-normal font-normal">*</span>}
-      {hint && <span className="text-white/20 normal-case tracking-normal font-normal">{hint}</span>}
-    </label>
-  );
-}
-
-// ─── Input style ──────────────────────────────────────────────
+// ─── Input helper ───────────────────────────────────────────────
 
 const inputCls = (err?: string) =>
   `w-full px-4 py-3 rounded-xl bg-white/[0.04] border text-white/90 placeholder-white/18 font-body text-sm outline-none focus:border-help-500/45 focus:bg-white/[0.06] transition-all ${
-    err ? 'border-red-500/45' : 'border-white/[0.08]'
+    err ? 'border-red-500/45' : 'border-white/[0.09]'
   }`;
 
-// ─── Main page ────────────────────────────────────────────────
+// ─── Main page ──────────────────────────────────────────────────
 
 export default function HelpWallSharePage() {
   const [form, setForm] = useState<FormState>(EMPTY);
@@ -242,11 +261,11 @@ export default function HelpWallSharePage() {
 
   function validate(): boolean {
     const e: Partial<Record<keyof FormState, string>> = {};
-    if (!form.author_name.trim())           e.author_name = 'Naam is verplicht.';
-    if (!form.message.trim())               e.message     = 'Boodschap is verplicht.';
-    if (form.message.trim().length < 10)    e.message     = 'Boodschap is te kort (minimaal 10 tekens).';
-    if (form.message.trim().length > 500)   e.message     = 'Boodschap is te lang (maximaal 500 tekens).';
-    if (!form.consent)                      e.consent     = 'Je moet toestemming geven om door te gaan.';
+    if (!form.author_name.trim())        e.author_name = 'Naam is verplicht.';
+    if (!form.message.trim())            e.message     = 'Boodschap is verplicht.';
+    if (form.message.trim().length < 10) e.message     = 'Boodschap is te kort (minimaal 10 tekens).';
+    if (form.message.trim().length > 500) e.message    = 'Boodschap is te lang (maximaal 500 tekens).';
+    if (!form.consent)                   e.consent     = 'Je moet toestemming geven om door te gaan.';
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -288,7 +307,7 @@ export default function HelpWallSharePage() {
     if (!error) setSubmitted(true);
   }
 
-  // ─── Success screen ───────────────────────────────────────
+  // ─── Success ────────────────────────────────────────────────
 
   if (submitted) {
     return (
@@ -313,20 +332,20 @@ export default function HelpWallSharePage() {
             <p className="text-white/50 font-body leading-relaxed mb-2 text-sm sm:text-base">
               Je boodschap is ontvangen en wordt eerst bekeken door Project HELP.
             </p>
-            <p className="text-white/28 font-body text-sm mb-10 italic">
+            <p className="text-white/25 font-body text-sm mb-10 italic">
               Na goedkeuring verschijnt jouw boodschap op de Help Wall.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Link
                 href="/HelpWall"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-help-600 hover:bg-help-500 text-white font-body text-sm font-medium transition-all hover:shadow-[0_0_20px_rgba(255,209,0,0.18)]"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-help-600 hover:bg-help-500 text-white font-body text-sm font-medium transition-all hover:shadow-[0_0_20px_rgba(255,209,0,0.18)]"
               >
                 <Heart className="w-4 h-4" />
                 Bekijk de Help Wall
               </Link>
               <button
                 onClick={() => { setForm(EMPTY); setSubmitted(false); }}
-                className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl border border-white/[0.09] text-white/45 hover:text-white/75 hover:border-white/18 font-body text-sm transition-all"
+                className="inline-flex items-center justify-center px-5 py-3 rounded-xl border border-white/[0.09] text-white/45 hover:text-white/75 hover:border-white/18 font-body text-sm transition-all"
               >
                 Nog een boodschap
               </button>
@@ -337,24 +356,27 @@ export default function HelpWallSharePage() {
     );
   }
 
-  // ─── Creator layout ───────────────────────────────────────
+  // ─── Creator layout ─────────────────────────────────────────
 
   return (
     <AppLayout>
       <MiniStars />
 
-      <div className="relative z-10 min-h-screen pt-24 pb-20 px-4">
+      <div className="relative z-10 min-h-screen pt-24 pb-20 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto">
 
-          {/* Back link */}
+          {/* Back */}
           <motion.div initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4 }}>
-            <Link href="/HelpWall" className="inline-flex items-center gap-1.5 text-white/30 hover:text-white/65 font-body text-sm transition-colors mb-8">
+            <Link
+              href="/HelpWall"
+              className="inline-flex items-center gap-1.5 text-white/28 hover:text-white/65 font-body text-sm transition-colors mb-8"
+            >
               <ArrowLeft className="w-3.5 h-3.5" />
               Terug naar Help Wall
             </Link>
           </motion.div>
 
-          {/* Page header */}
+          {/* Header */}
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
@@ -368,24 +390,24 @@ export default function HelpWallSharePage() {
             <h1 className="font-heading font-bold text-3xl sm:text-4xl lg:text-5xl text-white mb-3 leading-[1.1]">
               Deel een positieve boodschap
             </h1>
-            <p className="text-white/40 font-body leading-relaxed text-sm sm:text-base max-w-xl">
+            <p className="text-white/38 font-body leading-relaxed text-sm sm:text-base max-w-xl">
               Maak een bemoedigende boodschap voor de Help Wall. Na controle door Project HELP kan jouw boodschap zichtbaar worden.
             </p>
           </motion.div>
 
-          {/* Two-column layout */}
+          {/* Two-column layout — form left, sticky preview right */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, delay: 0.12 }}
-            className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-8 items-start"
+            className="grid grid-cols-1 lg:grid-cols-[1fr_440px] gap-8 xl:gap-12 items-start"
           >
-            {/* ── Left: Form ── */}
-            <form onSubmit={handleSubmit} className="space-y-5">
+            {/* ── Form ── */}
+            <form onSubmit={handleSubmit} className="space-y-6">
 
-              {/* Template selector */}
+              {/* Template */}
               <div>
-                <Label text="Template" />
+                <p className="text-xs font-medium text-white/40 font-body tracking-wide uppercase mb-2">Template</p>
                 <div className="grid grid-cols-3 gap-2">
                   {TEMPLATES.map(t => (
                     <button
@@ -395,12 +417,12 @@ export default function HelpWallSharePage() {
                       className={`flex flex-col items-start gap-1 p-3 rounded-xl border text-left transition-all ${
                         form.template === t.key
                           ? 'border-help-500/40 bg-help-500/[0.07] text-white'
-                          : 'border-white/[0.07] bg-white/[0.02] text-white/40 hover:text-white/65 hover:border-white/14'
+                          : 'border-white/[0.07] bg-white/[0.02] text-white/38 hover:text-white/65 hover:border-white/13'
                       }`}
                     >
-                      <span className="text-base">{t.icon}</span>
-                      <span className="text-xs font-semibold font-body leading-tight">{t.label}</span>
-                      <span className="text-[10px] text-white/25 font-body">{t.desc}</span>
+                      <span className="text-lg leading-none">{t.icon}</span>
+                      <span className="text-xs font-semibold font-body leading-tight mt-1">{t.label}</span>
+                      <span className="text-[10px] text-white/22 font-body">{t.desc}</span>
                     </button>
                   ))}
                 </div>
@@ -409,7 +431,9 @@ export default function HelpWallSharePage() {
               {/* Name + Organization */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <Label text="Naam" required />
+                  <p className="text-xs font-medium text-white/40 font-body tracking-wide uppercase mb-2">
+                    Naam <span className="text-help-400 normal-case tracking-normal font-normal">*</span>
+                  </p>
                   <input
                     type="text"
                     value={form.author_name}
@@ -417,10 +441,12 @@ export default function HelpWallSharePage() {
                     placeholder="Jouw naam"
                     className={inputCls(errors.author_name)}
                   />
-                  {errors.author_name && <p className="text-red-400/75 text-xs font-body mt-1">{errors.author_name}</p>}
+                  {errors.author_name && <p className="text-red-400/70 text-xs font-body mt-1">{errors.author_name}</p>}
                 </div>
                 <div>
-                  <Label text="Organisatie" hint="(optioneel)" />
+                  <p className="text-xs font-medium text-white/40 font-body tracking-wide uppercase mb-2">
+                    Organisatie <span className="text-white/20 normal-case tracking-normal font-normal">(optioneel)</span>
+                  </p>
                   <input
                     type="text"
                     value={form.organization}
@@ -433,7 +459,9 @@ export default function HelpWallSharePage() {
 
               {/* Message */}
               <div>
-                <Label text="Boodschap" required />
+                <p className="text-xs font-medium text-white/40 font-body tracking-wide uppercase mb-2">
+                  Boodschap <span className="text-help-400 normal-case tracking-normal font-normal">*</span>
+                </p>
                 <textarea
                   value={form.message}
                   onChange={e => upd('message', e.target.value)}
@@ -443,10 +471,10 @@ export default function HelpWallSharePage() {
                 />
                 <div className="flex items-center justify-between mt-1">
                   {errors.message
-                    ? <p className="text-red-400/75 text-xs font-body">{errors.message}</p>
+                    ? <p className="text-red-400/70 text-xs font-body">{errors.message}</p>
                     : <span />
                   }
-                  <span className={`text-[11px] font-body ${form.message.length > 500 ? 'text-red-400' : 'text-white/20'}`}>
+                  <span className={`text-[11px] font-body tabular-nums ${form.message.length > 500 ? 'text-red-400' : 'text-white/18'}`}>
                     {form.message.length}/500
                   </span>
                 </div>
@@ -454,7 +482,9 @@ export default function HelpWallSharePage() {
 
               {/* Highlight word */}
               <div>
-                <Label text="Highlight woord" hint="(optioneel)" />
+                <p className="text-xs font-medium text-white/40 font-body tracking-wide uppercase mb-2">
+                  Highlight woord <span className="text-white/20 normal-case tracking-normal font-normal">(optioneel)</span>
+                </p>
                 <input
                   type="text"
                   value={form.highlight_word}
@@ -464,10 +494,10 @@ export default function HelpWallSharePage() {
                 />
               </div>
 
-              {/* Category + Background theme */}
+              {/* Category + Background */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <Label text="Categorie" />
+                  <p className="text-xs font-medium text-white/40 font-body tracking-wide uppercase mb-2">Categorie</p>
                   <select
                     value={form.category}
                     onChange={e => upd('category', e.target.value)}
@@ -479,7 +509,7 @@ export default function HelpWallSharePage() {
                   </select>
                 </div>
                 <div>
-                  <Label text="Achtergrond" />
+                  <p className="text-xs font-medium text-white/40 font-body tracking-wide uppercase mb-2">Achtergrond</p>
                   <select
                     value={form.background_theme}
                     onChange={e => upd('background_theme', e.target.value as BgTheme)}
@@ -494,7 +524,9 @@ export default function HelpWallSharePage() {
 
               {/* Image upload */}
               <div>
-                <Label text="Afbeelding" hint="(optioneel · max 8 MB)" />
+                <p className="text-xs font-medium text-white/40 font-body tracking-wide uppercase mb-2">
+                  Afbeelding <span className="text-white/20 normal-case tracking-normal font-normal">(optioneel · max 8 MB)</span>
+                </p>
                 <input
                   ref={fileRef}
                   type="file"
@@ -514,11 +546,11 @@ export default function HelpWallSharePage() {
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={form.image_url} alt="" className="w-full h-full object-cover" />
                       <div className="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
-                        <button type="button" onClick={() => fileRef.current?.click()} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-body">
+                        <button type="button" onClick={() => fileRef.current?.click()} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-body min-h-[40px]">
                           <Upload className="w-3 h-3" /> Vervangen
                         </button>
-                        <button type="button" onClick={() => { upd('image_url', ''); setUploadError(''); }} className="w-8 h-8 rounded-lg bg-rose-500/20 hover:bg-rose-500/40 flex items-center justify-center text-rose-400">
-                          <X className="w-3.5 h-3.5" />
+                        <button type="button" onClick={() => { upd('image_url', ''); setUploadError(''); }} className="w-10 h-10 rounded-lg bg-rose-500/20 hover:bg-rose-500/40 flex items-center justify-center text-rose-400">
+                          <X className="w-4 h-4" />
                         </button>
                       </div>
                     </motion.div>
@@ -535,16 +567,16 @@ export default function HelpWallSharePage() {
                       onDragLeave={() => setDragOver(false)}
                       disabled={uploading}
                       className={`w-full h-28 rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-2 transition-all ${
-                        dragOver ? 'border-help-500/50 bg-help-500/[0.06]' : 'border-white/[0.09] bg-white/[0.02] hover:border-white/18 hover:bg-white/[0.035]'
-                      } ${uploading ? 'cursor-not-allowed opacity-55' : 'cursor-pointer'}`}
+                        dragOver ? 'border-help-500/50 bg-help-500/[0.06]' : 'border-white/[0.09] bg-white/[0.02] hover:border-white/17 hover:bg-white/[0.035]'
+                      } ${uploading ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
                     >
                       {uploading ? (
-                        <><Loader2 className="w-5 h-5 text-help-400 animate-spin" /><span className="text-white/35 text-xs font-body">Uploaden...</span></>
+                        <><Loader2 className="w-5 h-5 text-help-400 animate-spin" /><span className="text-white/32 text-xs font-body">Uploaden...</span></>
                       ) : (
                         <>
-                          <ImageIcon className={`w-5 h-5 ${dragOver ? 'text-help-400' : 'text-white/22'}`} />
-                          <div className="text-center">
-                            <p className="text-white/40 text-xs font-body font-medium">{dragOver ? 'Loslaten om te uploaden' : 'Klik of sleep een afbeelding'}</p>
+                          <ImageIcon className={`w-5 h-5 ${dragOver ? 'text-help-400' : 'text-white/20'}`} />
+                          <div className="text-center px-4">
+                            <p className="text-white/38 text-xs font-body font-medium">{dragOver ? 'Loslaten om te uploaden' : 'Klik of sleep een afbeelding'}</p>
                             <p className="text-white/18 text-[10px] font-body mt-0.5">JPG, PNG, WebP · max 8 MB</p>
                           </div>
                         </>
@@ -552,7 +584,12 @@ export default function HelpWallSharePage() {
                     </motion.button>
                   )}
                 </AnimatePresence>
-                {uploadError && <p className="text-red-400/75 text-xs font-body mt-1">{uploadError}</p>}
+                {uploadError && <p className="text-red-400/70 text-xs font-body mt-1">{uploadError}</p>}
+              </div>
+
+              {/* Preview on mobile — between upload and consent */}
+              <div className="lg:hidden">
+                <PreviewCard form={form} />
               </div>
 
               {/* Consent */}
@@ -562,7 +599,7 @@ export default function HelpWallSharePage() {
                     role="checkbox"
                     aria-checked={form.consent}
                     onClick={() => upd('consent', !form.consent)}
-                    className={`mt-0.5 w-5 h-5 flex-shrink-0 rounded-md border transition-all flex items-center justify-center ${
+                    className={`mt-0.5 w-5 h-5 min-w-[20px] flex-shrink-0 rounded-md border transition-all flex items-center justify-center ${
                       form.consent
                         ? 'bg-help-600 border-help-500'
                         : errors.consent
@@ -571,23 +608,23 @@ export default function HelpWallSharePage() {
                     }`}
                   >
                     {form.consent && (
-                      <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ duration: 0.2, ease: 'backOut' }}>
+                      <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ duration: 0.18, ease: 'backOut' }}>
                         <CheckCircle2 className="w-3 h-3 text-white" />
                       </motion.div>
                     )}
                   </div>
-                  <span className="text-xs text-white/40 font-body leading-relaxed">
+                  <span className="text-xs text-white/38 font-body leading-relaxed pt-0.5">
                     Ik geef Project HELP toestemming om mijn boodschap te delen op de Help Wall.
                   </span>
                 </label>
-                {errors.consent && <p className="text-red-400/75 text-xs font-body mt-1 ml-8">{errors.consent}</p>}
+                {errors.consent && <p className="text-red-400/70 text-xs font-body mt-1 ml-8">{errors.consent}</p>}
               </div>
 
               {/* Submit */}
               <button
                 type="submit"
                 disabled={submitting || uploading}
-                className="w-full flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-help-600 hover:bg-help-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-body font-medium text-sm transition-all duration-200 hover:shadow-[0_0_28px_rgba(255,209,0,0.2)] active:scale-[0.98]"
+                className="w-full flex items-center justify-center gap-2 px-6 py-4 rounded-xl bg-help-600 hover:bg-help-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-body font-medium text-sm transition-all duration-200 hover:shadow-[0_0_28px_rgba(255,209,0,0.2)] active:scale-[0.99]"
               >
                 {submitting
                   ? <><Loader2 className="w-4 h-4 animate-spin" /> Verzenden...</>
@@ -596,12 +633,12 @@ export default function HelpWallSharePage() {
               </button>
             </form>
 
-            {/* ── Right: Live preview (sticky on desktop) ── */}
+            {/* ── Sticky preview — desktop only ── */}
             <motion.div
               initial={{ opacity: 0, x: 16 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.55, delay: 0.2 }}
-              className="lg:sticky lg:top-8"
+              transition={{ duration: 0.55, delay: 0.22 }}
+              className="hidden lg:block sticky top-8"
             >
               <PreviewCard form={form} />
             </motion.div>

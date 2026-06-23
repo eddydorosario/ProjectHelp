@@ -1,16 +1,15 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Check, X, Trash2, Pencil, Star, StarOff, Plus,
-  Heart, Eye, EyeOff, RefreshCw, Loader as Loader2,
-  Image as ImageIcon, Upload, ChevronDown, ChevronUp,
-  Sparkles,
+  Heart, Eye, EyeOff, Loader as Loader2,
+  Image as ImageIcon, Upload, Sparkles,
+  RotateCcw,
 } from 'lucide-react';
 import AdminShell from '@/components/admin/AdminShell';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
-import AdminCard from '@/components/admin/AdminCard';
 import { AdminInput, AdminField } from '@/components/admin/AdminField';
 import { createClient } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
@@ -21,7 +20,10 @@ const db = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
 );
 
+// ─── Types ─────────────────────────────────────────────────────
+
 type Status = 'pending' | 'approved' | 'rejected';
+type TabKey  = 'pending' | 'approved' | 'rejected';
 
 interface Post {
   id: string;
@@ -33,38 +35,251 @@ interface Post {
   likes_count: number;
   is_featured: boolean;
   source_type: string;
-  category: string;
+  category: string | null;
+  template: string | null;
+  background_theme: string | null;
   created_at: string;
 }
 
 interface PostDraft {
-  author_name: string;
+  author_name:  string;
   organization: string;
-  message: string;
-  image_url: string;
-  status: Status;
-  is_featured: boolean;
-  source_type: string;
-  category: string;
+  message:      string;
+  image_url:    string;
+  status:       Status;
+  is_featured:  boolean;
+  source_type:  string;
+  category:     string;
 }
 
 const EMPTY_DRAFT: PostDraft = {
-  author_name: '',
+  author_name:  '',
   organization: '',
-  message: '',
-  image_url: '',
-  status: 'approved',
-  is_featured: false,
-  source_type: 'internal',
-  category: 'hoop',
+  message:      '',
+  image_url:    '',
+  status:       'approved',
+  is_featured:  false,
+  source_type:  'internal',
+  category:     'hoop',
 };
 
-type TabKey = 'pending' | 'approved' | 'rejected';
+// ─── Helpers ───────────────────────────────────────────────────
 
 function formatDate(iso: string) {
-  try { return new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)); }
-  catch { return iso; }
+  try {
+    return new Intl.DateTimeFormat('nl-NL', {
+      day: 'numeric', month: 'short', year: 'numeric',
+    }).format(new Date(iso));
+  } catch { return iso; }
 }
+
+const CATEGORY_ICONS: Record<string, string> = {
+  hoop: '❤️', motivatie: '🔥', rust: '🌿', doorzetten: '💪', partners: '🤝',
+};
+
+const TEMPLATE_LABELS: Record<string, string> = {
+  quote_only: 'Quote only', image_quote: 'Image quote',
+  partner: 'Partner', quote_of_week: 'Quote v/d Week',
+};
+
+const BG_LABELS: Record<string, string> = {
+  space: 'Space', city_lights: 'City Lights',
+  warm_glow: 'Warm Glow', calm_blue: 'Calm Blue', mountains: 'Mountains',
+};
+
+// ─── Review card ───────────────────────────────────────────────
+
+function ReviewCard({
+  post,
+  onApprove,
+  onReject,
+  onRestore,
+  onUnapprove,
+  onEdit,
+  onDelete,
+  onFeature,
+  index,
+}: {
+  post: Post;
+  onApprove?: () => void;
+  onReject?: () => void;
+  onRestore?: () => void;
+  onUnapprove?: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+  onFeature?: () => void;
+  index: number;
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -6 }}
+      transition={{ duration: 0.3, delay: index * 0.04 }}
+      className="group relative rounded-2xl border border-white/[0.07] bg-white/[0.025] hover:border-help-500/20 hover:bg-white/[0.04] transition-all duration-300 overflow-hidden"
+    >
+      <div className="flex gap-4 p-4">
+        {/* Thumbnail */}
+        <div className="flex-shrink-0">
+          {post.image_url ? (
+            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden border border-white/[0.08] bg-white/[0.03]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={post.image_url} alt="" className="w-full h-full object-cover" />
+            </div>
+          ) : (
+            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl border border-white/[0.06] bg-white/[0.02] flex flex-col items-center justify-center gap-1.5">
+              <ImageIcon className="w-5 h-5 text-white/12" />
+              <span className="text-[9px] text-white/18 font-body">Geen foto</span>
+            </div>
+          )}
+        </div>
+
+        {/* Main content */}
+        <div className="flex-1 min-w-0">
+          {/* Header row */}
+          <div className="flex items-start justify-between gap-3 mb-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-sm font-semibold text-white/85 font-body truncate">{post.author_name}</span>
+                {post.organization && (
+                  <span className="text-xs text-white/30 font-body truncate">· {post.organization}</span>
+                )}
+                {post.is_featured && (
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-help-500/10 border border-help-500/20 text-help-400 text-[9px] font-semibold font-body">
+                    <Star className="w-2.5 h-2.5 fill-help-400" /> uitgelicht
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Status badge */}
+            <span className={`flex-shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold font-body border ${
+              post.status === 'approved'
+                ? 'border-green-500/25 bg-green-500/[0.08] text-green-400'
+                : post.status === 'pending'
+                ? 'border-amber-500/25 bg-amber-500/[0.08] text-amber-400'
+                : 'border-red-500/20 bg-red-500/[0.06] text-red-400/70'
+            }`}>
+              {post.status === 'approved' ? 'Goedgekeurd' : post.status === 'pending' ? 'In behandeling' : 'Afgewezen'}
+            </span>
+          </div>
+
+          {/* Message snippet */}
+          <p className="text-sm text-white/55 font-body leading-relaxed line-clamp-2 mb-3">
+            &ldquo;{post.message}&rdquo;
+          </p>
+
+          {/* Meta row */}
+          <div className="flex items-center flex-wrap gap-x-3 gap-y-1.5">
+            {post.category && (
+              <span className="text-[11px] text-white/25 font-body">
+                {CATEGORY_ICONS[post.category] ?? ''} {post.category}
+              </span>
+            )}
+            {post.template && (
+              <span className="text-[11px] text-white/20 font-body">
+                {TEMPLATE_LABELS[post.template] ?? post.template}
+              </span>
+            )}
+            {post.background_theme && (
+              <span className="text-[11px] text-white/18 font-body">
+                {BG_LABELS[post.background_theme] ?? post.background_theme}
+              </span>
+            )}
+            <span className="text-[11px] text-white/18 font-body">{formatDate(post.created_at)}</span>
+            <span className="flex items-center gap-0.5 text-[11px] text-white/18 font-body">
+              <Heart className="w-2.5 h-2.5" /> {post.likes_count}
+            </span>
+            <span className="text-[11px] text-white/15 font-body">{post.source_type}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Action bar */}
+      <div className="flex items-center gap-1.5 px-4 py-3 bg-white/[0.015] border-t border-white/[0.05] flex-wrap">
+        {/* Pending actions */}
+        {post.status === 'pending' && (
+          <>
+            <ActionBtn
+              onClick={onApprove!}
+              icon={<Check className="w-3.5 h-3.5" />}
+              label="Goedkeuren"
+              variant="green"
+            />
+            <ActionBtn
+              onClick={onReject!}
+              icon={<X className="w-3.5 h-3.5" />}
+              label="Afwijzen"
+              variant="red"
+            />
+          </>
+        )}
+
+        {/* Approved actions */}
+        {post.status === 'approved' && (
+          <>
+            <ActionBtn
+              onClick={onFeature!}
+              icon={post.is_featured ? <StarOff className="w-3.5 h-3.5" /> : <Star className="w-3.5 h-3.5" />}
+              label={post.is_featured ? 'Uitlichten ongedaan' : 'Uitlichten'}
+              variant={post.is_featured ? 'orange-active' : 'ghost'}
+            />
+            <ActionBtn
+              onClick={onUnapprove!}
+              icon={<EyeOff className="w-3.5 h-3.5" />}
+              label="Afwijzen"
+              variant="ghost"
+            />
+          </>
+        )}
+
+        {/* Rejected actions */}
+        {post.status === 'rejected' && (
+          <ActionBtn
+            onClick={onRestore!}
+            icon={<RotateCcw className="w-3.5 h-3.5" />}
+            label="Herstellen"
+            variant="green"
+          />
+        )}
+
+        {/* Always available */}
+        <ActionBtn onClick={onEdit} icon={<Pencil className="w-3.5 h-3.5" />} label="Bewerken" variant="ghost" />
+        <ActionBtn onClick={onDelete} icon={<Trash2 className="w-3.5 h-3.5" />} label="Verwijderen" variant="red-ghost" />
+      </div>
+    </motion.div>
+  );
+}
+
+function ActionBtn({
+  onClick, icon, label, variant,
+}: {
+  onClick: () => void;
+  icon: React.ReactNode;
+  label: string;
+  variant: 'green' | 'red' | 'red-ghost' | 'ghost' | 'orange-active';
+}) {
+  const cls: Record<string, string> = {
+    green:        'border-green-500/25 text-green-400/70 hover:text-green-300 hover:border-green-500/45 hover:bg-green-500/[0.08]',
+    red:          'border-red-500/25 text-red-400/70 hover:text-red-300 hover:border-red-500/45 hover:bg-red-500/[0.08]',
+    'red-ghost':  'border-white/[0.06] text-white/25 hover:text-red-400 hover:border-red-500/30 hover:bg-red-500/[0.06]',
+    ghost:        'border-white/[0.07] text-white/30 hover:text-white/70 hover:border-white/18',
+    'orange-active': 'border-help-500/35 text-help-400 bg-help-500/[0.07]',
+  };
+
+  return (
+    <button
+      onClick={onClick}
+      title={label}
+      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-medium font-body transition-all ${cls[variant]}`}
+    >
+      {icon}
+      <span className="hidden sm:inline">{label}</span>
+    </button>
+  );
+}
+
+// ─── Main page ──────────────────────────────────────────────────
 
 export default function HelpWallAdminPage() {
   const [posts, setPosts] = useState<Post[]>([]);
@@ -98,7 +313,6 @@ export default function HelpWallAdminPage() {
   }
 
   async function toggleFeatured(post: Post) {
-    // Unfeature all others first, then feature this one (or toggle off)
     if (!post.is_featured) {
       await db.from('help_wall_posts').update({ is_featured: false }).neq('id', post.id);
       await db.from('help_wall_posts').update({ is_featured: true }).eq('id', post.id);
@@ -118,14 +332,14 @@ export default function HelpWallAdminPage() {
 
   function openEdit(post: Post) {
     setDraft({
-      author_name: post.author_name,
+      author_name:  post.author_name,
       organization: post.organization ?? '',
-      message: post.message,
-      image_url: post.image_url ?? '',
-      status: post.status,
-      is_featured: post.is_featured,
-      source_type: post.source_type,
-      category: post.category ?? 'hoop',
+      message:      post.message,
+      image_url:    post.image_url ?? '',
+      status:       post.status,
+      is_featured:  post.is_featured,
+      source_type:  post.source_type,
+      category:     post.category ?? 'hoop',
     });
     setModalPost(post);
     setUploadError('');
@@ -148,13 +362,13 @@ export default function HelpWallAdminPage() {
     if (!modalPost || !draft.author_name.trim() || !draft.message.trim()) return;
     setSaving(true);
     const payload = {
-      author_name: draft.author_name.trim(),
+      author_name:  draft.author_name.trim(),
       organization: draft.organization.trim() || null,
-      message: draft.message.trim(),
-      image_url: draft.image_url || null,
-      status: draft.status,
-      is_featured: draft.is_featured,
-      category: draft.category,
+      message:      draft.message.trim(),
+      image_url:    draft.image_url || null,
+      status:       draft.status,
+      is_featured:  draft.is_featured,
+      category:     draft.category,
     };
     if (draft.is_featured) {
       await db.from('help_wall_posts').update({ is_featured: false }).neq('id', modalPost.id);
@@ -169,27 +383,27 @@ export default function HelpWallAdminPage() {
     if (!draft.author_name.trim() || !draft.message.trim()) return;
     setSaving(true);
     if (draft.is_featured) {
-      await db.from('help_wall_posts').update({ is_featured: false });
+      await db.from('help_wall_posts').update({ is_featured: false }).eq('is_featured', true);
     }
     await db.from('help_wall_posts').insert({
-      author_name: draft.author_name.trim(),
+      author_name:  draft.author_name.trim(),
       organization: draft.organization.trim() || null,
-      message: draft.message.trim(),
-      image_url: draft.image_url || null,
-      status: draft.status,
-      is_featured: draft.is_featured,
-      source_type: 'internal',
-      category: draft.category,
+      message:      draft.message.trim(),
+      image_url:    draft.image_url || null,
+      status:       draft.status,
+      is_featured:  draft.is_featured,
+      source_type:  'internal',
+      category:     draft.category,
     });
     setSaving(false);
     setNewModal(false);
     fetchPosts();
   }
 
-  const TABS: { key: TabKey; label: string; color: string }[] = [
-    { key: 'pending', label: 'In behandeling', color: 'text-amber-400' },
-    { key: 'approved', label: 'Goedgekeurd', color: 'text-green-400' },
-    { key: 'rejected', label: 'Afgewezen', color: 'text-red-400' },
+  const TABS: { key: TabKey; label: string; dotCls: string }[] = [
+    { key: 'pending',  label: 'In behandeling', dotCls: 'bg-amber-400' },
+    { key: 'approved', label: 'Goedgekeurd',    dotCls: 'bg-green-400' },
+    { key: 'rejected', label: 'Afgewezen',      dotCls: 'bg-red-400/60' },
   ];
 
   const visiblePosts = byStatus(activeTab);
@@ -201,20 +415,20 @@ export default function HelpWallAdminPage() {
           title="Help Wall"
           description="Beheer ingezonden boodschappen voor de Help Wall."
           action={
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <Link
                 href="/admin/helpwall/creator"
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-white/[0.09] text-white/55 hover:text-white/85 hover:border-white/20 text-sm font-medium font-body transition-all"
+                className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-white/[0.09] text-white/50 hover:text-white/80 hover:border-white/20 text-sm font-medium font-body transition-all"
               >
                 <Sparkles className="w-4 h-4" />
-                Open Creator
+                Creator
               </Link>
               <button
                 onClick={() => { setDraft(EMPTY_DRAFT); setNewModal(true); setUploadError(''); }}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-help-600 hover:bg-help-500 text-white text-sm font-medium font-body transition-colors"
+                className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-help-600 hover:bg-help-500 text-white text-sm font-medium font-body transition-colors"
               >
                 <Plus className="w-4 h-4" />
-                Nieuwe boodschap
+                Nieuw
               </button>
             </div>
           }
@@ -223,18 +437,21 @@ export default function HelpWallAdminPage() {
         {/* Tabs */}
         <div className="flex gap-1 p-1 rounded-xl bg-white/[0.03] border border-white/[0.06] w-fit">
           {TABS.map(tab => {
-            const count = byStatus(tab.key).length;
+            const count  = byStatus(tab.key).length;
             const active = activeTab === tab.key;
             return (
               <button
                 key={tab.key}
                 onClick={() => setActiveTab(tab.key)}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium font-body transition-all ${
-                  active ? 'bg-white/[0.07] text-white border border-white/[0.08]' : 'text-white/40 hover:text-white/70'
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium font-body transition-all ${
+                  active ? 'bg-white/[0.08] text-white border border-white/[0.08]' : 'text-white/38 hover:text-white/68'
                 }`}
               >
+                {active && <span className={`w-1.5 h-1.5 rounded-full ${tab.dotCls}`} />}
                 {tab.label}
-                <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${active ? tab.color + ' bg-white/[0.06]' : 'text-white/20'}`}>
+                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[20px] text-center ${
+                  active ? 'bg-white/[0.08] text-white/70' : 'text-white/20'
+                }`}>
                   {count}
                 </span>
               </button>
@@ -242,128 +459,47 @@ export default function HelpWallAdminPage() {
           })}
         </div>
 
-        {/* Posts list */}
-        <AdminCard>
-          {loading ? (
-            <div className="py-12 text-center text-white/30 font-body text-sm flex items-center justify-center gap-2">
-              <Loader2 className="w-4 h-4 animate-spin" /> Laden…
-            </div>
-          ) : visiblePosts.length === 0 ? (
-            <div className="py-12 text-center text-white/25 font-body text-sm">
-              {activeTab === 'pending' ? 'Geen nieuwe inzendingen.' : activeTab === 'approved' ? 'Geen goedgekeurde boodschappen.' : 'Geen afgewezen boodschappen.'}
-            </div>
-          ) : (
-            <div className="divide-y divide-white/[0.05]">
+        {/* Cards */}
+        {loading ? (
+          <div className="py-14 text-center text-white/28 font-body text-sm flex items-center justify-center gap-2">
+            <Loader2 className="w-4 h-4 animate-spin" /> Laden...
+          </div>
+        ) : visiblePosts.length === 0 ? (
+          <div className="py-16 text-center">
+            <p className="text-white/22 font-body text-sm">
+              {activeTab === 'pending'
+                ? 'Geen nieuwe inzendingen.'
+                : activeTab === 'approved'
+                ? 'Geen goedgekeurde boodschappen.'
+                : 'Geen afgewezen boodschappen.'}
+            </p>
+            {activeTab === 'pending' && (
+              <p className="text-white/14 font-body text-xs mt-2">Nieuwe boodschappen van de Help Wall verschijnen hier.</p>
+            )}
+          </div>
+        ) : (
+          <AnimatePresence mode="popLayout">
+            <div className="space-y-3">
               {visiblePosts.map((post, i) => (
-                <motion.div
+                <ReviewCard
                   key={post.id}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25, delay: i * 0.03 }}
-                  className="flex items-start gap-4 px-4 py-4 group hover:bg-white/[0.02] transition-colors"
-                >
-                  {/* Image thumb */}
-                  {post.image_url ? (
-                    <div className="w-14 h-14 flex-shrink-0 rounded-lg overflow-hidden border border-white/[0.07] bg-white/[0.03]">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={post.image_url} alt="" className="w-full h-full object-cover" />
-                    </div>
-                  ) : (
-                    <div className="w-14 h-14 flex-shrink-0 rounded-lg border border-white/[0.06] bg-white/[0.02] flex items-center justify-center">
-                      <ImageIcon className="w-5 h-5 text-white/15" />
-                    </div>
-                  )}
-
-                  {/* Content */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-0.5">
-                      <span className="text-sm font-medium text-white/80 font-body">{post.author_name}</span>
-                      {post.organization && <span className="text-xs text-white/30 font-body">· {post.organization}</span>}
-                      {post.is_featured && <Star className="w-3 h-3 text-help-400 fill-help-400 flex-shrink-0" />}
-                    </div>
-                    <p className="text-xs text-white/45 font-body line-clamp-2">{post.message}</p>
-                    <div className="flex items-center gap-3 mt-1.5">
-                      <span className="text-[10px] text-white/20 font-body">{formatDate(post.created_at)}</span>
-                      <span className="flex items-center gap-0.5 text-[10px] text-white/25 font-body">
-                        <Heart className="w-2.5 h-2.5" /> {post.likes_count}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Actions */}
-                  <div className="flex items-center gap-1.5 flex-shrink-0">
-                    {post.status === 'pending' && (
-                      <>
-                        <button
-                          onClick={() => setStatus(post.id, 'approved')}
-                          title="Goedkeuren"
-                          className="w-7 h-7 flex items-center justify-center rounded-lg border border-green-500/20 text-green-400/50 hover:text-green-400 hover:border-green-500/40 hover:bg-green-500/[0.07] transition-all"
-                        >
-                          <Check className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => setStatus(post.id, 'rejected')}
-                          title="Afwijzen"
-                          className="w-7 h-7 flex items-center justify-center rounded-lg border border-red-500/20 text-red-400/50 hover:text-red-400 hover:border-red-500/40 hover:bg-red-500/[0.07] transition-all"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </>
-                    )}
-                    {post.status === 'approved' && (
-                      <>
-                        <button
-                          onClick={() => toggleFeatured(post)}
-                          title={post.is_featured ? 'Uitlichten ongedaan' : 'Uitlichten'}
-                          className={`w-7 h-7 flex items-center justify-center rounded-lg border transition-all ${
-                            post.is_featured
-                              ? 'border-help-500/40 text-help-400 bg-help-500/[0.08]'
-                              : 'border-white/[0.07] text-white/25 hover:text-help-400 hover:border-help-500/30'
-                          }`}
-                        >
-                          {post.is_featured ? <StarOff className="w-3.5 h-3.5" /> : <Star className="w-3.5 h-3.5" />}
-                        </button>
-                        <button
-                          onClick={() => setStatus(post.id, 'rejected')}
-                          title="Verbergen"
-                          className="w-7 h-7 flex items-center justify-center rounded-lg border border-white/[0.07] text-white/25 hover:text-amber-400 hover:border-amber-500/30 transition-all"
-                        >
-                          <EyeOff className="w-3.5 h-3.5" />
-                        </button>
-                      </>
-                    )}
-                    {post.status === 'rejected' && (
-                      <button
-                        onClick={() => setStatus(post.id, 'approved')}
-                        title="Toch goedkeuren"
-                        className="w-7 h-7 flex items-center justify-center rounded-lg border border-green-500/20 text-green-400/50 hover:text-green-400 hover:border-green-500/40 transition-all"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                    <button
-                      onClick={() => openEdit(post)}
-                      title="Bewerken"
-                      className="w-7 h-7 flex items-center justify-center rounded-lg border border-white/[0.07] text-white/25 hover:text-white/70 hover:border-white/20 transition-all"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={() => setDeleteId(post.id)}
-                      title="Verwijderen"
-                      className="w-7 h-7 flex items-center justify-center rounded-lg border border-white/[0.07] text-white/25 hover:text-red-400 hover:border-red-500/30 hover:bg-red-500/[0.06] transition-all"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </motion.div>
+                  post={post}
+                  index={i}
+                  onApprove={() => setStatus(post.id, 'approved')}
+                  onReject={() => setStatus(post.id, 'rejected')}
+                  onRestore={() => setStatus(post.id, 'approved')}
+                  onUnapprove={() => setStatus(post.id, 'rejected')}
+                  onFeature={() => toggleFeatured(post)}
+                  onEdit={() => openEdit(post)}
+                  onDelete={() => setDeleteId(post.id)}
+                />
               ))}
             </div>
-          )}
-        </AdminCard>
+          </AnimatePresence>
+        )}
       </div>
 
-      {/* Edit / New Modal */}
+      {/* Edit / New modal */}
       <AnimatePresence>
         {(modalPost || newModal) && (
           <PostModal
@@ -385,10 +521,14 @@ export default function HelpWallAdminPage() {
       <AnimatePresence>
         {deleteId && (
           <SimpleModal title="Boodschap verwijderen?" onClose={() => setDeleteId(null)}>
-            <p className="text-sm text-white/45 font-body mb-6">Dit kan niet ongedaan worden gemaakt.</p>
+            <p className="text-sm text-white/40 font-body mb-6">Dit kan niet ongedaan worden gemaakt.</p>
             <div className="flex gap-3">
-              <button onClick={() => setDeleteId(null)} className="flex-1 py-2.5 rounded-xl text-sm font-body text-white/50 border border-white/[0.08] hover:text-white/80 transition-all">Annuleer</button>
-              <button onClick={doDelete} className="flex-1 py-2.5 rounded-xl text-sm font-body bg-red-600 hover:bg-red-500 text-white transition-all">Verwijderen</button>
+              <button onClick={() => setDeleteId(null)} className="flex-1 py-2.5 rounded-xl text-sm font-body text-white/45 border border-white/[0.08] hover:text-white/75 transition-all">
+                Annuleer
+              </button>
+              <button onClick={doDelete} className="flex-1 py-2.5 rounded-xl text-sm font-body bg-red-600 hover:bg-red-500 text-white transition-all">
+                Verwijderen
+              </button>
             </div>
           </SimpleModal>
         )}
@@ -397,7 +537,7 @@ export default function HelpWallAdminPage() {
   );
 }
 
-// ─── Post form modal ──────────────────────────────────────────
+// ─── Post form modal ────────────────────────────────────────────
 
 function PostModal({
   title, draft, setDraft, saving, uploading, uploadError,
@@ -418,12 +558,20 @@ function PostModal({
 
   return (
     <SimpleModal title={title} onClose={onClose}>
-      <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
+      <div className="space-y-4 max-h-[68vh] overflow-y-auto pr-1">
         <AdminField label="Naam">
-          <AdminInput value={draft.author_name} onChange={e => setDraft(d => ({ ...d, author_name: e.target.value }))} placeholder="Naam" />
+          <AdminInput
+            value={draft.author_name}
+            onChange={e => setDraft(d => ({ ...d, author_name: e.target.value }))}
+            placeholder="Naam"
+          />
         </AdminField>
         <AdminField label="Organisatie" hint="Optioneel">
-          <AdminInput value={draft.organization} onChange={e => setDraft(d => ({ ...d, organization: e.target.value }))} placeholder="Organisatie" />
+          <AdminInput
+            value={draft.organization}
+            onChange={e => setDraft(d => ({ ...d, organization: e.target.value }))}
+            placeholder="Organisatie"
+          />
         </AdminField>
         <AdminField label="Boodschap">
           <textarea
@@ -437,24 +585,41 @@ function PostModal({
 
         {/* Image */}
         <div>
-          <label className="block text-xs font-medium text-white/45 font-body tracking-wide uppercase mb-1.5">Afbeelding</label>
-          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={e => e.target.files?.[0] && onUpload(e.target.files[0])} />
+          <label className="block text-xs font-medium text-white/40 font-body tracking-wide uppercase mb-1.5">Afbeelding</label>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={e => e.target.files?.[0] && onUpload(e.target.files[0])}
+          />
           {draft.image_url ? (
-            <div className="relative rounded-xl overflow-hidden aspect-video border border-white/10 group">
+            <div className="relative rounded-xl overflow-hidden aspect-video border border-white/[0.09] group">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={draft.image_url} alt="" className="w-full h-full object-cover" />
               <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
-                <button type="button" onClick={() => fileRef.current?.click()} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 text-white text-xs font-body"><Upload className="w-3 h-3" /> Vervangen</button>
-                <button type="button" onClick={() => setDraft(d => ({ ...d, image_url: '' }))} className="w-8 h-8 rounded-lg bg-rose-500/20 flex items-center justify-center text-rose-400"><X className="w-3.5 h-3.5" /></button>
+                <button type="button" onClick={() => fileRef.current?.click()} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 text-white text-xs font-body">
+                  <Upload className="w-3 h-3" /> Vervangen
+                </button>
+                <button type="button" onClick={() => setDraft(d => ({ ...d, image_url: '' }))} className="w-8 h-8 rounded-lg bg-rose-500/20 flex items-center justify-center text-rose-400">
+                  <X className="w-3.5 h-3.5" />
+                </button>
               </div>
             </div>
           ) : (
-            <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading}
-              className="w-full h-20 rounded-xl border-2 border-dashed border-white/[0.1] flex items-center justify-center gap-2 text-white/30 hover:text-white/60 hover:border-white/20 transition-all text-xs font-body">
-              {uploading ? <><Loader2 className="w-4 h-4 animate-spin" /> Uploaden…</> : <><Upload className="w-4 h-4" /> Afbeelding uploaden</>}
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              disabled={uploading}
+              className="w-full h-20 rounded-xl border-2 border-dashed border-white/[0.09] flex items-center justify-center gap-2 text-white/28 hover:text-white/55 hover:border-white/18 transition-all text-xs font-body"
+            >
+              {uploading
+                ? <><Loader2 className="w-4 h-4 animate-spin" /> Uploaden...</>
+                : <><Upload className="w-4 h-4" /> Afbeelding uploaden</>
+              }
             </button>
           )}
-          {uploadError && <p className="text-red-400/80 text-xs font-body mt-1">{uploadError}</p>}
+          {uploadError && <p className="text-red-400/75 text-xs font-body mt-1">{uploadError}</p>}
         </div>
 
         {/* Category */}
@@ -464,11 +629,11 @@ function PostModal({
             onChange={e => setDraft(d => ({ ...d, category: e.target.value }))}
             className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/85 font-body text-sm outline-none focus:border-help-500/40 transition-all"
           >
-            <option value="hoop" className="bg-[#0c0f18]">Hoop</option>
-            <option value="motivatie" className="bg-[#0c0f18]">Motivatie</option>
-            <option value="rust" className="bg-[#0c0f18]">Rust</option>
-            <option value="doorzetten" className="bg-[#0c0f18]">Doorzetten</option>
-            <option value="partners" className="bg-[#0c0f18]">Partners</option>
+            <option value="hoop" className="bg-[#0c0f18]">❤️ Hoop</option>
+            <option value="motivatie" className="bg-[#0c0f18]">🔥 Motivatie</option>
+            <option value="rust" className="bg-[#0c0f18]">🌿 Rust</option>
+            <option value="doorzetten" className="bg-[#0c0f18]">💪 Doorzetten</option>
+            <option value="partners" className="bg-[#0c0f18]">🤝 Partners</option>
           </select>
         </AdminField>
 
@@ -486,12 +651,14 @@ function PostModal({
         </AdminField>
 
         {/* Featured */}
-        <div className="flex items-center justify-between py-1">
-          <span className="text-sm text-white/50 font-body">Uitgelicht (featured)</span>
+        <div className="flex items-center justify-between py-1 px-1">
+          <span className="text-sm text-white/48 font-body">Uitgelicht (featured)</span>
           <button
             type="button"
             onClick={() => setDraft(d => ({ ...d, is_featured: !d.is_featured }))}
-            className={`relative w-9 h-5 rounded-full border transition-all duration-200 ${draft.is_featured ? 'bg-help-600 border-help-500' : 'bg-white/[0.06] border-white/[0.1]'}`}
+            className={`relative w-9 h-5 rounded-full border transition-all duration-200 ${
+              draft.is_featured ? 'bg-help-600 border-help-500' : 'bg-white/[0.06] border-white/[0.1]'
+            }`}
           >
             <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-sm transition-all duration-200 ${draft.is_featured ? 'left-[18px]' : 'left-0.5'}`} />
           </button>
@@ -499,36 +666,51 @@ function PostModal({
       </div>
 
       <div className="flex gap-3 pt-3 mt-3 border-t border-white/[0.06]">
-        <button onClick={onClose} className="flex-1 py-2.5 rounded-xl text-sm font-body text-white/45 border border-white/[0.08] hover:text-white/80 transition-all">Annuleer</button>
+        <button onClick={onClose} className="flex-1 py-2.5 rounded-xl text-sm font-body text-white/40 border border-white/[0.08] hover:text-white/75 transition-all">
+          Annuleer
+        </button>
         <button
           onClick={onSave}
           disabled={!draft.author_name.trim() || !draft.message.trim() || saving || uploading}
           className="flex-1 py-2.5 rounded-xl text-sm font-body bg-help-600 hover:bg-help-500 disabled:opacity-40 disabled:cursor-not-allowed text-white transition-all"
         >
-          {saving ? 'Opslaan…' : isNew ? 'Toevoegen' : 'Opslaan'}
+          {saving ? 'Opslaan...' : isNew ? 'Toevoegen' : 'Opslaan'}
         </button>
       </div>
     </SimpleModal>
   );
 }
 
-// Need React import for useRef in the modal component
-import React from 'react';
+// ─── Simple modal wrapper ───────────────────────────────────────
 
-function SimpleModal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+function SimpleModal({ title, onClose, children }: {
+  title: string; onClose: () => void; children: React.ReactNode;
+}) {
   return (
     <>
-      <motion.div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
-      <motion.div className="fixed inset-0 z-50 flex items-center justify-center p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <motion.div
+        className="fixed inset-0 z-40 bg-black/65 backdrop-blur-sm"
+        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+        onClick={onClose}
+      />
+      <motion.div
+        className="fixed inset-0 z-50 flex items-center justify-center p-4"
+        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      >
         <motion.div
-          className="w-full max-w-md bg-[#0c0f18] border border-white/[0.08] rounded-2xl shadow-2xl p-6 space-y-4"
-          initial={{ scale: 0.95, y: 12 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 12 }}
+          className="w-full max-w-md bg-[#0b0e18] border border-white/[0.09] rounded-2xl shadow-2xl p-6 space-y-4"
+          initial={{ scale: 0.95, y: 12 }}
+          animate={{ scale: 1, y: 0 }}
+          exit={{ scale: 0.95, y: 12 }}
           transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
           onClick={e => e.stopPropagation()}
         >
           <div className="flex items-center justify-between mb-1">
             <h2 className="text-base font-semibold text-white font-heading">{title}</h2>
-            <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-lg border border-white/[0.08] text-white/40 hover:text-white/80 transition-colors">
+            <button
+              onClick={onClose}
+              className="w-7 h-7 flex items-center justify-center rounded-lg border border-white/[0.08] text-white/38 hover:text-white/78 transition-colors"
+            >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
