@@ -15,6 +15,7 @@ export type ModuleSlug =
   | 'hidden_battles'
   | 'video_verhalen'
   | 'dagelijkse_steun'
+  | 'help_wall'
   | 'workshops'
   | 'live'
   | 'samen_verder';
@@ -24,6 +25,7 @@ const DEFAULTS: Record<ModuleSlug, boolean> = {
   hidden_battles:   true,
   video_verhalen:   true,
   dagelijkse_steun: true,
+  help_wall:        false,
   workshops:        true,
   live:             false,
   samen_verder:     false,

@@ -4,12 +4,13 @@ import { motion } from 'framer-motion';
 import AdminShell from '@/components/admin/AdminShell';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import { useSiteModules } from '@/lib/site-modules';
-import { BookOpen, Video, Heart, CalendarDays, Radio, Users, Images, Eye, EyeOff, Loader as Loader2 } from 'lucide-react';
+import { BookOpen, Video, Heart, CalendarDays, Radio, Users, Images, Eye, EyeOff, Loader as Loader2, Wallpaper } from 'lucide-react';
 
 const MODULE_META: Record<string, { icon: typeof BookOpen; description: string; color: string }> = {
   hidden_battles:   { icon: BookOpen,    description: 'Tekstverhalen van jongeren op /verborgen-gevechten.',    color: 'ocean' },
   video_verhalen:   { icon: Video,       description: 'Video getuigenissen op /video-verhalen.',                 color: 'ember' },
   dagelijkse_steun: { icon: Heart,       description: 'Dagelijkse steun, stemming check en tools op /dagelijks.', color: 'rose' },
+  help_wall:        { icon: Wallpaper,   description: 'Een muur vol hoop, kracht en positieve woorden op /HelpWall.', color: 'purple' },
   workshops:        { icon: CalendarDays, description: 'Workshops en aanvraagformulier op /groei.',               color: 'teal' },
   galerijen:        { icon: Images,       description: 'Foto- en videogalerijen op /galerijen.',                  color: 'amber' },
   live:             { icon: Radio,        description: 'Live sessies pagina op /live.',                           color: 'amber' },
@@ -17,12 +18,13 @@ const MODULE_META: Record<string, { icon: typeof BookOpen; description: string; 
 };
 
 const COLOR_MAP: Record<string, string> = {
-  ocean: 'bg-sky-500/10 border-sky-500/20 text-sky-400',
-  ember: 'bg-orange-500/10 border-orange-500/20 text-orange-400',
-  rose:  'bg-rose-500/10 border-rose-500/20 text-rose-400',
-  teal:  'bg-teal-500/10 border-teal-500/20 text-teal-400',
-  amber: 'bg-amber-500/10 border-amber-500/20 text-amber-400',
-  slate: 'bg-white/5 border-white/10 text-white/40',
+  ocean:  'bg-sky-500/10 border-sky-500/20 text-sky-400',
+  ember:  'bg-orange-500/10 border-orange-500/20 text-orange-400',
+  rose:   'bg-rose-500/10 border-rose-500/20 text-rose-400',
+  teal:   'bg-teal-500/10 border-teal-500/20 text-teal-400',
+  amber:  'bg-amber-500/10 border-amber-500/20 text-amber-400',
+  purple: 'bg-violet-500/10 border-violet-500/20 text-violet-400',
+  slate:  'bg-white/5 border-white/10 text-white/40',
 };
 
 export default function SiteModulesAdmin() {
