@@ -98,6 +98,16 @@ export interface GlobalOsStats {
   user_profiles_count: number;
 }
 
+export async function getProfileByEmail(email: string): Promise<UserProfile | null> {
+  const { data, error } = await db
+    .from('user_profiles')
+    .select('*')
+    .eq('email', email.toLowerCase().trim())
+    .maybeSingle();
+  if (error) throw error;
+  return data as UserProfile | null;
+}
+
 export async function getGlobalOsStats(): Promise<GlobalOsStats> {
   const [countriesRes, orgsRes, profilesRes] = await Promise.all([
     db.from('countries').select('code', { count: 'exact', head: true }),

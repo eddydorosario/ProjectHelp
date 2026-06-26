@@ -3,11 +3,11 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Globe, Building2, Users, ShieldAlert, ShieldCheck, CircleAlert as AlertCircle, CircleCheck as CheckCircle2, Lock, KeyRound, Database, ArrowUpRight, LogIn, CircleUser as UserCircle2, Wifi, WifiOff } from 'lucide-react';
+import { Globe, Building2, Users, ShieldAlert, ShieldCheck, CircleAlert as AlertCircle, CircleCheck as CheckCircle2, Lock, KeyRound, Database, ArrowUpRight, LogIn, CircleUser as UserCircle2, Wifi, WifiOff, FlaskConical, Search, ClipboardList, Crown, Eye, BookOpen } from 'lucide-react';
 import AdminShell from '@/components/admin/AdminShell';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import AdminCard from '@/components/admin/AdminCard';
-import { getGlobalOsStats, getOrganizations, type GlobalOsStats } from '@/lib/global-os';
+import { getGlobalOsStats, getOrganizations, getProfileByEmail, type GlobalOsStats } from '@/lib/global-os';
 import { useAuth } from '@/hooks/useAuth';
 import type { Organization } from '@/lib/types';
 
@@ -202,6 +202,307 @@ function AuthStatusCard() {
   );
 }
 
+// ─── Auth test panel ──────────────────────────────────────────────────────────
+
+const AUTH_TEST_STEPS = [
+  { step: 1, action: 'Maak een testgebruiker aan', detail: 'Ga naar Supabase Dashboard → Authentication → Users → Invite user. Gebruik een test e-mailadres.' },
+  { step: 2, action: 'Log in via Global OS', detail: 'Navigeer naar /admin/login en meld aan met de nieuwe gebruikersgegevens.' },
+  { step: 3, action: 'Controleer auto-create trigger', detail: 'Gebruik de profielcheck hieronder. Het profiel moet direct na eerste inlog aanwezig zijn.' },
+  { step: 4, action: 'Verifieer standaardwaarden', detail: 'Rol moet "viewer" zijn, land "NL", organisatie "project-help-nl", can_access_all_countries false.' },
+  { step: 5, action: 'Controleer Auth Status hierboven', detail: 'De Auth infrastructuur kaart toont je actieve sessie en profieldetails.' },
+];
+
+function AuthTestPanel() {
+  return (
+    <AdminCard>
+      <div className="flex items-center gap-2 mb-4">
+        <FlaskConical className="w-4 h-4 text-ocean-400/70" />
+        <h2 className="text-sm font-semibold text-white/65 font-body">Auth testworkflow</h2>
+        <span className="ml-auto px-2 py-0.5 rounded-full text-[10px] font-body border border-white/[0.07] text-white/25">Handmatig</span>
+      </div>
+      <p className="text-[11px] text-white/32 font-body leading-snug mb-4">
+        Volg deze stappen om te verifiëren dat Supabase Auth en de auto-create trigger correct werken voordat Sprint 2 begint.
+      </p>
+      <div className="space-y-2.5">
+        {AUTH_TEST_STEPS.map(({ step, action, detail }) => (
+          <div key={step} className="flex items-start gap-3 px-3 py-2.5 rounded-xl bg-white/[0.02] border border-white/[0.05]">
+            <div className="w-5 h-5 rounded-full bg-ocean-500/15 border border-ocean-500/25 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <span className="text-[9px] font-bold text-ocean-400/80 font-mono">{step}</span>
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-white/60 font-body">{action}</p>
+              <p className="text-[10px] text-white/28 font-body leading-snug mt-0.5">{detail}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </AdminCard>
+  );
+}
+
+// ─── Role explanation card ────────────────────────────────────────────────────
+
+const ROLES = [
+  {
+    role: 'super_admin',
+    label: 'Super Admin',
+    icon: Crown,
+    color: 'text-help-400',
+    bg: 'bg-help-500/[0.07] border-help-500/20',
+    desc: 'Volledige toegang tot alle landen, organisaties en inhoud. Kan gebruikersrollen beheren.',
+  },
+  {
+    role: 'country_director',
+    label: 'Country Director',
+    icon: Globe,
+    color: 'text-ocean-400',
+    bg: 'bg-ocean-500/[0.06] border-ocean-500/18',
+    desc: 'Beheert alles binnen een toegewezen land. Kan redacteurs en inhoud beheren.',
+  },
+  {
+    role: 'editor',
+    label: 'Editor',
+    icon: BookOpen,
+    color: 'text-green-400',
+    bg: 'bg-green-500/[0.05] border-green-500/15',
+    desc: 'Kan inhoud aanmaken en bewerken binnen de eigen organisatie. Geen gebruikersbeheer.',
+  },
+  {
+    role: 'viewer',
+    label: 'Viewer',
+    icon: Eye,
+    color: 'text-white/40',
+    bg: 'bg-white/[0.03] border-white/[0.07]',
+    desc: 'Alleen leestoegang. Standaardrol voor nieuwe gebruikers na eerste inlog.',
+  },
+];
+
+function RoleExplanationCard() {
+  return (
+    <AdminCard>
+      <div className="flex items-center gap-2 mb-4">
+        <Users className="w-4 h-4 text-white/40" />
+        <h2 className="text-sm font-semibold text-white/65 font-body">Gebruikersrollen</h2>
+      </div>
+      <div className="space-y-2.5">
+        {ROLES.map(({ role, label, icon: Icon, color, bg, desc }) => (
+          <div key={role} className={`flex items-start gap-3 px-3 py-2.5 rounded-xl border ${bg}`}>
+            <Icon className={`w-4 h-4 flex-shrink-0 mt-0.5 ${color}`} />
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <p className={`text-xs font-semibold font-body ${color}`}>{label}</p>
+                <span className="text-[9px] font-mono text-white/20">{role}</span>
+              </div>
+              <p className="text-[10px] text-white/32 font-body leading-snug mt-0.5">{desc}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="text-[10px] text-white/20 font-body mt-4 leading-snug">
+        Rol instellen via Supabase Dashboard → Table Editor → user_profiles. Kolom: <span className="font-mono text-white/30">role</span>.
+        Superadmins kunnen ook <span className="font-mono text-white/30">can_access_all_countries</span> activeren.
+      </p>
+    </AdminCard>
+  );
+}
+
+// ─── Profile checker ──────────────────────────────────────────────────────────
+
+function ProfileCheckerCard() {
+  const [email,   setEmail]   = useState('');
+  const [checking, setChecking] = useState(false);
+  const [result,  setResult]  = useState<import('@/lib/types').UserProfile | null | 'not_found' | 'error'>(null);
+  const [errMsg,  setErrMsg]  = useState('');
+
+  async function handleCheck() {
+    if (!email.trim()) return;
+    setChecking(true);
+    setResult(null);
+    setErrMsg('');
+    try {
+      const profile = await getProfileByEmail(email.trim());
+      setResult(profile ?? 'not_found');
+    } catch (e) {
+      setResult('error');
+      setErrMsg(e instanceof Error ? e.message : 'Onbekende fout.');
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  return (
+    <AdminCard>
+      <div className="flex items-center gap-2 mb-4">
+        <Search className="w-4 h-4 text-white/40" />
+        <h2 className="text-sm font-semibold text-white/65 font-body">Profielcheck op e-mail</h2>
+        <span className="ml-auto px-2 py-0.5 rounded-full text-[10px] font-body border border-white/[0.07] text-white/25">Alleen lezen</span>
+      </div>
+      <p className="text-[11px] text-white/28 font-body leading-snug mb-4">
+        Voer een e-mailadres in om het bijbehorende <span className="font-mono text-white/38">user_profile</span> te bekijken.
+        Dit maakt geen wijzigingen.
+      </p>
+
+      <div className="flex gap-2 mb-3">
+        <input
+          type="email"
+          value={email}
+          onChange={e => setEmail(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && handleCheck()}
+          placeholder="gebruiker@voorbeeld.nl"
+          className="flex-1 px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/75 font-body text-xs placeholder:text-white/22 outline-none focus:border-white/18 transition-colors"
+        />
+        <button
+          type="button"
+          onClick={handleCheck}
+          disabled={checking || !email.trim()}
+          className="px-4 py-2.5 rounded-xl bg-white/[0.06] border border-white/[0.09] text-white/55 hover:text-white/80 hover:bg-white/[0.09] font-body text-xs transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5"
+        >
+          {checking ? (
+            <span className="w-3 h-3 rounded-full border border-white/25 border-t-white/60 animate-spin" />
+          ) : (
+            <Search className="w-3 h-3" />
+          )}
+          Controleer
+        </button>
+      </div>
+
+      <AnimatePresence mode="wait">
+        {result && typeof result === 'object' && (
+          <motion.div
+            key="found"
+            initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+            className="px-3 py-3 rounded-xl bg-green-500/[0.05] border border-green-500/15 space-y-1.5 text-[11px] font-body"
+          >
+            <div className="flex items-center gap-1.5 mb-2">
+              <CheckCircle2 className="w-3.5 h-3.5 text-green-400/80" />
+              <span className="text-xs font-semibold text-green-400/80">Profiel gevonden</span>
+            </div>
+            {([
+              ['E-mail',      result.email         ?? '—'],
+              ['Naam',        result.full_name      ?? '—'],
+              ['Rol',         result.role],
+              ['Auth rol',    result.auth_role      ?? '—'],
+              ['Land',        result.country],
+              ['Organisatie', result.organization_id],
+              ['Actief',      result.is_active ? 'Ja' : 'Nee'],
+              ['Global access', result.can_access_all_countries ? 'Ja' : 'Nee'],
+              ['ID',          result.id],
+            ] as [string, string][]).map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-4">
+                <span className="text-white/28 flex-shrink-0">{k}</span>
+                <span className={`text-right font-mono truncate max-w-[55%] ${k === 'ID' ? 'text-white/22 text-[10px]' : 'text-white/55'}`}>{v}</span>
+              </div>
+            ))}
+          </motion.div>
+        )}
+        {result === 'not_found' && (
+          <motion.div
+            key="notfound"
+            initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+            className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-amber-500/[0.05] border border-amber-500/15 text-amber-400/70 text-[11px] font-body"
+          >
+            <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+            Geen profiel gevonden voor dit e-mailadres. Heeft de gebruiker al ingelogd?
+          </motion.div>
+        )}
+        {result === 'error' && (
+          <motion.div
+            key="error"
+            initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+            className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-red-500/[0.06] border border-red-500/18 text-red-400/70 text-[11px] font-body"
+          >
+            <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+            {errMsg || 'Fout bij ophalen profiel.'}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </AdminCard>
+  );
+}
+
+// ─── Safety checklist ─────────────────────────────────────────────────────────
+
+const CHECKLIST_ITEMS = [
+  { label: 'Supabase Auth client geconfigureerd en werkend',                 note: 'lib/supabase.ts + lib/auth.ts' },
+  { label: 'Auto-create trigger getest: nieuw profiel aangemaakt na inlog',  note: 'Verifieer via profielcheck hierboven' },
+  { label: 'Minstens één super_admin gebruiker aanwezig',                    note: 'Stel in via user_profiles.role kolom' },
+  { label: 'Auth Status kaart toont correcte sessie na inloggen',            note: '/admin/global-os Auth infrastructuur kaart' },
+  { label: 'Testgebruiker aangemaakt en profielcheck uitgevoerd',             note: 'Zie Auth testworkflow hierboven' },
+  { label: 'RLS-risico\'s op events en gallery_albums gedocumenteerd',       note: 'Sprint 2 taak: aanzetten per organisatie' },
+  { label: 'PIN-admin op /admin nog intact voor bestaande beheerders',       note: 'Niet verwijderd tot Sprint 2 voltooid' },
+  { label: '28 landen en 5 organisaties in database geverifieerd',           note: 'Zie Foundation Status statistieken boven' },
+];
+
+function SafetyChecklist() {
+  const [checked, setChecked] = useState<Set<number>>(new Set());
+
+  function toggle(i: number) {
+    setChecked(prev => {
+      const next = new Set(prev);
+      next.has(i) ? next.delete(i) : next.add(i);
+      return next;
+    });
+  }
+
+  const done = checked.size;
+  const total = CHECKLIST_ITEMS.length;
+
+  return (
+    <AdminCard>
+      <div className="flex items-center gap-2 mb-4">
+        <ClipboardList className="w-4 h-4 text-white/40" />
+        <h2 className="text-sm font-semibold text-white/65 font-body">Pre-Sprint 2 checklist</h2>
+        <span className="ml-auto text-[10px] font-body text-white/28">
+          <span className={done === total ? 'text-green-400/80' : 'text-white/40'}>{done}</span>
+          <span className="text-white/20">/{total}</span>
+        </span>
+      </div>
+
+      {/* Progress bar */}
+      <div className="h-1 bg-white/[0.05] rounded-full mb-4 overflow-hidden">
+        <motion.div
+          className="h-full bg-help-500 rounded-full"
+          animate={{ width: `${(done / total) * 100}%` }}
+          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        {CHECKLIST_ITEMS.map((item, i) => (
+          <button
+            key={i}
+            type="button"
+            onClick={() => toggle(i)}
+            className={`w-full flex items-start gap-3 px-3 py-2.5 rounded-xl border text-left transition-all duration-200 ${
+              checked.has(i)
+                ? 'bg-green-500/[0.05] border-green-500/15'
+                : 'bg-white/[0.02] border-white/[0.05] hover:bg-white/[0.035]'
+            }`}
+          >
+            <div className={`w-4 h-4 rounded flex-shrink-0 mt-0.5 border flex items-center justify-center transition-all ${
+              checked.has(i)
+                ? 'bg-green-500/25 border-green-500/40'
+                : 'border-white/15 bg-white/[0.03]'
+            }`}>
+              {checked.has(i) && <CheckCircle2 className="w-3 h-3 text-green-400" />}
+            </div>
+            <div className="min-w-0">
+              <p className={`text-xs font-body leading-snug ${checked.has(i) ? 'text-white/35 line-through' : 'text-white/60'}`}>
+                {item.label}
+              </p>
+              <p className="text-[10px] text-white/20 font-body mt-0.5">{item.note}</p>
+            </div>
+          </button>
+        ))}
+      </div>
+
+      <p className="text-[10px] text-white/18 font-body mt-4 leading-snug">
+        Vinkjes worden niet opgeslagen — deze lijst is alleen bedoeld als handmatige kontrole voor Sprint 2.
+      </p>
+    </AdminCard>
+  );
+}
+
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 export default function GlobalOsDiagnosticPage() {
@@ -244,7 +545,7 @@ export default function GlobalOsDiagnosticPage() {
       <div className="p-6 sm:p-8 max-w-5xl mx-auto">
         <AdminPageHeader
           title="Global OS"
-          description="Diagnostisch overzicht — Sprint 1B. Alleen lezen, geen wijzigingen."
+          description="Diagnostisch overzicht — Sprint 1C. Alleen lezen, geen wijzigingen."
           action={
             <Link
               href="/admin/login"
@@ -385,6 +686,22 @@ export default function GlobalOsDiagnosticPage() {
 
         </div>
 
+        {/* Sprint 1C section header */}
+        <div className="flex items-center gap-2 mt-10 mb-6">
+          <div className="w-1.5 h-5 rounded-full bg-ocean-500" />
+          <p className="text-xs font-semibold tracking-[0.2em] uppercase text-white/35 font-body">
+            Sprint 1C — Auth diagnostics
+          </p>
+        </div>
+
+        {/* 1C grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <AuthTestPanel />
+          <RoleExplanationCard />
+          <ProfileCheckerCard />
+          <SafetyChecklist />
+        </div>
+
         {/* Sprint roadmap */}
         <motion.div
           initial={{ opacity: 0 }}
@@ -395,14 +712,18 @@ export default function GlobalOsDiagnosticPage() {
           <p className="text-[10px] font-semibold tracking-[0.18em] uppercase text-white/22 font-body mb-3">
             Sprint roadmap
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-body">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs font-body">
             <div className="space-y-1">
               <p className="font-semibold text-white/40">Sprint 1A</p>
               <p className="text-white/22 leading-snug">Foundation tabellen, TypeScript types, diagnostics — klaar</p>
             </div>
             <div className="space-y-1">
-              <p className="font-semibold text-help-400/70">Sprint 1B — Huidig</p>
-              <p className="text-white/28 leading-snug">Auth helpers, useAuth hook, login pagina, auto-create trigger — klaar</p>
+              <p className="font-semibold text-white/40">Sprint 1B</p>
+              <p className="text-white/22 leading-snug">Auth helpers, useAuth hook, login pagina, auto-create trigger — klaar</p>
+            </div>
+            <div className="space-y-1">
+              <p className="font-semibold text-help-400/70">Sprint 1C — Huidig</p>
+              <p className="text-white/28 leading-snug">Auth testworkflow, rollen, profielcheck, veiligheidschecklist — klaar</p>
             </div>
             <div className="space-y-1">
               <p className="font-semibold text-white/28">Sprint 2</p>
