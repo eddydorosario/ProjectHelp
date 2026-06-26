@@ -95,31 +95,22 @@ async function flush() {
   }
 
   if (Object.keys(counts).length) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data: existing } = await (supabase.from('analytics_daily') as any)
-      .select('*')
-      .eq('date', today)
-      .maybeSingle();
-
-    if (existing) {
-      const update: Record<string, number> = {};
-      for (const [col, n] of Object.entries(counts)) {
-        update[col] = (existing[col] ?? 0) + n;
-      }
-      // Recalculate unique sessions
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { count } = await (supabase.from('analytics_events') as any)
-        .select('session_id', { count: 'exact', head: true })
-        .gte('created_at', today)
-        .lt('created_at', new Date(Date.now() + 86400_000).toISOString().slice(0, 10));
-      if (count != null) update['unique_sessions'] = count;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      await (supabase.from('analytics_daily') as any).update(update).eq('date', today);
-    } else {
-      const insert: Record<string, unknown> = { date: today, unique_sessions: 1, ...counts };
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      await (supabase.from('analytics_daily') as any).insert(insert);
-    }
+    // Atomic increment via SECURITY DEFINER RPC — eliminates the SELECT→INSERT/UPDATE
+    // race condition that caused 409 PRIMARY KEY violations when two tabs flushed
+    // simultaneously at the start of a new day.
+    await (supabase as any).rpc('increment_analytics_daily', {
+      p_date:              today,
+      p_page_views:        counts['page_views']        ?? 0,
+      p_video_views:       counts['video_views']       ?? 0,
+      p_story_views:       counts['story_views']       ?? 0,
+      p_workshop_views:    counts['workshop_views']    ?? 0,
+      p_contact_submits:   counts['contact_submits']   ?? 0,
+      p_workshop_requests: counts['workshop_requests'] ?? 0,
+      p_lang_en_interest:  counts['lang_en_interest']  ?? 0,
+      p_lang_pt_interest:  counts['lang_pt_interest']  ?? 0,
+    });
+    // Refresh unique_sessions count from raw events (exact distinct session_ids).
+    await (supabase as any).rpc('refresh_daily_unique_sessions', { p_date: today });
   }
 }
 
