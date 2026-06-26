@@ -54,13 +54,53 @@ export interface Story {
   // Video story fields
   format: StoryFormat;
   yolocast_id: string | null;
-  video_url: string | null;          // Direct Supabase Storage URL for HTML5 <video>
+  video_url: string | null;
   video_duration_seconds: number | null;
   video_intro: string | null;
   video_reflection: string | null;
   created_at: string;
   updated_at: string;
   story_sections?: StorySection[];
+}
+
+// ─── Global OS domain ────────────────────────────────────────────────────────
+
+export interface Country {
+  code: string;
+  name: string;
+  native_name: string | null;
+  default_language: string;
+  region: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface Organization {
+  id: string;
+  name: string;
+  country: string | null;
+  language: string | null;
+  website_url: string | null;
+  contact_email: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+export type UserRole = 'super_admin' | 'country_director' | 'editor' | 'viewer';
+
+export interface UserProfile {
+  id: string;
+  email: string | null;
+  full_name: string | null;
+  role: UserRole | string;
+  country: string;
+  organization_id: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  auth_role: string;
+  permissions: Json;
+  can_access_all_countries: boolean;
 }
 
 // ─── Database schema ─────────────────────────────────────────────────────────
@@ -152,6 +192,21 @@ export interface Database {
         };
         Insert: Omit<Database['public']['Tables']['contact_requests']['Row'], 'id' | 'created_at'>;
         Update: Partial<Database['public']['Tables']['contact_requests']['Insert']>;
+      };
+      countries: {
+        Row: Country;
+        Insert: Omit<Country, 'created_at'>;
+        Update: Partial<Database['public']['Tables']['countries']['Insert']>;
+      };
+      organizations: {
+        Row: Organization;
+        Insert: Omit<Organization, 'created_at'>;
+        Update: Partial<Database['public']['Tables']['organizations']['Insert']>;
+      };
+      user_profiles: {
+        Row: UserProfile;
+        Insert: Omit<UserProfile, 'created_at' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['user_profiles']['Insert']>;
       };
     };
     Views: Record<string, never>;

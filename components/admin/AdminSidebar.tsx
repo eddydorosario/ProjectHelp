@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
-import { BookOpen, Video, CalendarDays, Heart, Image as ImageIcon, Menu, X, LayoutDashboard, ArrowLeft, LayoutGrid, FileText, Images, ClipboardList, Languages, ChartBar as BarChart2, Ticket, Handshake, Wallpaper } from 'lucide-react';
+import { BookOpen, Video, CalendarDays, Heart, Image as ImageIcon, Menu, X, LayoutDashboard, ArrowLeft, LayoutGrid, FileText, Images, ClipboardList, Languages, ChartBar as BarChart2, Ticket, Handshake, Wallpaper, Globe } from 'lucide-react';
 
 const NAV = [
   { href: '/admin',                    label: 'Overzicht',        icon: LayoutDashboard },
@@ -23,6 +23,7 @@ const NAV = [
   { href: '/admin/modules',     label: 'Site modules',     icon: LayoutGrid },
   { href: '/admin/languages',   label: 'Talen',            icon: Languages },
   { href: '/admin/partners',    label: 'Partners',         icon: Handshake },
+  { href: '/admin/global-os',   label: 'Global OS',        icon: Globe },
 ];
 
 export default function AdminSidebar() {
