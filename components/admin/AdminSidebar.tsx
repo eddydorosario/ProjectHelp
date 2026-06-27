@@ -5,13 +5,14 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
-import { BookOpen, Video, CalendarDays, Heart, Image as ImageIcon, Menu, X, LayoutDashboard, ArrowLeft, LayoutGrid, FileText, Images, ClipboardList, Languages, ChartBar as BarChart2, Ticket, Handshake, Wallpaper, Globe } from 'lucide-react';
+import { BookOpen, Video, CalendarDays, Heart, Image as ImageIcon, Menu, X, LayoutDashboard, ArrowLeft, LayoutGrid, FileText, Images, ClipboardList, Languages, ChartBar as BarChart2, Ticket, Handshake, Wallpaper, Globe, Rocket } from 'lucide-react';
 import AdminAuthBadge from './AdminAuthBadge';
 import AdminLanguageSwitcher from './AdminLanguageSwitcher';
 import { useLanguage } from '@/hooks/useLanguage';
 
 const NAV_KEYS = [
   { href: '/admin',              tKey: 'nav.overview',   icon: LayoutDashboard },
+  { href: '/admin/start',        tKey: 'nav.start',      icon: Rocket },
   { href: '/admin/analytics',    tKey: 'nav.analytics',  icon: BarChart2 },
   { href: '/admin/events',       tKey: 'nav.events',     icon: Ticket },
   { href: '/admin/website-inhoud', tKey: 'nav.websiteContent', icon: FileText },
@@ -32,7 +33,7 @@ const NAV_KEYS = [
 // Admin-sidebar-specific labels not in the main dict
 const SIDEBAR_LABELS: Record<string, Record<string, string>> = {
   nl: {
-    'nav.overview': 'Overzicht', 'nav.analytics': 'Analytics', 'nav.events': 'Events',
+    'nav.overview': 'Overzicht', 'nav.start': 'Start', 'nav.analytics': 'Analytics', 'nav.events': 'Events',
     'nav.websiteContent': 'Website Inhoud', 'nav.stories': 'Verhalen',
     'nav.videoStories': 'Video verhalen', 'nav.workshops': 'Workshops',
     'nav.requests': 'Aanvragen', 'nav.gallery': 'Galerijen',
@@ -42,7 +43,7 @@ const SIDEBAR_LABELS: Record<string, Record<string, string>> = {
     'nav.backToSite': 'Terug naar website', 'nav.adminArea': 'Beheeromgeving',
   },
   fr: {
-    'nav.overview': 'Vue d\'ensemble', 'nav.analytics': 'Statistiques', 'nav.events': 'Événements',
+    'nav.overview': 'Vue d\'ensemble', 'nav.start': 'Démarrer', 'nav.analytics': 'Statistiques', 'nav.events': 'Événements',
     'nav.websiteContent': 'Contenu du site', 'nav.stories': 'Histoires',
     'nav.videoStories': 'Vidéo histoires', 'nav.workshops': 'Ateliers',
     'nav.requests': 'Demandes', 'nav.gallery': 'Galeries',
@@ -52,7 +53,7 @@ const SIDEBAR_LABELS: Record<string, Record<string, string>> = {
     'nav.backToSite': 'Retour au site', 'nav.adminArea': 'Administration',
   },
   en: {
-    'nav.overview': 'Overview', 'nav.analytics': 'Analytics', 'nav.events': 'Events',
+    'nav.overview': 'Overview', 'nav.start': 'Start', 'nav.analytics': 'Analytics', 'nav.events': 'Events',
     'nav.websiteContent': 'Website Content', 'nav.stories': 'Stories',
     'nav.videoStories': 'Video stories', 'nav.workshops': 'Workshops',
     'nav.requests': 'Requests', 'nav.gallery': 'Galleries',
@@ -62,7 +63,7 @@ const SIDEBAR_LABELS: Record<string, Record<string, string>> = {
     'nav.backToSite': 'Back to website', 'nav.adminArea': 'Administration',
   },
   pt: {
-    'nav.overview': 'Visão geral', 'nav.analytics': 'Estatísticas', 'nav.events': 'Eventos',
+    'nav.overview': 'Visão geral', 'nav.start': 'Início', 'nav.analytics': 'Estatísticas', 'nav.events': 'Eventos',
     'nav.websiteContent': 'Conteúdo do site', 'nav.stories': 'Histórias',
     'nav.videoStories': 'Vídeo histórias', 'nav.workshops': 'Workshops',
     'nav.requests': 'Pedidos', 'nav.gallery': 'Galerias',
@@ -72,7 +73,7 @@ const SIDEBAR_LABELS: Record<string, Record<string, string>> = {
     'nav.backToSite': 'Voltar ao site', 'nav.adminArea': 'Administração',
   },
   es: {
-    'nav.overview': 'Resumen', 'nav.analytics': 'Estadísticas', 'nav.events': 'Eventos',
+    'nav.overview': 'Resumen', 'nav.start': 'Inicio', 'nav.analytics': 'Estadísticas', 'nav.events': 'Eventos',
     'nav.websiteContent': 'Contenido web', 'nav.stories': 'Historias',
     'nav.videoStories': 'Vídeo historias', 'nav.workshops': 'Talleres',
     'nav.requests': 'Solicitudes', 'nav.gallery': 'Galerías',
