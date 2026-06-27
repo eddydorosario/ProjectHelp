@@ -8,6 +8,7 @@ import AdminCard from '@/components/admin/AdminCard';
 import { AdminInput, AdminTextarea, AdminSelect, AdminDivider } from '@/components/admin/AdminField';
 import ImageUpload from '@/components/admin/ImageUpload';
 import { supabase } from '@/lib/supabase';
+import { useOrgFilter } from '@/hooks/useOrgFilter';
 import {
   Plus, Eye, EyeOff, Pencil, Trash2, X, Check,
   Image as ImageIcon, Star, Video, Upload, CloudUpload,
@@ -147,24 +148,29 @@ export default function GalerijenAdmin() {
   const [toast, setToast]           = useState('');
   const [toastType, setToastType]   = useState<'success' | 'error'>('success');
 
+  const { orgId, isGlobal, ownOrgId, loading: orgLoading } = useOrgFilter();
+
   const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
     setToast(msg); setToastType(type); setTimeout(() => setToast(''), 4000);
   };
 
   // ── Load albums ──
   const loadAlbums = useCallback(async () => {
+    if (orgLoading) return;
     setLoading(true);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data } = await (supabase.from('gallery_albums') as any)
+    let q = (supabase.from('gallery_albums') as any)
       .select('*, gallery_media(count)')
       .order('is_featured', { ascending: false })
       .order('created_at', { ascending: false });
+    if (!isGlobal && orgId) q = q.eq('organization_id', orgId);
+    const { data } = await q;
     setAlbums((data ?? []).map((a: GalleryAlbum & { gallery_media: Array<{ count: number }> }) => ({
       ...a,
       media_count: Array.isArray(a.gallery_media) ? a.gallery_media[0]?.count ?? 0 : 0,
     })));
     setLoading(false);
-  }, []);
+  }, [orgLoading, isGlobal, orgId]);
 
   // ── Load media for active album ──
   const loadMedia = useCallback(async (albumId: string) => {
@@ -224,9 +230,15 @@ export default function GalerijenAdmin() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const table = supabase.from('gallery_albums') as any;
     if (!editing.id) {
-      const { data, error } = await table.insert(payload).select().single();
+      const insertPayload = isGlobal ? payload : { ...payload, organization_id: ownOrgId };
+      const { data, error } = await table.insert(insertPayload).select().single();
       if (error || !data) { setSaving(false); showToast(`Fout: ${error?.message}`, 'error'); return; }
     } else {
+      // Ownership guard
+      const target = albums.find(a => a.id === editing.id);
+      if (!isGlobal && target && (target as GalleryAlbum & { organization_id?: string }).organization_id && (target as GalleryAlbum & { organization_id?: string }).organization_id !== ownOrgId) {
+        setSaving(false); showToast('Geen toegang: dit album behoort tot een andere organisatie.', 'error'); return;
+      }
       const { error } = await table.update(payload).eq('id', editing.id);
       if (error) { setSaving(false); showToast(`Fout: ${error?.message}`, 'error'); return; }
     }
@@ -254,6 +266,13 @@ export default function GalerijenAdmin() {
   // ── Delete album ──
   const handleDeleteAlbum = async () => {
     if (!deleteAlbumId || deleting) return;
+    // Ownership guard
+    const target = albums.find(a => a.id === deleteAlbumId);
+    if (!isGlobal && target && (target as GalleryAlbum & { organization_id?: string }).organization_id && (target as GalleryAlbum & { organization_id?: string }).organization_id !== ownOrgId) {
+      showToast('Geen toegang: dit album behoort tot een andere organisatie.', 'error');
+      setDeleteAlbumId(null);
+      return;
+    }
     setDeleting(true);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (supabase.from('gallery_albums') as any).delete().eq('id', deleteAlbumId);

@@ -8,6 +8,7 @@ import AdminCard from '@/components/admin/AdminCard';
 import { AdminInput, AdminTextarea, AdminSelect, AdminDivider } from '@/components/admin/AdminField';
 import ImageUpload from '@/components/admin/ImageUpload';
 import { supabase } from '@/lib/supabase';
+import { useOrgFilter } from '@/hooks/useOrgFilter';
 import { Plus, Eye, EyeOff, Pencil, Trash2, X, Check, CalendarDays, Star, GripVertical, Image as ImageIcon, Quote, ChartBar as BarChart2, Users, Building2, ChevronUp, ChevronDown } from 'lucide-react';
 
 // ─────────────────────────────────────────────────────────────
@@ -125,16 +126,21 @@ export default function WorkshopsAdmin() {
   const toggleSection = (k: keyof typeof sections) =>
     setSections(s => ({ ...s, [k]: !s[k] }));
 
+  const { orgId, isGlobal, ownOrgId, loading: orgLoading } = useOrgFilter();
+
   const load = useCallback(async () => {
+    if (orgLoading) return;
     setLoading(true);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data } = await (supabase.from('workshops') as any)
+    let q = (supabase.from('workshops') as any)
       .select('*')
       .order('featured', { ascending: false })
       .order('created_at', { ascending: false });
+    if (!isGlobal && orgId) q = q.eq('organization_id', orgId);
+    const { data } = await q;
     setWorkshops((data as Workshop[]) ?? []);
     setLoading(false);
-  }, []);
+  }, [orgLoading, isGlobal, orgId]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -226,9 +232,15 @@ export default function WorkshopsAdmin() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const table = supabase.from('workshops') as any;
     if (!editing.id) {
-      const { data, error } = await table.insert(payload).select().single();
+      const insertPayload = isGlobal ? payload : { ...payload, organization_id: ownOrgId };
+      const { data, error } = await table.insert(insertPayload).select().single();
       if (error || !data) { setSaving(false); showToast(`Opslaan mislukt: ${error?.message ?? 'onbekend'}`, 'error'); return; }
     } else {
+      // Ownership guard
+      const target = workshops.find(w => w.id === editing.id);
+      if (!isGlobal && target && (target as Workshop & { organization_id?: string }).organization_id && (target as Workshop & { organization_id?: string }).organization_id !== ownOrgId) {
+        setSaving(false); showToast('Geen toegang: deze workshop behoort tot een andere organisatie.', 'error'); return;
+      }
       const { data, error } = await table.update(payload).eq('id', editing.id).select().single();
       if (error || !data) { setSaving(false); showToast(`Opslaan mislukt: ${error?.message ?? 'onbekend'}`, 'error'); return; }
     }
@@ -264,6 +276,13 @@ export default function WorkshopsAdmin() {
 
   const handleDelete = async () => {
     if (!deleteId || deleting) return;
+    // Ownership guard
+    const target = workshops.find(w => w.id === deleteId);
+    if (!isGlobal && target && (target as Workshop & { organization_id?: string }).organization_id && (target as Workshop & { organization_id?: string }).organization_id !== ownOrgId) {
+      showToast('Geen toegang: deze workshop behoort tot een andere organisatie.', 'error');
+      setDeleteId(null);
+      return;
+    }
     setDeleting(true);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error } = await (supabase.from('workshops') as any).delete().eq('id', deleteId);

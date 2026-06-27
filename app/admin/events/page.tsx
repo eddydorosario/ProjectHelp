@@ -8,6 +8,7 @@ import AdminCard from '@/components/admin/AdminCard';
 import { AdminInput, AdminField, AdminDivider } from '@/components/admin/AdminField';
 import ImageUpload from '@/components/admin/ImageUpload';
 import { supabase } from '@/lib/supabase';
+import { useOrgFilter } from '@/hooks/useOrgFilter';
 import {
   Plus, Eye, EyeOff, Pencil, Trash2, X, Check,
   CalendarDays, MapPin, Users, Star, Loader as Loader2,
@@ -297,22 +298,27 @@ export default function AdminEventsPage() {
   const [participantEvent, setParticipantEvent] = useState<Event | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
+  const { orgId, isGlobal, ownOrgId, loading: orgLoading } = useOrgFilter();
+
   const load = useCallback(async () => {
+    if (orgLoading) return;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const sb = supabase as any;
-    const { data } = await sb.from('events').select('*').order('start_date', { ascending: true, nullsFirst: false });
+    let q = sb.from('events').select('*').order('start_date', { ascending: true, nullsFirst: false });
+    if (!isGlobal && orgId) q = q.eq('organization_id', orgId);
+    const { data } = await q;
     const list: Event[] = data ?? [];
     setEvents(list);
 
     if (list.length > 0) {
       const { data: regData } = await sb.from('event_registrations')
-        .select('event_id').in('event_id', list.map(e => e.id)).eq('status', 'confirmed');
+        .select('event_id').in('event_id', list.map((e: Event) => e.id)).eq('status', 'confirmed');
       const counts: Record<string, number> = {};
       for (const r of (regData ?? [])) counts[r.event_id] = (counts[r.event_id] ?? 0) + 1;
       setRegCounts(counts);
     }
     setLoading(false);
-  }, []);
+  }, [orgLoading, isGlobal, orgId]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -359,10 +365,18 @@ export default function AdminEventsPage() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const sb = supabase as any;
     if (editingId) {
+      // Ownership guard
+      const target = events.find(e => e.id === editingId);
+      if (!isGlobal && target && (target as Event & { organization_id?: string }).organization_id && (target as Event & { organization_id?: string }).organization_id !== ownOrgId) {
+        setSaveError('Geen toegang: dit event behoort tot een andere organisatie.');
+        setSaving(false);
+        return;
+      }
       const { error } = await sb.from('events').update(payload).eq('id', editingId);
       if (error) { setSaveError(error.message); setSaving(false); return; }
     } else {
-      const { error } = await sb.from('events').insert(payload);
+      const insertPayload = isGlobal ? payload : { ...payload, organization_id: ownOrgId };
+      const { error } = await sb.from('events').insert(insertPayload);
       if (error) { setSaveError(error.message); setSaving(false); return; }
     }
 
@@ -371,6 +385,11 @@ export default function AdminEventsPage() {
 
   const deleteEvent = async (id: string) => {
     if (!confirm('Event en alle inschrijvingen verwijderen?')) return;
+    // Ownership guard
+    const target = events.find(e => e.id === id);
+    if (!isGlobal && target && (target as Event & { organization_id?: string }).organization_id && (target as Event & { organization_id?: string }).organization_id !== ownOrgId) {
+      return;
+    }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (supabase as any).from('events').delete().eq('id', id);
     setEvents(prev => prev.filter(e => e.id !== id));

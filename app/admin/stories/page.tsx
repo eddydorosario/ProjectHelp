@@ -8,6 +8,7 @@ import AdminCard from '@/components/admin/AdminCard';
 import { AdminInput, AdminTextarea, AdminSelect, AdminField, AdminDivider } from '@/components/admin/AdminField';
 import ImageUpload from '@/components/admin/ImageUpload';
 import { supabase } from '@/lib/supabase';
+import { useOrgFilter } from '@/hooks/useOrgFilter';
 import { CATEGORY_LABELS } from '@/lib/stories-data';
 import type { Story, StorySection, StoryCategory, RevealPreset } from '@/lib/types';
 import {
@@ -107,17 +108,22 @@ export default function StoriesAdmin() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  const { orgId, isGlobal, ownOrgId, loading: orgLoading } = useOrgFilter();
+
   const load = useCallback(async () => {
+    if (orgLoading) return;
     setLoading(true);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data, error } = await (supabase.from('stories') as any)
+    let q = (supabase.from('stories') as any)
       .select('*')
       .eq('format', 'written')   // TEXT STORIES ONLY — never show video stories here
       .order('created_at', { ascending: false });
-    console.log('[StoriesAdmin] fetch written stories:', { count: data?.length, error });
+    if (!isGlobal && orgId) q = q.eq('organization_id', orgId);
+    const { data, error } = await q;
+    console.log('[StoriesAdmin] fetch written stories:', { count: data?.length, error, orgId });
     setStories((data as Story[]) ?? []);
     setLoading(false);
-  }, []);
+  }, [orgLoading, isGlobal, orgId]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -193,6 +199,7 @@ export default function StoriesAdmin() {
       video_duration_seconds: null,
       video_intro: null,
       video_reflection: null,
+      ...(isNew && !isGlobal ? { organization_id: ownOrgId } : {}),
     };
 
     let storyId = editing.id;
@@ -215,6 +222,15 @@ export default function StoriesAdmin() {
       }
       storyId = data.id;
     } else {
+      // Ownership guard: non-global users cannot mutate rows from other orgs
+      if (!isGlobal) {
+        const target = stories.find(s => s.id === storyId);
+        if (target && (target as Story & { organization_id?: string }).organization_id && (target as Story & { organization_id?: string }).organization_id !== ownOrgId) {
+          forcePublish ? setPublishing(false) : setSaving(false);
+          showToast('Geen toegang: dit verhaal behoort tot een andere organisatie.', 'error');
+          return;
+        }
+      }
       // Extra guard: only update if the DB row is actually a written story
       console.log('[StoriesAdmin] update written story id:', storyId, { slug, published: shouldPublish });
       const { data: updated, error } = await storiesTable
@@ -311,6 +327,13 @@ export default function StoriesAdmin() {
     if (target.format === 'video') {
       showToast('Gebruik de Video pagina om video verhalen te verwijderen.', 'error');
       console.error('[StoriesAdmin] Blocked: attempted to delete video story from text admin', deleteId);
+      setDeleteId(null);
+      return;
+    }
+
+    // Ownership guard: non-global users cannot delete rows from other orgs
+    if (!isGlobal && (target as Story & { organization_id?: string }).organization_id && (target as Story & { organization_id?: string }).organization_id !== ownOrgId) {
+      showToast('Geen toegang: dit verhaal behoort tot een andere organisatie.', 'error');
       setDeleteId(null);
       return;
     }
