@@ -9,6 +9,7 @@ import { CATEGORY_LABELS, CATEGORY_COLORS } from '@/lib/stories-data';
 import { supabase } from '@/lib/supabase';
 import type { Story, StoryCategory } from '@/lib/types';
 import { staggerContainer, fadeInUp, viewportOnce } from '@/lib/animations';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
 const ALL_CATEGORIES: StoryCategory[] = [
   'loneliness', 'pressure', 'identity', 'family', 'social_media', 'hope', 'stress', 'growth',
@@ -18,6 +19,7 @@ export default function HiddenBattlesPage() {
   const [activeCategory, setActiveCategory] = useState<StoryCategory | null>(null);
   const [allStories, setAllStories] = useState<Story[]>([]);
   const [loading, setLoading] = useState(true);
+  const { organizationId } = usePublicLocale();
 
   const heroRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
@@ -31,6 +33,7 @@ export default function HiddenBattlesPage() {
         .select('*, story_sections(*)')
         .eq('format', 'written')
         .eq('published', true)
+        .eq('organization_id', organizationId)
         .order('created_at', { ascending: false });
 
       const stories: Story[] = (data ?? []).map((s: Story & { story_sections: Story['story_sections'] }) => ({
@@ -42,7 +45,7 @@ export default function HiddenBattlesPage() {
       setAllStories(stories);
       setLoading(false);
     })();
-  }, []);
+  }, [organizationId]);
 
   const featured = allStories[0] ?? null;
   const filtered = activeCategory

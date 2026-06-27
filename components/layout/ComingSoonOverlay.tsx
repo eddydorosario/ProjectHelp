@@ -10,6 +10,13 @@ import { usePathname, useRouter } from 'next/navigation';
 import NotifyMeModal from './NotifyMeModal';
 
 const COPY = {
+  fr: {
+    eyebrow:  'Traduction en cours',
+    headline: 'Version française bientôt disponible',
+    body:     "Nous travaillons sur la traduction de cette page en français. En attendant, vous pouvez continuer en néerlandais.",
+    cta:      'Continuer en néerlandais',
+    notify:   'Me prévenir quand c\'est prêt',
+  },
   en: {
     eyebrow:  'Translation in progress',
     headline: 'English version coming soon',
@@ -23,6 +30,13 @@ const COPY = {
     body:     'Estamos trabalhando na tradução desta página para o português. Enquanto isso, você pode continuar em holandês.',
     cta:      'Continuar em holandês',
     notify:   'Me avise quando estiver pronto',
+  },
+  es: {
+    eyebrow:  'Traducción en curso',
+    headline: 'Versión en español próximamente',
+    body:     'Estamos trabajando en la traducción de esta página al español. Mientras tanto, puedes continuar en neerlandés.',
+    cta:      'Continuar en neerlandés',
+    notify:   'Notificarme cuando esté listo',
   },
 } as const;
 

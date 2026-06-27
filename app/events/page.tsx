@@ -8,6 +8,7 @@ import AppLayout from '@/components/layout/AppLayout';
 import { supabase } from '@/lib/supabase';
 import { staggerContainer, fadeInUp, viewportOnce } from '@/lib/animations';
 import { CalendarDays, MapPin, Users, ArrowRight, Sparkles } from 'lucide-react';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
 interface Event {
   id: string;
@@ -158,6 +159,7 @@ export default function EventsPage() {
   const [events, setEvents] = useState<Event[]>([]);
   const [registrationCounts, setRegistrationCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
+  const { organizationId } = usePublicLocale();
 
   useEffect(() => {
     (async () => {
@@ -168,6 +170,7 @@ export default function EventsPage() {
           .from('events')
           .select('id,title,slug,short_description,cover_image,city,location_name,start_date,end_date,max_participants,reservations_enabled,featured')
           .eq('published', true)
+          .eq('organization_id', organizationId)
           .order('start_date', { ascending: true, nullsFirst: false });
 
         const list: Event[] = eventsData ?? [];
@@ -193,7 +196,7 @@ export default function EventsPage() {
         setLoading(false);
       }
     })();
-  }, []);
+  }, [organizationId]);
 
   const featured = events.filter(e => e.featured);
   const regular = events.filter(e => !e.featured);

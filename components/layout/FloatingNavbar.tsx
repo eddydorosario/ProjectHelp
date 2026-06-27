@@ -11,21 +11,35 @@ import { useSiteModules } from '@/lib/site-modules';
 import LanguageSwitcher from './LanguageSwitcher';
 import { useLocale } from '@/lib/i18n/context';
 import { localePath, parseLocaleFromPath } from '@/lib/i18n/config';
+import { t } from '@/lib/i18n';
 
 // Each nav item maps to the module slug that controls its visibility.
 // Items without a moduleSlug are always shown.
 const ALL_NAV_LINKS = [
-  { path: '/',                    label: 'Home',             moduleSlug: null },
-  { path: '/over-project-help',   label: 'Over ons',         moduleSlug: null },
-  { path: '/verborgen-gevechten', label: 'Hidden Battles',   moduleSlug: 'hidden_battles' },
-  { path: '/video-verhalen',      label: 'Video Verhalen',   moduleSlug: 'video_verhalen' },
-  { path: '/dagelijks',           label: 'Dagelijkse steun', moduleSlug: 'dagelijkse_steun' },
-  { path: '/HelpWall',            label: 'Help Wall',        moduleSlug: 'help_wall' },
-  { path: '/events',              label: 'Events',           moduleSlug: null },
-  { path: '/groei',               label: 'Workshops',        moduleSlug: 'workshops' },
-  { path: '/galerijen',           label: 'Galerijen',        moduleSlug: 'galerijen' },
-  { path: '/live',                label: 'Live',             moduleSlug: 'live' },
+  { path: '/',                    labelKey: 'nav.home',          moduleSlug: null },
+  { path: '/over-project-help',   labelKey: 'nav.about',         moduleSlug: null },
+  { path: '/verborgen-gevechten', labelKey: 'nav.stories',       moduleSlug: 'hidden_battles' },
+  { path: '/video-verhalen',      labelKey: 'nav.videoStories',  moduleSlug: 'video_verhalen' },
+  { path: '/dagelijks',           labelKey: 'nav.daily',         moduleSlug: 'dagelijkse_steun' },
+  { path: '/HelpWall',            labelKey: 'nav.helpwall',      moduleSlug: 'help_wall' },
+  { path: '/events',              labelKey: 'nav.events',        moduleSlug: null },
+  { path: '/groei',               labelKey: 'nav.workshops',     moduleSlug: 'workshops' },
+  { path: '/galerijen',           labelKey: 'nav.gallery',       moduleSlug: 'galerijen' },
+  { path: '/live',                labelKey: 'nav.live',          moduleSlug: 'live' },
 ] as const;
+
+const NAV_FALLBACK: Record<string, string> = {
+  'nav.home': 'Home',
+  'nav.about': 'Over ons',
+  'nav.stories': 'Hidden Battles',
+  'nav.videoStories': 'Video Verhalen',
+  'nav.daily': 'Dagelijkse steun',
+  'nav.helpwall': 'Help Wall',
+  'nav.events': 'Events',
+  'nav.workshops': 'Workshops',
+  'nav.gallery': 'Galerijen',
+  'nav.live': 'Live',
+};
 
 export default function FloatingNavbar() {
   const [scrolled, setScrolled]     = useState(false);
@@ -51,6 +65,13 @@ export default function FloatingNavbar() {
   const visibleLinks = ALL_NAV_LINKS.filter(link =>
     link.moduleSlug === null || isEnabled(link.moduleSlug)
   );
+
+  function navLabel(key: string): string {
+    const translated = t(key, locale);
+    return translated !== key ? translated : (NAV_FALLBACK[key] ?? key);
+  }
+
+  const ctaLabel = navLabel('nav.talkToUs');
 
   return (
     <>
@@ -90,7 +111,7 @@ export default function FloatingNavbar() {
                   : currentPath.startsWith(link.path);
                 return (
                   <Link
-                    key={`${link.path}-${link.label}`}
+                    key={`${link.path}-${link.labelKey}`}
                     href={href}
                     className={`
                       relative px-3 py-1.5 text-sm font-medium rounded-lg transition-colors duration-200
@@ -104,7 +125,7 @@ export default function FloatingNavbar() {
                         transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
                       />
                     )}
-                    <span className="relative z-10">{link.label}</span>
+                    <span className="relative z-10">{navLabel(link.labelKey)}</span>
                   </Link>
                 );
               })}
@@ -117,7 +138,7 @@ export default function FloatingNavbar() {
                 onClick={() => setModalOpen(true)}
                 className="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-ember-600 to-ember-500 hover:from-ember-500 hover:to-ember-400 transition-all duration-200 shadow-lg shadow-ember-900/30 hover:shadow-ember-800/40"
               >
-                Praat met ons
+                {ctaLabel}
               </button>
             </div>
 
@@ -171,7 +192,7 @@ export default function FloatingNavbar() {
                     : currentPath.startsWith(link.path);
                   return (
                     <motion.div
-                      key={`${link.path}-${link.label}`}
+                      key={`${link.path}-${link.labelKey}`}
                       initial={{ opacity: 0, x: 20 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: i * 0.06, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
@@ -186,7 +207,7 @@ export default function FloatingNavbar() {
                           }
                         `}
                       >
-                        {link.label}
+                        {navLabel(link.labelKey)}
                       </Link>
                     </motion.div>
                   );
@@ -200,7 +221,7 @@ export default function FloatingNavbar() {
                     onClick={() => { setMobileOpen(false); setModalOpen(true); }}
                     className="w-full py-3 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-ember-600 to-ember-500 hover:from-ember-500 hover:to-ember-400 transition-all duration-200"
                   >
-                    Praat met ons
+                    {ctaLabel}
                   </button>
                   <p className="text-xs text-white/30 text-center font-body">
                     Wij oordelen niet maar helpen.

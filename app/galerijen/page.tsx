@@ -8,6 +8,7 @@ import AppLayout from '@/components/layout/AppLayout';
 import { supabase } from '@/lib/supabase';
 import { staggerContainer, fadeInUp, viewportOnce } from '@/lib/animations';
 import { Images, Star, Filter } from 'lucide-react';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
 interface Album {
   id: string;
@@ -38,12 +39,14 @@ export default function GalerijenPage() {
   const [albums, setAlbums] = useState<Album[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState('all');
+  const { organizationId } = usePublicLocale();
 
   useEffect(() => {
     (async () => {
       const { data } = await (supabase.from('gallery_albums') as any)
         .select('id, title, slug, description, cover_image, category, is_featured, published')
         .eq('published', true)
+        .eq('organization_id', organizationId)
         .order('is_featured', { ascending: false })
         .order('created_at', { ascending: false });
 
@@ -62,7 +65,7 @@ export default function GalerijenPage() {
       }
       setLoading(false);
     })();
-  }, []);
+  }, [organizationId]);
 
   const featured = albums.filter(a => a.is_featured);
   const filtered = activeCategory === 'all'

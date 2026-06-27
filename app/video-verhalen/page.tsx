@@ -10,6 +10,7 @@ import type { Story } from '@/lib/types';
 import { CATEGORY_LABELS, CATEGORY_COLORS } from '@/lib/stories-data';
 import { Play, Clock, ArrowRight } from 'lucide-react';
 import { fadeInUp, staggerContainer, viewportOnce } from '@/lib/animations';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
 function formatDuration(seconds: number): string {
   const m = Math.floor(seconds / 60);
@@ -180,6 +181,7 @@ export default function VideoVerhalenPage() {
 
   const [stories, setStories] = useState<Story[]>([]);
   const [loading, setLoading] = useState(true);
+  const { organizationId } = usePublicLocale();
 
   useEffect(() => {
     (async () => {
@@ -188,11 +190,12 @@ export default function VideoVerhalenPage() {
         .select('*')
         .eq('format', 'video')
         .eq('published', true)
+        .eq('organization_id', organizationId)
         .order('created_at', { ascending: false });
       setStories(data ?? []);
       setLoading(false);
     })();
-  }, []);
+  }, [organizationId]);
 
   return (
     <AppLayout>

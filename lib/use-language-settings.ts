@@ -16,8 +16,10 @@ type SettingsMap = Record<string, LanguageSetting>;
 // Fallback defaults while loading
 const DEFAULTS: SettingsMap = {
   nl: { locale: 'nl', label: 'Nederlands',  enabled: true,  coming_soon_mode: false },
-  en: { locale: 'en', label: 'English',      enabled: true,  coming_soon_mode: true  },
-  pt: { locale: 'pt', label: 'Português',    enabled: true,  coming_soon_mode: true  },
+  fr: { locale: 'fr', label: 'Français',    enabled: true,  coming_soon_mode: false },
+  en: { locale: 'en', label: 'English',     enabled: true,  coming_soon_mode: true  },
+  pt: { locale: 'pt', label: 'Português',   enabled: true,  coming_soon_mode: true  },
+  es: { locale: 'es', label: 'Español',     enabled: true,  coming_soon_mode: true  },
 };
 
 let _cache: SettingsMap | null = null;
