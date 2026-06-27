@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { createClient } from '@supabase/supabase-js';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
 const db = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -23,6 +24,7 @@ const TILE_STRIDE = 240;
 export default function PartnersBar() {
   const [partners, setPartners] = useState<Partner[]>([]);
   const trackRef = useRef<HTMLDivElement>(null);
+  const { t } = usePublicLocale();
 
   useEffect(() => {
     db
@@ -53,7 +55,7 @@ export default function PartnersBar() {
             viewport={{ once: true }}
             transition={{ duration: 0.5 }}
           >
-            Samenwerking
+            {t('home.partners.label')}
           </motion.p>
           <motion.h2
             className="font-heading font-bold text-xl sm:text-2xl text-white/90 mb-1"
@@ -62,7 +64,7 @@ export default function PartnersBar() {
             viewport={{ once: true }}
             transition={{ duration: 0.5, delay: 0.06 }}
           >
-            Onze partners &amp; supporters
+            {t('home.partners.heading')}
           </motion.h2>
           <motion.p
             className="text-sm text-white/35 font-body"
@@ -71,7 +73,7 @@ export default function PartnersBar() {
             viewport={{ once: true }}
             transition={{ duration: 0.5, delay: 0.12 }}
           >
-            Samen maken we meer impact voor jongeren.
+            {t('home.partners.tagline')}
           </motion.p>
         </div>
 

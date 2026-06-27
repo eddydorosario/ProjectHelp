@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
 import { createClient } from '@supabase/supabase-js';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
 const db = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -29,15 +30,6 @@ interface Post {
 }
 
 const PAGE_SIZE = 12;
-
-const CATEGORIES = [
-  { key: 'alles',      label: 'Alles',      icon: '✦' },
-  { key: 'hoop',       label: 'Hoop',       icon: '❤️' },
-  { key: 'motivatie',  label: 'Motivatie',  icon: '🔥' },
-  { key: 'rust',       label: 'Rust',       icon: '🌿' },
-  { key: 'doorzetten', label: 'Doorzetten', icon: '💪' },
-  { key: 'partners',   label: 'Partners',   icon: '🤝' },
-];
 
 // ─── Visitor ID ──────────────────────────────────────────────
 function getVisitorId(): string {
@@ -270,6 +262,7 @@ function LikeButton({ count, liked, onLike, size = 'sm' }: {
 // ─── Share button ─────────────────────────────────────────────
 function ShareBtn({ post }: { post: Post }) {
   const [done, setDone] = useState(false);
+  const { t } = usePublicLocale();
   async function handleShare() {
     const text = `"${post.message}" — ${post.author_name}${post.organization ? `, ${post.organization}` : ''}`;
     if (navigator.share) {
@@ -284,7 +277,7 @@ function ShareBtn({ post }: { post: Post }) {
     <button
       onClick={handleShare}
       className="w-7 h-7 flex items-center justify-center rounded-lg border border-white/[0.07] text-white/25 hover:text-white/60 hover:border-white/15 transition-all"
-      title="Delen"
+      title={t('helpwall.shareButton')}
     >
       {done ? <span className="text-[9px] font-body text-help-400">OK</span> : <Share2 className="w-3 h-3" />}
     </button>
@@ -498,7 +491,7 @@ function PostCard({ post, liked, onLike }: { post: Post; liked: boolean; onLike:
 }
 
 // ─── Featured card — cinematic epic redesign ──────────────────
-function FeaturedCard({ post, liked, onLike }: { post: Post; liked: boolean; onLike: () => void }) {
+function FeaturedCard({ post, liked, onLike, weekLabel }: { post: Post; liked: boolean; onLike: () => void; weekLabel: string }) {
   const words = post.message.trim().split(/\s+/);
   const lastWord = words.pop() ?? '';
   const beforeLast = words.join(' ');
@@ -561,7 +554,7 @@ function FeaturedCard({ post, liked, onLike }: { post: Post; liked: boolean; onL
           >
             <Sparkles className="w-3.5 h-3.5 text-help-400" />
           </motion.div>
-          <span className="text-[10px] font-semibold tracking-[0.25em] uppercase text-help-400/85 font-body">Quote van de Week</span>
+          <span className="text-[10px] font-semibold tracking-[0.25em] uppercase text-help-400/85 font-body">{weekLabel}</span>
           <Star className="w-3 h-3 text-help-400/40 fill-help-400/25 ml-1" />
         </div>
 
@@ -598,13 +591,14 @@ function FeaturedCard({ post, liked, onLike }: { post: Post; liked: boolean; onL
 }
 
 // ─── Live stats ───────────────────────────────────────────────
-function StatsSection({ totalMessages, totalLikes, totalPartners }: {
+function StatsSection({ totalMessages, totalLikes, totalPartners, labels }: {
   totalMessages: number; totalLikes: number; totalPartners: number;
+  labels: { likes: string; messages: string; partners: string };
 }) {
   const stats = [
-    { value: totalLikes, label: 'Hartjes gedeeld', icon: '❤️' },
-    { value: totalMessages, label: 'Boodschappen', icon: '📝' },
-    { value: totalPartners, label: 'Partners actief', icon: '🤝' },
+    { value: totalLikes, label: labels.likes, icon: '❤️' },
+    { value: totalMessages, label: labels.messages, icon: '📝' },
+    { value: totalPartners, label: labels.partners, icon: '🤝' },
   ];
 
   return (
@@ -644,7 +638,7 @@ function StatsSection({ totalMessages, totalLikes, totalPartners }: {
 }
 
 // ─── Scroll indicator ─────────────────────────────────────────
-function ScrollIndicator() {
+function ScrollIndicator({ label }: { label: string }) {
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -652,7 +646,7 @@ function ScrollIndicator() {
       transition={{ delay: 1.2, duration: 0.8 }}
       className="flex flex-col items-center gap-2 mt-8 select-none"
     >
-      <p className="text-[11px] text-white/22 font-body tracking-wide">Scroll verder voor meer inspiratie</p>
+      <p className="text-[11px] text-white/22 font-body tracking-wide">{label}</p>
       <motion.div
         animate={{ y: [0, 6, 0] }}
         transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
@@ -664,8 +658,9 @@ function ScrollIndicator() {
 }
 
 // ─── Verrass me modal ─────────────────────────────────────────
-function VerrasModal({ post, liked, onLike, onClose, onNext }: {
+function VerrasModal({ post, liked, onLike, onClose, onNext, msgLabel, nextLabel }: {
   post: Post; liked: boolean; onLike: () => void; onClose: () => void; onNext: () => void;
+  msgLabel: string; nextLabel: string;
 }) {
   return (
     <>
@@ -703,7 +698,7 @@ function VerrasModal({ post, liked, onLike, onClose, onNext }: {
           <div className="relative z-10 p-7 sm:p-9">
             <div className="flex items-center gap-2 mb-5">
               <Sparkles className="w-3.5 h-3.5 text-help-400" />
-              <span className="text-[10px] font-semibold tracking-widest uppercase text-help-400/70 font-body">Jouw boodschap</span>
+              <span className="text-[10px] font-semibold tracking-widest uppercase text-help-400/70 font-body">{msgLabel}</span>
             </div>
 
             <blockquote className="font-body text-xl sm:text-2xl font-medium text-white/88 leading-relaxed mb-6">
@@ -720,7 +715,7 @@ function VerrasModal({ post, liked, onLike, onClose, onNext }: {
                 className="flex items-center gap-2 px-4 py-2 rounded-xl border border-white/[0.09] text-white/48 hover:text-white/78 hover:border-white/20 font-body text-sm transition-all"
               >
                 <Shuffle className="w-3.5 h-3.5" />
-                Nog een
+                {nextLabel}
               </button>
               <button
                 onClick={onClose}
@@ -798,6 +793,16 @@ export default function HelpWallPage() {
   const loaderRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll();
   const starsY = useTransform(scrollYProgress, [0, 1], ['0%', '22%']);
+  const { t } = usePublicLocale();
+
+  const CATEGORIES = [
+    { key: 'alles',      label: t('helpwall.categories.all'),       icon: '✦' },
+    { key: 'hoop',       label: t('helpwall.categories.hope'),      icon: '❤️' },
+    { key: 'motivatie',  label: t('helpwall.categories.motivation'), icon: '🔥' },
+    { key: 'rust',       label: t('helpwall.categories.rest'),       icon: '🌿' },
+    { key: 'doorzetten', label: t('helpwall.categories.persevere'),  icon: '💪' },
+    { key: 'partners',   label: t('helpwall.categories.partners'),   icon: '🤝' },
+  ];
 
   // Load liked IDs from localStorage
   useEffect(() => {
@@ -920,7 +925,7 @@ export default function HelpWallPage() {
           <LayoutGrid className="w-3 h-3" /> Grid
         </button>
         {swipePosts.length === 0 ? (
-          <div className="min-h-screen flex items-center justify-center text-white/30 font-body text-sm">Geen boodschappen.</div>
+          <div className="min-h-screen flex items-center justify-center text-white/30 font-body text-sm">{t('helpwall.emptySwipe')}</div>
         ) : (
           swipePosts.map((post, i) => (
             <FullscreenCard key={post.id} post={post} liked={likedIds.has(post.id)}
@@ -958,7 +963,7 @@ export default function HelpWallPage() {
             className="font-heading font-bold text-4xl sm:text-5xl lg:text-6xl text-white mb-4 leading-[1.08]"
             style={{ textShadow: '0 0 60px rgba(255,209,0,0.12), 0 2px 30px rgba(0,0,0,0.5)' }}
           >
-            Help Wall
+            {t('helpwall.hero.heading')}
           </motion.h1>
 
           <motion.p
@@ -967,7 +972,7 @@ export default function HelpWallPage() {
             transition={{ duration: 0.6, delay: 0.13 }}
             className="text-lg sm:text-xl text-white/48 font-body leading-relaxed max-w-xl mx-auto mb-3"
           >
-            Een muur vol hoop, kracht en positieve woorden.
+            {t('helpwall.hero.tagline')}
           </motion.p>
 
           <motion.p
@@ -976,7 +981,7 @@ export default function HelpWallPage() {
             transition={{ duration: 0.6, delay: 0.19 }}
             className="text-sm text-white/26 font-body italic max-w-md mx-auto mb-8"
           >
-            &ldquo;Misschien is één boodschap vandaag precies wat iemand nodig heeft.&rdquo;
+            &ldquo;{t('helpwall.hero.quote')}&rdquo;
           </motion.p>
 
           <motion.div
@@ -990,22 +995,21 @@ export default function HelpWallPage() {
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-help-600 hover:bg-help-500 text-white font-body font-medium text-sm transition-all duration-200 hover:shadow-[0_0_40px_rgba(255,209,0,0.3)] active:scale-95"
             >
               <Plus className="w-4 h-4" />
-              Deel een boodschap
+              {t('helpwall.hero.ctaPrimary')}
             </Link>
             <button
               onClick={() => setSwipeMode(true)}
               className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-white/[0.09] bg-white/[0.02] text-white/48 hover:text-white/78 hover:border-white/20 hover:bg-white/[0.04] font-body text-sm transition-all active:scale-95"
             >
               <Smartphone className="w-4 h-4" />
-              Swipe modus
+              {t('helpwall.hero.ctaSecondary')}
             </button>
           </motion.div>
 
-          {/* Stats */}
-          <StatsSection totalMessages={totalMessages} totalLikes={totalLikes} totalPartners={totalPartners} />
+          <StatsSection totalMessages={totalMessages} totalLikes={totalLikes} totalPartners={totalPartners} labels={{ likes: t('helpwall.stats.label1'), messages: t('helpwall.stats.label2'), partners: t('helpwall.stats.label3') }} />
 
           {/* Scroll indicator */}
-          <ScrollIndicator />
+          <ScrollIndicator label={t('helpwall.scroll')} />
         </div>
       </section>
 
@@ -1026,6 +1030,7 @@ export default function HelpWallPage() {
                   post={featured}
                   liked={likedIds.has(featured.id)}
                   onLike={() => handleLike(featured.id)}
+                  weekLabel={t('helpwall.featuredLabel')}
                 />
               </motion.div>
             )}
@@ -1048,8 +1053,8 @@ export default function HelpWallPage() {
               ✨
             </motion.div>
             <div className="flex-1 text-center sm:text-left">
-              <h3 className="font-heading font-semibold text-white/82 text-base mb-0.5">Verrass me</h3>
-              <p className="text-sm text-white/32 font-body">Ontvang een willekeurige bemoedigende boodschap.</p>
+              <h3 className="font-heading font-semibold text-white/82 text-base mb-0.5">{t('helpwall.verrass.heading')}</h3>
+              <p className="text-sm text-white/32 font-body">{t('helpwall.verrass.tagline')}</p>
             </div>
             <button
               onClick={openVerras}
@@ -1057,7 +1062,7 @@ export default function HelpWallPage() {
               className="flex-shrink-0 flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.09] hover:border-white/20 text-white/62 hover:text-white font-body text-sm font-medium transition-all disabled:opacity-30 disabled:cursor-not-allowed"
             >
               <Shuffle className="w-4 h-4" />
-              Verrass me
+              {t('helpwall.verrass.button')}
             </button>
           </motion.div>
 
@@ -1095,13 +1100,13 @@ export default function HelpWallPage() {
             <div className="text-center py-20">
               <Heart className="w-10 h-10 text-white/10 mx-auto mb-4" />
               <p className="text-white/26 font-body mb-2">
-                {activeCategory !== 'alles' ? 'Geen boodschappen in deze categorie.' : 'Er zijn nog geen boodschappen. Wees de eerste!'}
+                {activeCategory !== 'alles' ? t('helpwall.emptyCategory') : t('helpwall.emptyAll')}
               </p>
               {activeCategory !== 'alles' ? (
-                <button onClick={() => setActiveCategory('alles')} className="text-help-400 text-sm font-body hover:underline mt-1">Bekijk alles</button>
+                <button onClick={() => setActiveCategory('alles')} className="text-help-400 text-sm font-body hover:underline mt-1">{t('helpwall.cta')}</button>
               ) : (
                 <Link href="/HelpWall/share" className="inline-flex items-center gap-2 mt-3 px-4 py-2 rounded-xl bg-help-600 hover:bg-help-500 text-white font-body text-sm transition-colors">
-                  <Plus className="w-4 h-4" /> Deel een boodschap
+                  <Plus className="w-4 h-4" /> {t('helpwall.hero.ctaPrimary')}
                 </Link>
               )}
             </div>
@@ -1121,9 +1126,9 @@ export default function HelpWallPage() {
                 {loading && <div className="w-5 h-5 rounded-full border-2 border-white/12 border-t-help-500 animate-spin" />}
                 {!hasMore && posts.length > 0 && (
                   <div className="text-center">
-                    <p className="text-white/16 text-sm font-body mb-3">Dat is alles!</p>
+                    <p className="text-white/16 text-sm font-body mb-3">{t('helpwall.paginationEnd')}</p>
                     <Link href="/HelpWall/share" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-white/[0.08] text-white/32 hover:text-white/62 font-body text-xs transition-all">
-                      <Plus className="w-3.5 h-3.5" /> Voeg jouw boodschap toe
+                      <Plus className="w-3.5 h-3.5" /> {t('helpwall.cta')}
                     </Link>
                   </div>
                 )}
@@ -1142,6 +1147,8 @@ export default function HelpWallPage() {
             onLike={() => handleLike(verrasPost.id)}
             onClose={() => setVerrasPost(null)}
             onNext={nextVerras}
+            msgLabel={t('helpwall.hero.ctaPrimary')}
+            nextLabel={t('helpwall.verrass.button')}
           />
         )}
       </AnimatePresence>

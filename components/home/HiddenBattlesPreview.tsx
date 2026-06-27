@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { useInView } from 'framer-motion';
+import { motion, useInView } from 'framer-motion';
 import { useRef } from 'react';
 import Link from 'next/link';
 import SectionContainer from '@/components/layout/SectionContainer';
@@ -11,8 +10,9 @@ import GlowButton from '@/components/ui/GlowButton';
 import { staggerContainer, fadeInUp, viewportOnce } from '@/lib/animations';
 import { ArrowUpRight } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { CATEGORY_LABELS, CATEGORY_COLORS } from '@/lib/stories-data';
+import { CATEGORY_LABELS } from '@/lib/stories-data';
 import type { Story } from '@/lib/types';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
 // Fallback cards shown while loading or when no published stories exist yet
 const FALLBACK_STORIES = [
@@ -58,6 +58,7 @@ export default function HiddenBattlesPreview() {
   const isInView = useInView(ref, viewportOnce);
   const [stories, setStories] = useState<Story[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const { t } = usePublicLocale();
 
   useEffect(() => {
     (async () => {
@@ -89,15 +90,15 @@ export default function HiddenBattlesPreview() {
           <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-4">
             <div className="h-px w-8 bg-help-500/50" />
             <span className="text-xs font-medium tracking-[0.2em] uppercase text-help-500/70 font-body">
-              Hidden Battles
+              {t('home.battles.label')}
             </span>
           </motion.div>
           <motion.h2 variants={fadeInUp} className="font-heading font-bold text-display-xl text-white mb-4">
-            Verhalen die je<br />
-            <span className="gradient-text-help">misschien herkent.</span>
+            {t('home.battles.headline1')}<br />
+            <span className="gradient-text-help">{t('home.battles.headline2')}</span>
           </motion.h2>
           <motion.p variants={fadeInUp} className="text-white/50 font-body text-base max-w-xl leading-relaxed">
-            Echte verhalen van jongeren. Geen filters, geen perfectie. Alleen eerlijkheid.
+            {t('home.battles.tagline')}
           </motion.p>
         </motion.div>
 
@@ -150,7 +151,7 @@ export default function HiddenBattlesPreview() {
                         href={`/verborgen-gevechten/${story.slug}`}
                         className="inline-flex items-center gap-1.5 text-xs font-medium text-help-500 hover:text-help-400 transition-colors"
                       >
-                        Lees verder
+                        {t('home.battles.readMore')}
                         <ArrowUpRight className="w-3.5 h-3.5" />
                       </Link>
                     </div>
@@ -191,7 +192,7 @@ export default function HiddenBattlesPreview() {
                       href="/verborgen-gevechten"
                       className="inline-flex items-center gap-1.5 text-xs font-medium text-help-500 hover:text-help-400 transition-colors"
                     >
-                      Lees verder
+                      {t('home.battles.readMore')}
                       <ArrowUpRight className="w-3.5 h-3.5" />
                     </Link>
                   </div>
@@ -209,7 +210,7 @@ export default function HiddenBattlesPreview() {
           className="text-center"
         >
           <GlowButton href="/verborgen-gevechten" variant="ghost" size="md">
-            Alle verhalen bekijken
+            {t('stories.filterLabel')}
             <ArrowUpRight className="w-4 h-4" />
           </GlowButton>
         </motion.div>

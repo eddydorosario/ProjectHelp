@@ -8,6 +8,8 @@ import { staggerContainer, fadeInUp, viewportOnce } from '@/lib/animations';
 import { Calendar, MapPin, ArrowRight, GalleryHorizontal } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useSiteModules } from '@/lib/site-modules';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
+import { LOCALE_LANG_TAG } from '@/lib/i18n/config';
 
 interface WorkshopRow {
   id: string;
@@ -22,16 +24,18 @@ interface WorkshopRow {
   featured: boolean;
 }
 
-function formatDate(d: string | null) {
+function formatDate(d: string | null, langTag: string) {
   if (!d) return null;
   try {
-    return new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(d));
+    return new Intl.DateTimeFormat(langTag, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(d));
   } catch { return d; }
 }
 
 export default function WorkshopPreview() {
   const [workshops, setWorkshops] = useState<WorkshopRow[]>([]);
   const { isEnabled } = useSiteModules();
+  const { t, locale } = usePublicLocale();
+  const langTag = LOCALE_LANG_TAG[locale];
 
   useEffect(() => {
     (async () => {
@@ -60,7 +64,7 @@ export default function WorkshopPreview() {
         <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-4">
           <div className="h-px w-8 bg-teal-500/50" />
           <span className="text-xs font-medium tracking-[0.2em] uppercase text-teal-400/70 font-body">
-            Workshops
+            {t('home.workshops.label')}
           </span>
         </motion.div>
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
@@ -69,14 +73,14 @@ export default function WorkshopPreview() {
             className="font-heading font-bold text-white"
             style={{ fontSize: 'clamp(1.8rem, 5vw, 3.2rem)', lineHeight: 1.1, letterSpacing: '-0.025em' }}
           >
-            Workshops die<br />
+            {t('home.workshops.headline1')}<br />
             <span style={{
               background: 'linear-gradient(135deg, #2dd4bf 0%, #14b8a6 50%, #0d9488 100%)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
               backgroundClip: 'text',
             }}>
-              het verschil maken.
+              {t('home.workshops.headline2')}
             </span>
           </motion.h2>
           <motion.div variants={fadeInUp}>
@@ -84,7 +88,7 @@ export default function WorkshopPreview() {
               href="/groei"
               className="inline-flex items-center gap-2 text-sm font-medium text-teal-400/80 hover:text-teal-300 transition-colors group"
             >
-              Alle workshops
+              {t('home.workshops.viewAll')}
               <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
             </Link>
           </motion.div>
@@ -103,7 +107,7 @@ export default function WorkshopPreview() {
             {
               title: 'Verborgen kracht',
               description: 'Een sessie over het omgaan met zware ervaringen en het vinden van je eigen stem.',
-              date: 'Binnenkort',
+              date: t('common.soon'),
               location: 'Den Haag',
               category: 'Identiteit',
               image: 'https://images.pexels.com/photos/3184398/pexels-photo-3184398.jpeg?auto=compress&cs=tinysrgb&w=800',
@@ -111,13 +115,13 @@ export default function WorkshopPreview() {
             {
               title: 'Kalm in de storm',
               description: 'Praktische tools voor als alles tegelijkertijd aanvoelt. Mindfulness zonder zweverigheid.',
-              date: 'Binnenkort',
+              date: t('common.soon'),
               location: 'Almere',
               category: 'Mentale gezondheid',
               image: 'https://images.pexels.com/photos/3757942/pexels-photo-3757942.jpeg?auto=compress&cs=tinysrgb&w=800',
             },
           ].map((ws, i) => (
-            <WorkshopCard key={i} title={ws.title} description={ws.description} date={ws.date} location={ws.location} category={ws.category} image={ws.image} href="/groei" />
+            <WorkshopCard key={i} title={ws.title} description={ws.description} date={ws.date} location={ws.location} category={ws.category} image={ws.image} href="/groei" featuredLabel={t('home.workshops.featured')} />
           ))}
         </motion.div>
       ) : (
@@ -133,12 +137,13 @@ export default function WorkshopPreview() {
               <WorkshopCard
                 title={ws.title}
                 description={ws.short_description ?? ws.description ?? undefined}
-                date={formatDate(ws.workshop_date) ?? 'Binnenkort'}
+                date={formatDate(ws.workshop_date, langTag) ?? t('common.soon')}
                 location={ws.location ?? undefined}
                 category={ws.category ?? undefined}
                 image={ws.cover_image ?? undefined}
                 href={`/workshops/${ws.slug}`}
                 featured={ws.featured}
+                featuredLabel={t('home.workshops.featured')}
               />
             </motion.div>
           ))}
@@ -149,10 +154,10 @@ export default function WorkshopPreview() {
 }
 
 function WorkshopCard({
-  title, description, date, location, category, image, href, featured,
+  title, description, date, location, category, image, href, featured, featuredLabel,
 }: {
   title: string; description?: string; date: string; location?: string;
-  category?: string; image?: string; href: string; featured?: boolean;
+  category?: string; image?: string; href: string; featured?: boolean; featuredLabel?: string;
 }) {
   return (
     <Link href={href} className="group block">
@@ -180,7 +185,7 @@ function WorkshopCard({
           <div className="absolute top-3 left-3 flex items-center gap-1.5">
             {featured && (
               <span className="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-teal-500/20 border border-teal-500/30 text-teal-300 font-body">
-                Uitgelicht
+                {featuredLabel ?? 'Featured'}
               </span>
             )}
             {category && (

@@ -9,6 +9,7 @@ import GlassCard from '@/components/ui/GlassCard';
 import GlowButton from '@/components/ui/GlowButton';
 import { staggerContainer, fadeInUp } from '@/lib/animations';
 import { Shield, Heart, MessageCircle, CircleCheck as CheckCircle } from 'lucide-react';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
@@ -22,6 +23,7 @@ export default function ContactPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [toast, setToast] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
+  const { t } = usePublicLocale();
 
   const showToast = (type: 'success' | 'error', msg: string) => {
     setToast({ type, msg });
@@ -40,11 +42,11 @@ export default function ContactPage() {
         body: JSON.stringify({ naam: naam.trim() || undefined, bericht: message.trim(), contact: contact.trim() || undefined, _hp: honeypot }),
       });
       const data = await res.json();
-      if (!res.ok || !data.ok) throw new Error(data.error ?? 'Onbekende fout');
+      if (!res.ok || !data.ok) throw new Error(data.error ?? t('contact.form.errorUnknown'));
       setSubmitted(true);
-      showToast('success', 'Bericht verstuurd!');
+      showToast('success', t('contact.form.toastSuccess'));
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Er ging iets mis. Probeer opnieuw.';
+      const msg = err instanceof Error ? err.message : t('contact.form.toastError');
       setError(msg);
       showToast('error', msg);
     } finally {
@@ -53,9 +55,9 @@ export default function ContactPage() {
   };
 
   const features = [
-    { icon: Shield, label: '100% anoniem', desc: 'Je naam is niet verplicht' },
-    { icon: Heart, label: 'Zonder oordeel', desc: 'Wij zijn er gewoon voor je' },
-    { icon: MessageCircle, label: 'Echte mensen', desc: 'Geen bots, geen scripts' },
+    { icon: Shield, label: t('contact.hero.feat1Label'), desc: t('contact.hero.feat1Desc') },
+    { icon: Heart, label: t('contact.hero.feat2Label'), desc: t('contact.hero.feat2Desc') },
+    { icon: MessageCircle, label: t('contact.hero.feat3Label'), desc: t('contact.hero.feat3Desc') },
   ];
 
   return (
@@ -73,18 +75,17 @@ export default function ContactPage() {
                 <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-6">
                   <div className="h-px w-8 bg-ember-500/50" />
                   <span className="text-xs font-medium tracking-[0.2em] uppercase text-ember-400/70 font-body">
-                    Praat met ons
+                    {t('contact.hero.label')}
                   </span>
                 </motion.div>
 
                 <motion.h1 variants={fadeInUp} className="font-heading font-bold text-display-xl text-white mb-5">
-                  We luisteren.<br />
-                  <span className="gradient-text-ember">Altijd.</span>
+                  {t('contact.hero.heading1')}<br />
+                  <span className="gradient-text-ember">{t('contact.hero.heading2')}</span>
                 </motion.h1>
 
                 <motion.p variants={fadeInUp} className="text-white/50 font-body text-base leading-relaxed mb-10">
-                  Je hoeft niet te weten wat je wilt zeggen. Je hoeft geen reden te hebben.
-                  Schrijf gewoon wat er is. Wij zijn er.
+                  {t('contact.hero.body')}
                 </motion.p>
 
                 <motion.div variants={staggerContainer} className="space-y-4">
@@ -139,11 +140,10 @@ export default function ContactPage() {
                         <CheckCircle className="w-8 h-8 text-ember-400" />
                       </div>
                       <h3 className="font-heading font-bold text-white text-xl mb-3">
-                        We hebben je bericht ontvangen
+                        {t('contact.form.successHeading')}
                       </h3>
                       <p className="text-white/50 font-body text-sm leading-relaxed">
-                        Bedankt dat je ons vertrouwt. We nemen zo snel mogelijk contact op.
-                        Je bent niet alleen.
+                        {t('contact.form.successBody')}
                       </p>
                     </motion.div>
                   ) : (
@@ -162,40 +162,40 @@ export default function ContactPage() {
 
                       <div>
                         <label className="block text-xs font-medium text-white/50 font-body mb-2 tracking-wide">
-                          Naam (optioneel)
+                          {t('contact.form.nameLabel')}
                         </label>
                         <input
                           type="text"
                           value={naam}
                           onChange={e => setNaam(e.target.value)}
-                          placeholder="Je naam of een bijnaam"
+                          placeholder={t('contact.form.namePlaceholder')}
                           className="w-full px-4 py-3 rounded-xl text-sm font-body text-white placeholder-white/25 bg-white/5 border border-white/10 focus:border-ember-500/50 focus:outline-none transition-colors duration-200"
                         />
                       </div>
 
                       <div>
                         <label className="block text-xs font-medium text-white/50 font-body mb-2 tracking-wide">
-                          Jouw bericht *
+                          {t('contact.form.msgLabel')}
                         </label>
                         <textarea
                           required
                           rows={5}
                           value={message}
                           onChange={e => setMessage(e.target.value)}
-                          placeholder="Schrijf hier wat er bij je speelt. Er is geen verkeerde manier..."
+                          placeholder={t('contact.form.msgPlaceholder')}
                           className="w-full px-4 py-3 rounded-xl text-sm font-body text-white placeholder-white/25 bg-white/5 border border-white/10 focus:border-ember-500/50 focus:outline-none transition-colors duration-200 resize-none"
                         />
                       </div>
 
                       <div>
                         <label className="block text-xs font-medium text-white/50 font-body mb-2 tracking-wide">
-                          Hoe mogen we reageren? (optioneel)
+                          {t('contact.form.contactLabel')}
                         </label>
                         <input
                           type="text"
                           value={contact}
                           onChange={e => setContact(e.target.value)}
-                          placeholder="Email, telefoon, of gewoon anoniem laten"
+                          placeholder={t('contact.form.contactPlaceholder')}
                           className="w-full px-4 py-3 rounded-xl text-sm font-body text-white placeholder-white/25 bg-white/5 border border-white/10 focus:border-ember-500/50 focus:outline-none transition-colors duration-200"
                         />
                       </div>
@@ -213,11 +213,11 @@ export default function ContactPage() {
                         fullWidth
                         disabled={isLoading || !message.trim()}
                       >
-                        {isLoading ? 'Versturen…' : 'Stuur je bericht'}
+                        {isLoading ? t('contact.form.submitting') : t('contact.form.submit')}
                       </GlowButton>
 
                       <p className="text-center text-xs text-white/25 font-body">
-                        Je gegevens worden nooit gedeeld met derden.
+                        {t('contact.form.privacy')}
                       </p>
                     </form>
                   )}

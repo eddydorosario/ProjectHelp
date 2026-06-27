@@ -10,6 +10,7 @@ import GlassCard from '@/components/ui/GlassCard';
 import GlowButton from '@/components/ui/GlowButton';
 import { staggerContainer, fadeInUp, viewportOnce } from '@/lib/animations';
 import { useWebsiteContent, cms, type ContentMap } from '@/lib/use-website-content';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 import { ArrowRight, Users, BookOpen, Dumbbell, UserCheck, Palette, Calendar, Heart, Sparkles, Target, Shield, MessageCircle, TrendingUp, Chrome as Home, Smile, Zap } from 'lucide-react';
 
 const CMS_KEYS = [
@@ -23,56 +24,68 @@ const CMS_KEYS = [
 ];
 
 // ─────────────────────────────────────────────────────────────
-// Data
+// Data helpers — take t() so labels are translated
 // ─────────────────────────────────────────────────────────────
 
-const forWhoCards = [
-  { text: 'Jongeren die stress of mentale druk ervaren', icon: Heart },
-  { text: 'Jongeren die vastlopen op school of thuis', icon: Home },
-  { text: 'Jongeren die onzeker zijn over hun toekomst', icon: Target },
-  { text: 'Ouders die ondersteuning zoeken', icon: Users },
-  { text: 'Jongeren die willen groeien in discipline en zelfvertrouwen', icon: TrendingUp },
-];
+type TFn = (key: string) => string;
 
-const whatWeDoCards = [
-  { icon: BookOpen,   label: 'Workshops',            description: 'Interactieve sessies over mentale gezondheid, identiteit en groei.' },
-  { icon: UserCheck,  label: 'Coaching',              description: 'Persoonlijke begeleiding afgestemd op jouw situatie en doelen.' },
-  { icon: Dumbbell,   label: 'Sportprojecten',        description: 'Bewegen als middel voor discipline, vertrouwen en verbinding.' },
-  { icon: Smile,      label: 'Mentorschap',           description: 'Ervaren begeleiders die naast jou staan — niet boven je.' },
-  { icon: Palette,    label: 'Creatieve activiteiten', description: 'Expressie en zelfontdekking via kunst, muziek en creativiteit.' },
-  { icon: Calendar,   label: 'Community events',      description: 'Bijeenkomsten waar jongeren elkaar vinden en verbinden.' },
-];
+function getForWhoCards(t: TFn) {
+  return [
+    { text: t('about.forWho.card1'), icon: Heart },
+    { text: t('about.forWho.card2'), icon: Home },
+    { text: t('about.forWho.card3'), icon: Target },
+    { text: t('about.forWho.card4'), icon: Users },
+    { text: t('about.forWho.card5'), icon: TrendingUp },
+  ];
+}
 
-const approachSteps = [
-  { number: '01', title: 'Luisteren',   body: 'We beginnen met jouw verhaal. Geen oordeel, geen checklist.' },
-  { number: '02', title: 'Begrijpen',   body: 'Achter elk gedrag zit een context. Wij zoeken de mens, niet het probleem.' },
-  { number: '03', title: 'Ondersteunen', body: 'Praktisch, toegankelijk en op maat — op jouw tempo.' },
-];
+function getWhatWeDoCards(t: TFn) {
+  return [
+    { icon: BookOpen,  label: t('about.whatWeDo.label1'), description: t('about.whatWeDo.desc1') },
+    { icon: UserCheck, label: t('about.whatWeDo.label2'), description: t('about.whatWeDo.desc2') },
+    { icon: Dumbbell,  label: t('about.whatWeDo.label3'), description: t('about.whatWeDo.desc3') },
+    { icon: Smile,     label: t('about.whatWeDo.label4'), description: t('about.whatWeDo.desc4') },
+    { icon: Palette,   label: t('about.whatWeDo.label5'), description: t('about.whatWeDo.desc5') },
+    { icon: Calendar,  label: t('about.whatWeDo.label6'), description: t('about.whatWeDo.desc6') },
+  ];
+}
 
-const whyWeDoThis = {
-  challenges: [
-    { icon: Zap,            label: 'Stress' },
-    { icon: Target,         label: 'Prestatiedruk' },
-    { icon: Users,          label: 'Eenzaamheid' },
-    { icon: MessageCircle,  label: 'Sociale druk' },
-    { icon: Heart,          label: 'Mentale vermoeidheid' },
-  ],
-  goals: [
-    'Rust vinden',
-    'Sterker worden',
-    'Ondersteuning ervaren',
-    'Opnieuw perspectief zien',
-  ],
-};
+function getApproachSteps(t: TFn) {
+  return [
+    { number: t('about.approach.step1Num'), title: t('about.approach.step1'), body: t('about.approach.step1Body') },
+    { number: t('about.approach.step2Num'), title: t('about.approach.step2'), body: t('about.approach.step2Body') },
+    { number: t('about.approach.step3Num'), title: t('about.approach.step3'), body: t('about.approach.step3Body') },
+  ];
+}
 
-const partners = [
-  'Scholen',
-  'GGD',
-  'Johan Cruyff Foundation',
-  'Bibliotheek Almere',
-  'Jongerenwerk',
-  'Gemeenten',
-];
+function getWhyWeDoThis(t: TFn) {
+  return {
+    challenges: [
+      { icon: Zap,           label: t('about.why.challenge1') },
+      { icon: Target,        label: t('about.why.challenge2') },
+      { icon: Users,         label: t('about.why.challenge3') },
+      { icon: MessageCircle, label: t('about.why.challenge4') },
+      { icon: Heart,         label: t('about.why.challenge5') },
+    ],
+    goals: [
+      t('about.why.goal1'),
+      t('about.why.goal2'),
+      t('about.why.goal3'),
+      t('about.why.goal4'),
+    ],
+  };
+}
+
+function getPartners(t: TFn) {
+  return [
+    t('about.partners.partner1'),
+    t('about.partners.partner2'),
+    t('about.partners.partner3'),
+    t('about.partners.partner4'),
+    t('about.partners.partner5'),
+    t('about.partners.partner6'),
+  ];
+}
 
 // ─────────────────────────────────────────────────────────────
 // Page
@@ -80,19 +93,20 @@ const partners = [
 
 export default function OverProjectHelpPage() {
   const { data: cmsData } = useWebsiteContent(CMS_KEYS);
+  const { t } = usePublicLocale();
 
   return (
     <AppLayout>
       <PageWrapper>
-        <HeroSection cms={cmsData} />
-        <WatIsSection cms={cmsData} />
-        <VoorWieSection />
-        <WatDoenSection />
-        <AanpakSection cms={cmsData} />
-        <JvOSection cms={cmsData} />
-        <WaaromSection cms={cmsData} />
-        <SamenwerkingenSection cms={cmsData} />
-        <WorkshopCTA cms={cmsData} />
+        <HeroSection cms={cmsData} t={t} />
+        <WatIsSection cms={cmsData} t={t} />
+        <VoorWieSection t={t} />
+        <WatDoenSection t={t} />
+        <AanpakSection cms={cmsData} t={t} />
+        <JvOSection cms={cmsData} t={t} />
+        <WaaromSection cms={cmsData} t={t} />
+        <SamenwerkingenSection cms={cmsData} t={t} />
+        <WorkshopCTA cms={cmsData} t={t} />
       </PageWrapper>
     </AppLayout>
   );
@@ -102,7 +116,7 @@ export default function OverProjectHelpPage() {
 // 1. Hero
 // ─────────────────────────────────────────────────────────────
 
-function HeroSection({ cms: cmsData }: { cms: ContentMap }) {
+function HeroSection({ cms: cmsData, t }: { cms: ContentMap; t: TFn }) {
   const containerRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: containerRef, offset: ['start start', 'end start'] });
   const yParallax   = useTransform(scrollYProgress, [0, 1], ['0%', '28%']);
@@ -148,7 +162,7 @@ function HeroSection({ cms: cmsData }: { cms: ContentMap }) {
         >
           <div className="h-px w-8 bg-help-500/55" />
           <span className="text-xs font-body font-medium tracking-[0.25em] uppercase text-help-500/75">
-            {cms(cmsData, 'over_ons_hero', 'subtitle', 'Over Project HELP')}
+            {cms(cmsData, 'over_ons_hero', 'subtitle', t('about.hero.subtitle'))}
           </span>
           <div className="h-px w-8 bg-help-500/55" />
         </motion.div>
@@ -174,7 +188,7 @@ function HeroSection({ cms: cmsData }: { cms: ContentMap }) {
                 filter: 'drop-shadow(0 0 32px rgba(255,209,0,0.35))',
               }}
             >
-              {cms(cmsData, 'over_ons_hero', 'title', 'Wij geloven dat achter gedrag vaak een verhaal zit.')}
+              {cms(cmsData, 'over_ons_hero', 'title', t('about.hero.title'))}
             </span>
           </motion.h1>
         </motion.div>
@@ -185,7 +199,7 @@ function HeroSection({ cms: cmsData }: { cms: ContentMap }) {
           transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.9 }}
           className="text-white/50 text-base sm:text-lg font-body mb-12 max-w-2xl mx-auto leading-relaxed"
         >
-          {cms(cmsData, 'over_ons_hero', 'content', 'Project HELP ondersteunt jongeren en gezinnen op het gebied van mentale welzijn, persoonlijke groei en maatschappelijke ontwikkeling.')}
+          {cms(cmsData, 'over_ons_hero', 'content', t('about.hero.body'))}
         </motion.p>
 
         <motion.div
@@ -195,11 +209,11 @@ function HeroSection({ cms: cmsData }: { cms: ContentMap }) {
           className="flex flex-col sm:flex-row items-center justify-center gap-4"
         >
           <GlowButton href={cms(cmsData, 'over_ons_hero', 'button_link', '/verborgen-gevechten')} variant="help" size="lg">
-            {cms(cmsData, 'over_ons_hero', 'button_text', 'Bekijk verhalen')}
+            {cms(cmsData, 'over_ons_hero', 'button_text', t('about.hero.ctaPrimary'))}
             <ArrowRight className="w-4 h-4" />
           </GlowButton>
           <GlowButton href={cms(cmsData, 'over_ons_hero', 'button_2_link', '/groei')} variant="ghost" size="lg">
-            {cms(cmsData, 'over_ons_hero', 'button_2_text', 'Workshop aanvragen')}
+            {cms(cmsData, 'over_ons_hero', 'button_2_text', t('about.hero.ctaSecondary'))}
           </GlowButton>
         </motion.div>
       </motion.div>
@@ -229,7 +243,7 @@ function HeroSection({ cms: cmsData }: { cms: ContentMap }) {
 // 2. Wat is Project HELP
 // ─────────────────────────────────────────────────────────────
 
-function WatIsSection({ cms: cmsData }: { cms: ContentMap }) {
+function WatIsSection({ cms: cmsData, t }: { cms: ContentMap; t: TFn }) {
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, viewportOnce);
 
@@ -245,7 +259,7 @@ function WatIsSection({ cms: cmsData }: { cms: ContentMap }) {
           <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-6">
             <div className="h-px w-8 bg-help-500/50" />
             <span className="text-xs font-medium tracking-[0.2em] uppercase text-help-500/65 font-body">
-              {cms(cmsData, 'over_ons_wat_is', 'subtitle', 'Wie wij zijn')}
+              {cms(cmsData, 'over_ons_wat_is', 'subtitle', t('about.whatIs.label'))}
             </span>
           </motion.div>
           <motion.h2
@@ -253,7 +267,7 @@ function WatIsSection({ cms: cmsData }: { cms: ContentMap }) {
             className="font-heading font-bold text-white mb-6"
             style={{ fontSize: 'clamp(1.8rem, 4.5vw, 3rem)', lineHeight: 1.12, letterSpacing: '-0.022em' }}
           >
-            Wat is<br />
+            {t('about.whatIs.heading1')}<br />
             <span
               style={{
                 background: 'linear-gradient(135deg, #FFD100 0%, #ffe040 60%, #fff176 100%)',
@@ -262,7 +276,7 @@ function WatIsSection({ cms: cmsData }: { cms: ContentMap }) {
                 backgroundClip: 'text',
               }}
             >
-              Project HELP?
+              {t('about.whatIs.heading2')}
             </span>
           </motion.h2>
           <motion.div variants={fadeInUp} className="space-y-4 text-white/55 font-body leading-[1.85]" style={{ fontSize: 'clamp(0.9rem, 2vw, 1.02rem)' }}>
@@ -325,9 +339,10 @@ function WatIsSection({ cms: cmsData }: { cms: ContentMap }) {
 // 3. Voor wie is Project HELP
 // ─────────────────────────────────────────────────────────────
 
-function VoorWieSection() {
+function VoorWieSection({ t }: { t: TFn }) {
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, viewportOnce);
+  const forWhoCards = getForWhoCards(t);
 
   return (
     <SectionContainer id="voor-wie" className="relative overflow-hidden">
@@ -338,14 +353,14 @@ function VoorWieSection() {
         <motion.div variants={staggerContainer} initial="hidden" animate={isInView ? 'visible' : 'hidden'} className="mb-12">
           <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-4">
             <div className="h-px w-8 bg-help-500/50" />
-            <span className="text-xs font-medium tracking-[0.2em] uppercase text-help-500/65 font-body">Doelgroep</span>
+            <span className="text-xs font-medium tracking-[0.2em] uppercase text-help-500/65 font-body">{t('about.forWho.label')}</span>
           </motion.div>
           <motion.h2
             variants={fadeInUp}
             className="font-heading font-bold text-white"
             style={{ fontSize: 'clamp(1.8rem, 4.5vw, 3rem)', lineHeight: 1.12, letterSpacing: '-0.022em' }}
           >
-            Voor wie is<br />
+            {t('about.forWho.heading1')}<br />
             <span
               style={{
                 background: 'linear-gradient(135deg, #FFD100 0%, #ffe040 60%, #fff176 100%)',
@@ -354,7 +369,7 @@ function VoorWieSection() {
                 backgroundClip: 'text',
               }}
             >
-              Project HELP?
+              {t('about.forWho.heading2')}
             </span>
           </motion.h2>
         </motion.div>
@@ -395,9 +410,10 @@ function VoorWieSection() {
 // 4. Wat doen wij
 // ─────────────────────────────────────────────────────────────
 
-function WatDoenSection() {
+function WatDoenSection({ t }: { t: TFn }) {
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, viewportOnce);
+  const whatWeDoCards = getWhatWeDoCards(t);
 
   return (
     <SectionContainer id="wat-doen-wij">
@@ -405,14 +421,14 @@ function WatDoenSection() {
         <motion.div variants={staggerContainer} initial="hidden" animate={isInView ? 'visible' : 'hidden'} className="mb-12">
           <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-4">
             <div className="h-px w-8 bg-ocean-500/50" />
-            <span className="text-xs font-medium tracking-[0.2em] uppercase text-ocean-400/65 font-body">Activiteiten</span>
+            <span className="text-xs font-medium tracking-[0.2em] uppercase text-ocean-400/65 font-body">{t('about.whatWeDo.label')}</span>
           </motion.div>
           <motion.h2
             variants={fadeInUp}
             className="font-heading font-bold text-white"
             style={{ fontSize: 'clamp(1.8rem, 4.5vw, 3rem)', lineHeight: 1.12, letterSpacing: '-0.022em' }}
           >
-            Wat doen<br />
+            {t('about.whatWeDo.heading1')}<br />
             <span
               style={{
                 background: 'linear-gradient(135deg, #60a5fa 0%, #3b82f6 50%, #93c5fd 100%)',
@@ -421,7 +437,7 @@ function WatDoenSection() {
                 backgroundClip: 'text',
               }}
             >
-              wij?
+              {t('about.whatWeDo.heading2')}
             </span>
           </motion.h2>
         </motion.div>
@@ -463,9 +479,10 @@ function WatDoenSection() {
 // 5. Onze aanpak
 // ─────────────────────────────────────────────────────────────
 
-function AanpakSection({ cms: cmsData }: { cms: ContentMap }) {
+function AanpakSection({ cms: cmsData, t }: { cms: ContentMap; t: TFn }) {
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, viewportOnce);
+  const approachSteps = getApproachSteps(t);
 
   return (
     <SectionContainer id="aanpak" className="relative overflow-hidden">
@@ -476,7 +493,7 @@ function AanpakSection({ cms: cmsData }: { cms: ContentMap }) {
         <motion.div variants={staggerContainer} initial="hidden" animate={isInView ? 'visible' : 'hidden'} className="max-w-3xl mx-auto text-center mb-16">
           <motion.div variants={fadeInUp} className="flex items-center justify-center gap-3 mb-4">
             <div className="h-px w-8 bg-help-500/50" />
-            <span className="text-xs font-medium tracking-[0.2em] uppercase text-help-500/65 font-body">{cms(cmsData, 'over_ons_aanpak', 'subtitle', 'Werkwijze')}</span>
+            <span className="text-xs font-medium tracking-[0.2em] uppercase text-help-500/65 font-body">{cms(cmsData, 'over_ons_aanpak', 'subtitle', t('about.approach.label'))}</span>
             <div className="h-px w-8 bg-help-500/50" />
           </motion.div>
           <motion.h2
@@ -484,10 +501,10 @@ function AanpakSection({ cms: cmsData }: { cms: ContentMap }) {
             className="font-heading font-bold text-white mb-5"
             style={{ fontSize: 'clamp(1.8rem, 4.5vw, 3rem)', lineHeight: 1.12, letterSpacing: '-0.022em' }}
           >
-            {cms(cmsData, 'over_ons_aanpak', 'title', 'Onze aanpak')}
+            {cms(cmsData, 'over_ons_aanpak', 'title', t('about.approach.heading'))}
           </motion.h2>
           <motion.p variants={fadeInUp} className="text-white/50 font-body leading-relaxed" style={{ fontSize: 'clamp(0.9rem, 2vw, 1.05rem)' }}>
-            {cms(cmsData, 'over_ons_aanpak', 'content', 'Project HELP werkt op een toegankelijke en praktische manier. Geen moeilijke theorieën, maar echte gesprekken, echte situaties en echte ondersteuning.')}
+            {cms(cmsData, 'over_ons_aanpak', 'content', t('about.approach.body'))}
           </motion.p>
         </motion.div>
 
@@ -499,11 +516,9 @@ function AanpakSection({ cms: cmsData }: { cms: ContentMap }) {
         >
           {approachSteps.map((step, i) => (
             <motion.div key={i} variants={fadeInUp} className="relative flex flex-col items-center text-center px-6 py-8">
-              {/* Connector line */}
               {i < approachSteps.length - 1 && (
                 <div className="hidden sm:block absolute top-[3.75rem] right-0 w-1/2 h-px bg-gradient-to-r from-white/8 to-transparent translate-x-1/2" />
               )}
-              {/* Step number */}
               <div
                 className="w-14 h-14 rounded-2xl flex items-center justify-center mb-5 border border-help-500/18 relative"
                 style={{ background: 'linear-gradient(135deg, rgba(255,209,0,0.08) 0%, rgba(255,209,0,0.02) 100%)' }}
@@ -524,13 +539,12 @@ function AanpakSection({ cms: cmsData }: { cms: ContentMap }) {
 // 6. JvO identity section
 // ─────────────────────────────────────────────────────────────
 
-function JvOSection({ cms: cmsData }: { cms: ContentMap }) {
+function JvOSection({ cms: cmsData, t }: { cms: ContentMap; t: TFn }) {
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, viewportOnce);
 
   return (
     <section className="relative py-20 sm:py-28 overflow-hidden">
-      {/* Background */}
       <div className="absolute inset-0">
         <div className="absolute inset-0 bg-gradient-to-b from-[#080a0e] via-[#090c12] to-[#080a0e]" />
         <motion.div
@@ -539,7 +553,6 @@ function JvOSection({ cms: cmsData }: { cms: ContentMap }) {
           animate={{ scale: [1, 1.06, 1], opacity: [0.7, 1, 0.7] }}
           transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
         />
-        {/* Subtle warm light orbs */}
         <div className="absolute top-1/4 left-1/4 w-64 h-64 rounded-full opacity-[0.03]" style={{ background: 'radial-gradient(circle, rgba(255,209,0,1) 0%, transparent 70%)', filter: 'blur(40px)' }} />
         <div className="absolute bottom-1/4 right-1/4 w-48 h-48 rounded-full opacity-[0.03]" style={{ background: 'radial-gradient(circle, rgba(255,255,255,1) 0%, transparent 70%)', filter: 'blur(40px)' }} />
       </div>
@@ -548,12 +561,7 @@ function JvOSection({ cms: cmsData }: { cms: ContentMap }) {
       <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/6 to-transparent" />
 
       <div className="relative z-10 max-w-3xl mx-auto px-5 sm:px-8 text-center" ref={ref}>
-        <motion.div
-          variants={staggerContainer}
-          initial="hidden"
-          animate={isInView ? 'visible' : 'hidden'}
-        >
-          {/* Icon */}
+        <motion.div variants={staggerContainer} initial="hidden" animate={isInView ? 'visible' : 'hidden'}>
           <motion.div variants={fadeInUp} className="flex justify-center mb-8">
             <div
               className="w-12 h-12 rounded-2xl flex items-center justify-center border border-help-500/20"
@@ -563,14 +571,14 @@ function JvOSection({ cms: cmsData }: { cms: ContentMap }) {
             </div>
           </motion.div>
 
-          {/* Label */}
           <motion.div variants={fadeInUp} className="flex items-center justify-center gap-3 mb-6">
             <div className="h-px w-10 bg-gradient-to-r from-transparent to-help-500/35" />
-            <span className="text-xs font-medium tracking-[0.22em] uppercase text-help-500/55 font-body">{cms(cmsData, 'over_ons_jvo', 'subtitle', 'JvO · Jeugdgroep van Oranje')}</span>
+            <span className="text-xs font-medium tracking-[0.22em] uppercase text-help-500/55 font-body">
+              {cms(cmsData, 'over_ons_jvo', 'subtitle', t('about.jvo.label'))}
+            </span>
             <div className="h-px w-10 bg-gradient-to-l from-transparent to-help-500/35" />
           </motion.div>
 
-          {/* Main text */}
           {cms(cmsData, 'over_ons_jvo', 'content', '').split('\n\n').filter(Boolean).map((para, i) => (
             <motion.p
               key={i}
@@ -582,9 +590,8 @@ function JvOSection({ cms: cmsData }: { cms: ContentMap }) {
             </motion.p>
           ))}
 
-          {/* Values row */}
           <motion.div variants={fadeInUp} className="flex flex-wrap items-center justify-center gap-3 mt-10">
-            {['Geloof', 'Hoop', 'Verbinding', 'Zorg'].map((value) => (
+            {[t('about.jvo.value1'), t('about.jvo.value2'), t('about.jvo.value3'), t('about.jvo.value4')].map((value) => (
               <span
                 key={value}
                 className="text-xs font-medium px-3 py-1.5 rounded-full font-body text-help-500/70 border border-help-500/16 bg-help-500/5"
@@ -603,9 +610,10 @@ function JvOSection({ cms: cmsData }: { cms: ContentMap }) {
 // 7. Waarom doen wij dit
 // ─────────────────────────────────────────────────────────────
 
-function WaaromSection({ cms: cmsData }: { cms: ContentMap }) {
+function WaaromSection({ cms: cmsData, t }: { cms: ContentMap; t: TFn }) {
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, viewportOnce);
+  const whyWeDoThis = getWhyWeDoThis(t);
 
   return (
     <SectionContainer id="waarom">
@@ -613,14 +621,16 @@ function WaaromSection({ cms: cmsData }: { cms: ContentMap }) {
         <motion.div variants={staggerContainer} initial="hidden" animate={isInView ? 'visible' : 'hidden'} className="mb-14">
           <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-4">
             <div className="h-px w-8 bg-help-500/50" />
-            <span className="text-xs font-medium tracking-[0.2em] uppercase text-help-500/65 font-body">{cms(cmsData, 'over_ons_waarom', 'subtitle', 'Onze motivatie')}</span>
+            <span className="text-xs font-medium tracking-[0.2em] uppercase text-help-500/65 font-body">
+              {cms(cmsData, 'over_ons_waarom', 'subtitle', t('about.why.label'))}
+            </span>
           </motion.div>
           <motion.h2
             variants={fadeInUp}
             className="font-heading font-bold text-white"
             style={{ fontSize: 'clamp(1.8rem, 4.5vw, 3rem)', lineHeight: 1.12, letterSpacing: '-0.022em' }}
           >
-            Waarom doen<br />
+            {t('about.why.heading1')}<br />
             <span
               style={{
                 background: 'linear-gradient(135deg, #FFD100 0%, #ffe040 60%, #fff176 100%)',
@@ -629,13 +639,12 @@ function WaaromSection({ cms: cmsData }: { cms: ContentMap }) {
                 backgroundClip: 'text',
               }}
             >
-              wij dit?
+              {t('about.why.heading2')}
             </span>
           </motion.h2>
         </motion.div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-          {/* Challenges */}
           <motion.div
             initial={{ opacity: 0, y: 28 }}
             animate={isInView ? { opacity: 1, y: 0 } : {}}
@@ -649,7 +658,7 @@ function WaaromSection({ cms: cmsData }: { cms: ContentMap }) {
                 <div className="w-8 h-8 rounded-xl bg-ocean-500/8 border border-ocean-500/14 flex items-center justify-center">
                   <Shield className="w-4 h-4 text-ocean-400/65" />
                 </div>
-                <h3 className="font-heading font-semibold text-white/80 text-sm tracking-wide uppercase">Veel jongeren ervaren</h3>
+                <h3 className="font-heading font-semibold text-white/80 text-sm tracking-wide uppercase">{t('about.why.challengesHeading')}</h3>
               </div>
               <div className="space-y-3">
                 {whyWeDoThis.challenges.map(({ icon: Icon, label }) => (
@@ -664,7 +673,6 @@ function WaaromSection({ cms: cmsData }: { cms: ContentMap }) {
             </div>
           </motion.div>
 
-          {/* Goals */}
           <motion.div
             initial={{ opacity: 0, y: 28 }}
             animate={isInView ? { opacity: 1, y: 0 } : {}}
@@ -678,7 +686,7 @@ function WaaromSection({ cms: cmsData }: { cms: ContentMap }) {
                 <div className="w-8 h-8 rounded-xl bg-help-500/10 border border-help-500/16 flex items-center justify-center">
                   <TrendingUp className="w-4 h-4 text-help-500/65" />
                 </div>
-                <h3 className="font-heading font-semibold text-white/80 text-sm tracking-wide uppercase">Wij willen jongeren helpen om</h3>
+                <h3 className="font-heading font-semibold text-white/80 text-sm tracking-wide uppercase">{t('about.why.goalsHeading')}</h3>
               </div>
               <div className="space-y-3">
                 {whyWeDoThis.goals.map((goal) => (
@@ -700,9 +708,10 @@ function WaaromSection({ cms: cmsData }: { cms: ContentMap }) {
 // 8. Samenwerkingen
 // ─────────────────────────────────────────────────────────────
 
-function SamenwerkingenSection({ cms: cmsData }: { cms: ContentMap }) {
+function SamenwerkingenSection({ cms: cmsData, t }: { cms: ContentMap; t: TFn }) {
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, viewportOnce);
+  const partners = getPartners(t);
 
   return (
     <SectionContainer id="samenwerkingen" className="relative overflow-hidden">
@@ -713,7 +722,9 @@ function SamenwerkingenSection({ cms: cmsData }: { cms: ContentMap }) {
         <motion.div variants={staggerContainer} initial="hidden" animate={isInView ? 'visible' : 'hidden'} className="text-center mb-12">
           <motion.div variants={fadeInUp} className="flex items-center justify-center gap-3 mb-4">
             <div className="h-px w-8 bg-help-500/50" />
-            <span className="text-xs font-medium tracking-[0.2em] uppercase text-help-500/65 font-body">{cms(cmsData, 'over_ons_samenwerkingen', 'subtitle', 'Impact')}</span>
+            <span className="text-xs font-medium tracking-[0.2em] uppercase text-help-500/65 font-body">
+              {cms(cmsData, 'over_ons_samenwerkingen', 'subtitle', t('about.partners.label'))}
+            </span>
             <div className="h-px w-8 bg-help-500/50" />
           </motion.div>
           <motion.h2
@@ -721,10 +732,10 @@ function SamenwerkingenSection({ cms: cmsData }: { cms: ContentMap }) {
             className="font-heading font-bold text-white mb-4"
             style={{ fontSize: 'clamp(1.8rem, 4.5vw, 3rem)', lineHeight: 1.12, letterSpacing: '-0.022em' }}
           >
-            {cms(cmsData, 'over_ons_samenwerkingen', 'title', 'Samenwerkingen')}
+            {cms(cmsData, 'over_ons_samenwerkingen', 'title', t('about.partners.heading'))}
           </motion.h2>
           <motion.p variants={fadeInUp} className="text-white/45 font-body max-w-xl mx-auto leading-relaxed" style={{ fontSize: 'clamp(0.88rem, 1.8vw, 0.98rem)' }}>
-            {cms(cmsData, 'over_ons_samenwerkingen', 'content', 'Project HELP werkt samen met organisaties die ook geloven in de kracht van jongeren.')}
+            {cms(cmsData, 'over_ons_samenwerkingen', 'content', t('about.partners.body'))}
           </motion.p>
         </motion.div>
 
@@ -757,7 +768,7 @@ function SamenwerkingenSection({ cms: cmsData }: { cms: ContentMap }) {
 // 9. Workshop CTA
 // ─────────────────────────────────────────────────────────────
 
-function WorkshopCTA({ cms: cmsData }: { cms: ContentMap }) {
+function WorkshopCTA({ cms: cmsData, t }: { cms: ContentMap; t: TFn }) {
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, viewportOnce);
 
@@ -775,11 +786,7 @@ function WorkshopCTA({ cms: cmsData }: { cms: ContentMap }) {
       <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-help-500/18 to-transparent" />
 
       <div className="relative z-10 max-w-3xl mx-auto px-5 sm:px-8 text-center" ref={ref}>
-        <motion.div
-          variants={staggerContainer}
-          initial="hidden"
-          animate={isInView ? 'visible' : 'hidden'}
-        >
+        <motion.div variants={staggerContainer} initial="hidden" animate={isInView ? 'visible' : 'hidden'}>
           <motion.div variants={fadeInUp} className="flex justify-center mb-8">
             <motion.div
               className="w-14 h-14 rounded-2xl flex items-center justify-center border border-help-500/20"
@@ -792,25 +799,25 @@ function WorkshopCTA({ cms: cmsData }: { cms: ContentMap }) {
           </motion.div>
 
           <motion.h2 variants={fadeInUp} className="font-heading font-bold text-white mb-4" style={{ fontSize: 'clamp(1.8rem, 4.5vw, 3rem)', lineHeight: 1.12, letterSpacing: '-0.022em' }}>
-            {cms(cmsData, 'workshop_cta', 'title', 'Workshop aanvragen?')}
+            {cms(cmsData, 'workshop_cta', 'title', t('about.workshopCta.heading'))}
           </motion.h2>
           <motion.p variants={fadeInUp} className="text-white/50 font-body leading-relaxed mb-10 max-w-md mx-auto" style={{ fontSize: 'clamp(0.9rem, 2vw, 1.02rem)' }}>
-            {cms(cmsData, 'workshop_cta', 'content', 'Bent u een school, organisatie of gemeente? Neem contact op en ontdek wat Project HELP voor uw jongeren kan betekenen.')}
+            {cms(cmsData, 'workshop_cta', 'content', t('about.workshopCta.body'))}
           </motion.p>
 
           <motion.div variants={fadeInUp} className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <GlowButton href={cms(cmsData, 'workshop_cta', 'button_link', '/contact')} variant="help" size="lg">
               <MessageCircle className="w-5 h-5" />
-              {cms(cmsData, 'workshop_cta', 'button_text', 'Neem contact op')}
+              {cms(cmsData, 'workshop_cta', 'button_text', t('about.workshopCta.ctaPrimary'))}
             </GlowButton>
             <GlowButton href={cms(cmsData, 'workshop_cta', 'button_2_link', '/groei')} variant="ghost" size="lg">
-              {cms(cmsData, 'workshop_cta', 'button_2_text', 'Bekijk workshops')}
+              {cms(cmsData, 'workshop_cta', 'button_2_text', t('about.workshopCta.ctaSecondary'))}
               <ArrowRight className="w-4 h-4" />
             </GlowButton>
           </motion.div>
 
           <motion.p variants={fadeInUp} className="mt-10 text-xs text-white/22 font-body">
-            Project HELP — Wij oordelen niet maar helpen.
+            {t('about.workshopCta.footer')}
           </motion.p>
         </motion.div>
       </div>

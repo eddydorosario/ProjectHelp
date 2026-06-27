@@ -4,14 +4,22 @@ import { motion, useScroll, useTransform } from 'framer-motion';
 import { useRef } from 'react';
 import SectionContainer from '@/components/layout/SectionContainer';
 import HeroQuoteOverlay from './HeroQuoteOverlay';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
 export default function QuoteSection() {
   const ref = useRef<HTMLDivElement>(null);
+  const { t } = usePublicLocale();
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ['start end', 'end start'],
   });
   const y = useTransform(scrollYProgress, [0, 1], ['-8%', '8%']);
+
+  const stats = [
+    { value: t('home.quote.stat1Value'), detail: t('home.quote.stat1Detail') },
+    { value: t('home.quote.stat2Value'), detail: t('home.quote.stat2Detail') },
+    { value: t('home.quote.stat3Value'), detail: t('home.quote.stat3Detail') },
+  ];
 
   return (
     <section ref={ref} className="relative py-20 sm:py-32 overflow-hidden">
@@ -34,18 +42,14 @@ export default function QuoteSection() {
       <SectionContainer maxWidth="md" padding="sm">
         <div className="text-center space-y-6">
           <HeroQuoteOverlay
-            quote="Je bent niet alleen."
+            quote={t('home.quote.headline')}
             accentColor="ocean"
           />
 
           <motion.div
             className="flex flex-col sm:flex-row items-center justify-center gap-8 mt-12 pt-10 border-t border-white/6"
           >
-            {[
-              { value: 'Elke dag', detail: 'zijn er jongeren die in stilte vechten' },
-              { value: 'Jij ook', detail: 'verdient het om gehoord te worden' },
-              { value: 'Wij zijn er', detail: 'zonder oordeel, zonder labels' },
-            ].map((item, i) => (
+            {stats.map((item, i) => (
               <motion.div
                 key={i}
                 initial={{ opacity: 0, y: 20 }}

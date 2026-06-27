@@ -5,9 +5,17 @@ import { motion } from 'framer-motion';
 import { viewportOnce, staggerContainer, fadeInUp } from '@/lib/animations';
 import { MessageCircle, Heart, Phone } from 'lucide-react';
 import SupportModal from '@/components/support/SupportModal';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
 export default function SupportCTA() {
   const [modalOpen, setModalOpen] = useState(false);
+  const { t } = usePublicLocale();
+
+  const features = [
+    { icon: Phone,         label: t('story.support.feature1') },
+    { icon: Heart,         label: t('story.support.feature2') },
+    { icon: MessageCircle, label: t('story.support.feature3') },
+  ];
 
   return (
     <>
@@ -42,19 +50,15 @@ export default function SupportCTA() {
           </motion.div>
 
           <motion.h2 variants={fadeInUp} className="font-heading font-bold text-white leading-snug mb-4" style={{ fontSize: 'clamp(1.5rem, 4vw, 2.5rem)' }}>
-            Praat met iemand.
+            {t('story.support.heading')}
           </motion.h2>
 
           <motion.p variants={fadeInUp} className="text-white/50 font-body text-base leading-relaxed mb-10 max-w-md mx-auto">
-            Dit verhaal raakt je? Je hoeft het niet alleen te houden. Wij luisteren — zonder oordeel, altijd.
+            {t('story.support.tagline')}
           </motion.p>
 
           <motion.div variants={fadeInUp} className="flex flex-wrap items-center justify-center gap-5 mb-10">
-            {[
-              { icon: Phone, label: 'Anoniem' },
-              { icon: Heart, label: 'Zonder oordeel' },
-              { icon: MessageCircle, label: 'Echte mensen' },
-            ].map(({ icon: Icon, label }) => (
+            {features.map(({ icon: Icon, label }) => (
               <div key={label} className="flex items-center gap-2 text-sm text-white/45 font-body">
                 <Icon className="w-4 h-4 text-ember-500/70" />
                 {label}
@@ -74,12 +78,12 @@ export default function SupportCTA() {
               whileTap={{ scale: 0.97 }}
             >
               <MessageCircle className="w-5 h-5" />
-              Praat met ons
+              {t('story.support.cta')}
             </motion.button>
           </motion.div>
 
           <motion.p variants={fadeInUp} className="mt-10 text-xs text-white/20 font-body">
-            Project HELP &mdash; Wij oordelen niet maar helpen.
+            {t('story.support.footer')}
           </motion.p>
         </motion.div>
       </section>
@@ -87,7 +91,7 @@ export default function SupportCTA() {
       <SupportModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        message="Dit verhaal raakt je? Je hoeft het niet alleen te houden. Wij luisteren — zonder oordeel, altijd."
+        message={t('story.support.tagline')}
       />
     </>
   );

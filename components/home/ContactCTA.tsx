@@ -1,25 +1,25 @@
 'use client';
 
-import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { useInView } from 'framer-motion';
-import { useRef } from 'react';
+import { useState, useRef } from 'react';
+import { motion, useInView } from 'framer-motion';
 import SectionContainer from '@/components/layout/SectionContainer';
 import GlowButton from '@/components/ui/GlowButton';
 import { staggerContainer, fadeInUp, viewportOnce } from '@/lib/animations';
 import { MessageCircle, Shield, Heart } from 'lucide-react';
 import SupportModal from '@/components/support/SupportModal';
-
-const assurances = [
-  { icon: Shield, text: '100% anoniem' },
-  { icon: Heart, text: 'Zonder oordeel' },
-  { icon: MessageCircle, text: 'Echte mensen' },
-];
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
 export default function ContactCTA() {
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, viewportOnce);
   const [modalOpen, setModalOpen] = useState(false);
+  const { t } = usePublicLocale();
+
+  const assurances = [
+    { icon: Shield, text: t('home.contactCta.assurance1') },
+    { icon: Heart,   text: t('home.contactCta.assurance2') },
+    { icon: MessageCircle, text: t('home.contactCta.assurance3') },
+  ];
 
   return (
     <>
@@ -60,12 +60,11 @@ export default function ContactCTA() {
             </motion.div>
 
             <motion.h2 variants={fadeInUp} className="font-heading font-bold text-display-xl text-white mb-4">
-              Klaar om te praten?
+              {t('home.contactCta.heading')}
             </motion.h2>
 
             <motion.p variants={fadeInUp} className="text-white/50 font-body text-base sm:text-lg leading-relaxed mb-10 max-w-md mx-auto">
-              Je hoeft geen reden te hebben. Je hoeft het niet uit te kunnen leggen.
-              Je mag gewoon beginnen.
+              {t('home.contactCta.tagline')}
             </motion.p>
 
             {/* Assurances */}
@@ -86,10 +85,10 @@ export default function ContactCTA() {
                 onClick={() => setModalOpen(true)}
               >
                 <MessageCircle className="w-5 h-5" />
-                Start het gesprek
+                {t('home.contactCta.ctaPrimary')}
               </GlowButton>
               <GlowButton href="/verborgen-gevechten" variant="ghost" size="lg">
-                Hidden Battles
+                {t('home.contactCta.ctaSecondary')}
               </GlowButton>
             </motion.div>
 
@@ -98,7 +97,7 @@ export default function ContactCTA() {
               variants={fadeInUp}
               className="mt-10 text-xs text-white/25 font-body"
             >
-              Project HELP &mdash; Wij oordelen niet maar helpen.
+              {t('home.contactCta.footer')}
             </motion.p>
           </motion.div>
         </div>

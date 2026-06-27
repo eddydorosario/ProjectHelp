@@ -1,16 +1,18 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import Link from 'next/link';
 import ScrollIndicator from '@/components/ui/ScrollIndicator';
 import { ArrowRight, MessageCircle } from 'lucide-react';
-import { staggerContainer, fadeInUp, cinematicReveal } from '@/lib/animations';
+import { staggerContainer, cinematicReveal } from '@/lib/animations';
 import SupportModal from '@/components/support/SupportModal';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
 export default function CinematicHero() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const { t } = usePublicLocale();
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -70,7 +72,7 @@ export default function CinematicHero() {
           >
             <div className="h-px w-8 bg-help-500/60" />
             <span className="text-xs font-body font-medium tracking-[0.25em] uppercase text-help-500/80">
-              Project HELP
+              {t('home.hero.label')}
             </span>
             <div className="h-px w-8 bg-help-500/60" />
           </motion.div>
@@ -87,14 +89,14 @@ export default function CinematicHero() {
               className="font-heading font-bold leading-[1.05] tracking-[-0.03em] text-white"
               style={{ fontSize: 'clamp(2.8rem, 9vw, 6.5rem)' }}
             >
-              Sommige gevechten
+              {t('home.hero.headline1')}
             </motion.h1>
             <motion.h1
               variants={cinematicReveal}
               className="font-heading font-bold leading-[1.05] tracking-[-0.03em]"
               style={{ fontSize: 'clamp(2.8rem, 9vw, 6.5rem)' }}
             >
-              <span className="gradient-text-help text-glow-help">zie je niet.</span>
+              <span className="gradient-text-help text-glow-help">{t('home.hero.headline2')}</span>
             </motion.h1>
           </motion.div>
 
@@ -105,7 +107,7 @@ export default function CinematicHero() {
             transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.9 }}
             className="text-white/50 text-base sm:text-lg font-body mb-12 max-w-xl mx-auto leading-relaxed"
           >
-            Wij oordelen niet maar helpen. Een veilige plek voor jouw verhaal, jouw gevoel, jouw groei.
+            {t('home.hero.tagline')}
           </motion.p>
 
           {/* CTA buttons */}
@@ -131,7 +133,7 @@ export default function CinematicHero() {
               whileTap={{ scale: 0.98 }}
             >
               <MessageCircle className="w-5 h-5" />
-              Praat met ons
+              {t('home.hero.ctaPrimary')}
               <motion.span
                 className="inline-flex"
                 animate={{ x: [0, 4, 0] }}
@@ -149,7 +151,7 @@ export default function CinematicHero() {
                 transition-all duration-300
               "
             >
-              Hidden Battles
+              {t('home.hero.ctaSecondary')}
             </Link>
           </motion.div>
 
@@ -161,9 +163,9 @@ export default function CinematicHero() {
             className="mt-16 flex items-center justify-center gap-8 sm:gap-12"
           >
             {[
-              { number: '1 op 3', label: 'jongeren kampt in stilte' },
-              { number: '24/7',   label: 'beschikbaar voor jou' },
-              { number: '100%',   label: 'anoniem & veilig' },
+              { number: t('home.hero.stat1Number'), label: t('home.hero.stat1Label') },
+              { number: t('home.hero.stat2Number'), label: t('home.hero.stat2Label') },
+              { number: t('home.hero.stat3Number'), label: t('home.hero.stat3Label') },
             ].map((stat) => (
               <div key={stat.label} className="text-center">
                 <div className="font-heading font-bold text-lg sm:text-2xl gradient-text-help">{stat.number}</div>
@@ -178,7 +180,7 @@ export default function CinematicHero() {
           className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10"
           style={{ opacity: opacityFade }}
         >
-          <ScrollIndicator label="Ontdek meer" />
+          <ScrollIndicator label={t('home.hero.scroll')} />
         </motion.div>
 
         {/* Bottom vignette */}

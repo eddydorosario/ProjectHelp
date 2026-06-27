@@ -8,6 +8,8 @@ import SectionContainer from '@/components/layout/SectionContainer';
 import { staggerContainer, fadeInUp, viewportOnce } from '@/lib/animations';
 import { CalendarDays, MapPin, ArrowRight, Users, Ticket } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
+import { LOCALE_LANG_TAG } from '@/lib/i18n/config';
 
 interface EventRow {
   id: string;
@@ -24,26 +26,40 @@ interface EventRow {
   price_cents: number | null;
 }
 
-function fmtDate(iso: string | null) {
-  if (!iso) return 'Binnenkort';
+interface EventCardLabels {
+  featured: string;
+  free: string;
+  fullyBooked: string;
+  view: string;
+  full: string;
+  soon: string;
+}
+
+function fmtDate(iso: string | null, langTag: string, fallback: string) {
+  if (!iso) return fallback;
   try {
-    return new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso));
+    return new Intl.DateTimeFormat(langTag, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso));
   } catch { return iso; }
 }
 
-function fmtTime(iso: string | null) {
+function fmtTime(iso: string | null, langTag: string) {
   if (!iso) return null;
   try {
-    return new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+    return new Intl.DateTimeFormat(langTag, { hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
   } catch { return null; }
 }
 
 const EVENT_TYPE_LABELS: Record<string, string> = {
-  workshop: 'Workshop', event: 'Evenement', training: 'Training',
+  workshop: 'Workshop', event: 'Event', training: 'Training',
   webinar: 'Webinar', seminar: 'Seminar', meetup: 'Meetup',
 };
 
-function EventCard({ event, registrationCount }: { event: EventRow; registrationCount: number }) {
+function EventCard({ event, registrationCount, labels, langTag }: {
+  event: EventRow;
+  registrationCount: number;
+  labels: EventCardLabels;
+  langTag: string;
+}) {
   const spots = event.max_participants != null ? event.max_participants - registrationCount : null;
   const isFull = spots !== null && spots <= 0;
   const almostFull = spots !== null && spots > 0 && spots <= 5;
@@ -72,7 +88,7 @@ function EventCard({ event, registrationCount }: { event: EventRow; registration
           <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
             {event.featured && (
               <span className="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-500/30 text-amber-300 font-body backdrop-blur-sm">
-                Uitgelicht
+                {labels.featured}
               </span>
             )}
             {event.event_type && EVENT_TYPE_LABELS[event.event_type] && (
@@ -82,19 +98,23 @@ function EventCard({ event, registrationCount }: { event: EventRow; registration
             )}
             {isFree && (
               <span className="text-[10px] font-medium px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/25 text-emerald-300 font-body backdrop-blur-sm">
-                Gratis
+                {labels.free}
               </span>
             )}
           </div>
 
           {isFull && (
             <div className="absolute top-3 right-3">
-              <span className="text-[10px] font-medium px-2 py-0.5 rounded-lg bg-rose-500/20 border border-rose-500/30 text-rose-300 font-body backdrop-blur-sm">Volgeboekt</span>
+              <span className="text-[10px] font-medium px-2 py-0.5 rounded-lg bg-rose-500/20 border border-rose-500/30 text-rose-300 font-body backdrop-blur-sm">
+                {labels.fullyBooked}
+              </span>
             </div>
           )}
           {almostFull && !isFull && (
             <div className="absolute top-3 right-3">
-              <span className="text-[10px] font-medium px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-500/30 text-amber-300 font-body backdrop-blur-sm">Nog {spots} plekken</span>
+              <span className="text-[10px] font-medium px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-500/30 text-amber-300 font-body backdrop-blur-sm">
+                {spots}
+              </span>
             </div>
           )}
 
@@ -108,9 +128,9 @@ function EventCard({ event, registrationCount }: { event: EventRow; registration
           {event.start_date && (
             <div className="flex items-center gap-1.5 text-[11px] text-ember-400/80 font-body font-medium mb-2.5">
               <CalendarDays className="w-3 h-3 flex-shrink-0" />
-              <span>{fmtDate(event.start_date)}</span>
-              {fmtTime(event.start_date) && (
-                <><span className="text-white/15">·</span><span className="text-white/35">{fmtTime(event.start_date)}</span></>
+              <span>{fmtDate(event.start_date, langTag, labels.soon)}</span>
+              {fmtTime(event.start_date, langTag) && (
+                <><span className="text-white/15">·</span><span className="text-white/35">{fmtTime(event.start_date, langTag)}</span></>
               )}
             </div>
           )}
@@ -135,12 +155,12 @@ function EventCard({ event, registrationCount }: { event: EventRow; registration
               )}
               {spots !== null && !isFull && (
                 <span className="flex items-center gap-1 text-[11px] text-white/22 font-body">
-                  <Users className="w-3 h-3 flex-shrink-0" />{spots} vrij
+                  <Users className="w-3 h-3 flex-shrink-0" />{spots}
                 </span>
               )}
             </div>
             <span className={`text-[11px] font-medium font-body flex items-center gap-1 transition-all duration-200 ${isFull ? 'text-white/18' : 'text-ember-400 group-hover:gap-1.5'}`}>
-              {isFull ? 'Vol' : 'Bekijk'}
+              {isFull ? labels.full : labels.view}
               {!isFull && <ArrowRight className="w-3 h-3" />}
             </span>
           </div>
@@ -158,6 +178,17 @@ export default function EventsPreview() {
   const [events, setEvents] = useState<EventRow[]>([]);
   const [regCounts, setRegCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
+  const { t, locale } = usePublicLocale();
+  const langTag = LOCALE_LANG_TAG[locale];
+
+  const cardLabels: EventCardLabels = {
+    featured:    t('home.events.featured'),
+    free:        t('home.events.free'),
+    fullyBooked: t('home.events.fullyBooked'),
+    view:        t('home.events.view'),
+    full:        t('home.events.full'),
+    soon:        t('home.events.soon'),
+  };
 
   useEffect(() => {
     (async () => {
@@ -205,20 +236,22 @@ export default function EventsPreview() {
       <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportOnce} className="mb-10">
         <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-4">
           <div className="h-px w-8 bg-ember-500/50" />
-          <span className="text-xs font-medium tracking-[0.2em] uppercase text-ember-400/60 font-body">Komende events</span>
+          <span className="text-xs font-medium tracking-[0.2em] uppercase text-ember-400/60 font-body">
+            {t('home.events.label')}
+          </span>
         </motion.div>
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <motion.h2 variants={fadeInUp} className="font-heading font-bold text-white"
             style={{ fontSize: 'clamp(1.8rem, 5vw, 3.2rem)', lineHeight: 1.1, letterSpacing: '-0.025em' }}
           >
-            Events &{' '}
+            {t('home.events.headline1')}{' '}
             <span style={{ background: 'linear-gradient(135deg, #f97316 0%, #fb923c 50%, #fbbf24 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
-              Workshops
+              {t('home.events.headline2')}
             </span>
           </motion.h2>
           <motion.div variants={fadeInUp}>
             <Link href="/events" className="inline-flex items-center gap-2 text-sm font-medium text-ember-400/70 hover:text-ember-300 transition-colors group">
-              Alle events
+              {t('home.events.viewAll')}
               <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
             </Link>
           </motion.div>
@@ -237,7 +270,7 @@ export default function EventsPreview() {
         >
           {events.map(ev => (
             <motion.div key={ev.id} variants={fadeInUp}>
-              <EventCard event={ev} registrationCount={regCounts[ev.id] ?? 0} />
+              <EventCard event={ev} registrationCount={regCounts[ev.id] ?? 0} labels={cardLabels} langTag={langTag} />
             </motion.div>
           ))}
         </motion.div>
@@ -249,7 +282,7 @@ export default function EventsPreview() {
           className="group inline-flex items-center gap-2.5 px-6 py-3 rounded-xl border border-white/8 bg-white/[0.03] text-white/50 hover:text-white/80 hover:border-ember-500/25 hover:bg-ember-500/5 text-sm font-body transition-all duration-300"
         >
           <Ticket className="w-4 h-4" />
-          Bekijk alle komende events
+          {t('home.events.cta')}
           <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
         </Link>
       </motion.div>

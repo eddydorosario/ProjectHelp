@@ -19,7 +19,7 @@ export default function HiddenBattlesPage() {
   const [activeCategory, setActiveCategory] = useState<StoryCategory | null>(null);
   const [allStories, setAllStories] = useState<Story[]>([]);
   const [loading, setLoading] = useState(true);
-  const { organizationId } = usePublicLocale();
+  const { organizationId, t } = usePublicLocale();
 
   const heroRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
@@ -107,7 +107,7 @@ export default function HiddenBattlesPage() {
               <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-7">
                 <div className="h-px w-10 bg-gradient-to-r from-ocean-500/60 to-transparent" />
                 <span className="text-xs font-medium tracking-[0.25em] uppercase text-ocean-400/65 font-body">
-                  Hidden Battles
+                  {t('stories.hero.label')}
                 </span>
               </motion.div>
 
@@ -117,21 +117,20 @@ export default function HiddenBattlesPage() {
                 className="font-heading font-bold text-white mb-6"
                 style={{ fontSize: 'clamp(2.4rem, 8vw, 5.5rem)', lineHeight: 1.04, letterSpacing: '-0.03em' }}
               >
-                Sommige gevechten<br />
+                {t('stories.hero.headline1')}<br />
                 <span style={{
                   background: 'linear-gradient(135deg, #93c5fd 0%, #60a5fa 40%, #3b82f6 100%)',
                   WebkitBackgroundClip: 'text',
                   WebkitTextFillColor: 'transparent',
                   backgroundClip: 'text',
                 }}>
-                  zie je niet.
+                  {t('stories.hero.headline2')}
                 </span>
               </motion.h1>
 
               {/* Subline */}
               <motion.p variants={fadeInUp} className="text-white/45 font-body leading-relaxed max-w-lg" style={{ fontSize: 'clamp(0.95rem, 2vw, 1.1rem)' }}>
-                Echte verhalen van jongeren. Geen filters, geen perfectie —
-                alleen eerlijkheid en herkenning.
+                {t('stories.hero.tagline')}
               </motion.p>
 
               {/* Stat strip */}
@@ -141,9 +140,9 @@ export default function HiddenBattlesPage() {
                   className="flex items-center gap-6 sm:gap-10 mt-10 pt-10 border-t border-white/6"
                 >
                   {[
-                    { num: `${allStories.length}`, label: 'verhalen' },
-                    { num: '100%', label: 'anoniem' },
-                    { num: 'Altijd', label: 'veilig' },
+                    { num: `${allStories.length}`, label: t('stories.hero.statLabel') },
+                    { num: t('stories.hero.stat2'),  label: t('stories.hero.stat2Label') },
+                    { num: t('stories.hero.stat3'),  label: t('stories.hero.stat3Label') },
                   ].map((s) => (
                     <div key={s.label}>
                       <div className="font-heading font-bold text-xl sm:text-2xl text-ocean-400">{s.num}</div>
@@ -170,7 +169,7 @@ export default function HiddenBattlesPage() {
             >
               <div className="h-px w-6 bg-ember-500/40" />
               <span className="text-xs font-medium tracking-[0.2em] uppercase text-ember-400/55 font-body">
-                Uitgelicht verhaal
+                {t('stories.featured')}
               </span>
             </motion.div>
             <StoryCard story={featured} featured />
@@ -189,7 +188,7 @@ export default function HiddenBattlesPage() {
           >
             <div className="h-px w-6 bg-white/20" />
             <span className="text-xs font-medium tracking-[0.2em] uppercase text-white/30 font-body">
-              Alle verhalen
+              {t('stories.filterLabel')}
             </span>
           </motion.div>
 
@@ -211,7 +210,7 @@ export default function HiddenBattlesPage() {
                 }
               `}
             >
-              Alles
+              {t('stories.filterAll')}
             </button>
             {ALL_CATEGORIES.map((cat) => {
               const color = CATEGORY_COLORS[cat];
@@ -274,7 +273,7 @@ export default function HiddenBattlesPage() {
               className="text-center py-20"
             >
               <p className="text-white/25 font-body text-sm">
-                Geen verhalen in deze categorie. Binnenkort meer.
+                {t('stories.emptyCategory')}
               </p>
             </motion.div>
           )}
@@ -295,13 +294,13 @@ export default function HiddenBattlesPage() {
             className="max-w-lg mx-auto text-center relative z-10"
           >
             <p className="text-white/30 font-body text-xs tracking-[0.2em] uppercase mb-4">
-              Jouw verhaal telt ook
+              {t('stories.cta.label')}
             </p>
             <h2 className="font-heading font-bold text-white mb-5" style={{ fontSize: 'clamp(1.5rem, 4vw, 2.2rem)', letterSpacing: '-0.02em' }}>
-              Wil jij jouw verhaal delen?
+              {t('stories.cta.heading')}
             </h2>
             <p className="text-white/40 font-body text-sm leading-relaxed mb-8">
-              Anoniem. Veilig. Op jouw tempo. Jouw ervaring kan iemand anders helpen zich minder alleen te voelen.
+              {t('stories.cta.tagline')}
             </p>
             <motion.a
               href="/contact"
@@ -309,7 +308,7 @@ export default function HiddenBattlesPage() {
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.98 }}
             >
-              Deel jouw verhaal
+              {t('stories.cta.button')}
             </motion.a>
           </motion.div>
         </section>

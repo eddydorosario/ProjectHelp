@@ -7,6 +7,7 @@ import AppLayout from '@/components/layout/AppLayout';
 import PageWrapper from '@/components/layout/PageWrapper';
 import { supabase } from '@/lib/supabase';
 import { fadeInUp, staggerContainer, viewportOnce } from '@/lib/animations';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 import {
   Calendar, MapPin, ArrowRight, GalleryHorizontal, Star,
   Heart, BookOpen, User, Zap, ChevronRight, Building2,
@@ -28,10 +29,12 @@ interface WorkshopRow {
   published: boolean;
 }
 
-function formatDate(d: string | null) {
+type TFn = (key: string) => string;
+
+function formatDate(d: string | null, lang = 'nl-NL') {
   if (!d) return null;
   try {
-    return new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(d));
+    return new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(d));
   } catch { return d; }
 }
 
@@ -80,7 +83,7 @@ function GalleryStrip({ images, title }: { images: string[]; title: string }) {
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
 
-function WorkshopRequestForm() {
+function WorkshopRequestForm({ t }: { t: TFn }) {
   const [form, setForm] = useState({
     school: '', contactpersoon: '', stad: '', email: '',
     telefoon: '', onderwerp: '', leeftijdsgroep: '', preferred_date: '', bericht: '',
@@ -101,9 +104,9 @@ function WorkshopRequestForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (honeypot) return; // bot detected
+    if (honeypot) return;
     if (!form.email.trim() || !form.school.trim() || !form.contactpersoon.trim()) {
-      setError('Vul school/organisatie, contactpersoon en e-mail in.');
+      setError(t('workshops.form.error'));
       return;
     }
     setSending(true); setError('');
@@ -114,11 +117,11 @@ function WorkshopRequestForm() {
         body: JSON.stringify({ ...form, _hp: honeypot }),
       });
       const data = await res.json();
-      if (!res.ok || !data.ok) throw new Error(data.error ?? 'Onbekende fout');
+      if (!res.ok || !data.ok) throw new Error(data.error ?? t('contact.form.errorUnknown'));
       setSent(true);
-      showToast('success', 'Aanvraag verstuurd! Check je e-mail voor een bevestiging.');
+      showToast('success', t('workshops.form.successHeading'));
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Er ging iets mis. Probeer opnieuw.';
+      const msg = err instanceof Error ? err.message : t('contact.form.toastError');
       setError(msg);
       showToast('error', msg);
     } finally {
@@ -132,9 +135,9 @@ function WorkshopRequestForm() {
         <div className="w-14 h-14 rounded-2xl bg-teal-500/15 border border-teal-500/25 flex items-center justify-center mx-auto mb-5">
           <Heart className="w-6 h-6 text-teal-400" />
         </div>
-        <h3 className="font-heading font-bold text-white text-xl mb-3">Aanvraag ontvangen!</h3>
+        <h3 className="font-heading font-bold text-white text-xl mb-3">{t('workshops.form.successHeading')}</h3>
         <p className="text-white/45 font-body text-sm leading-relaxed max-w-xs mx-auto">
-          We nemen binnen 2 werkdagen contact met je op. Je ontvangt ook een bevestigingsmail.
+          {t('workshops.form.successBody')}
         </p>
       </motion.div>
     );
@@ -145,7 +148,6 @@ function WorkshopRequestForm() {
 
   return (
     <>
-      {/* Toast */}
       <AnimatePresence>
         {toast && (
           <motion.div
@@ -166,7 +168,6 @@ function WorkshopRequestForm() {
       </AnimatePresence>
 
       <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-        {/* Honeypot — hidden from humans */}
         <input
           type="text"
           name="_hp"
@@ -180,62 +181,62 @@ function WorkshopRequestForm() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <div>
-            <label className={lc}>School / Organisatie *</label>
-            <input className={ic} value={form.school} onChange={set('school')} placeholder="Naam van de school of organisatie" required />
+            <label className={lc}>{t('workshops.form.schoolLabel')}</label>
+            <input className={ic} value={form.school} onChange={set('school')} placeholder={t('workshops.form.schoolPlaceholder')} required />
           </div>
           <div>
-            <label className={lc}>Contactpersoon *</label>
-            <input className={ic} value={form.contactpersoon} onChange={set('contactpersoon')} placeholder="Jouw naam" required />
-          </div>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <div>
-            <label className={lc}>Stad</label>
-            <input className={ic} value={form.stad} onChange={set('stad')} placeholder="Waar ben je gevestigd?" />
-          </div>
-          <div>
-            <label className={lc}>E-mailadres *</label>
-            <input className={ic} type="email" value={form.email} onChange={set('email')} placeholder="jouw@email.nl" required />
+            <label className={lc}>{t('workshops.form.contactLabel')}</label>
+            <input className={ic} value={form.contactpersoon} onChange={set('contactpersoon')} placeholder={t('workshops.form.contactPlaceholder')} required />
           </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <div>
-            <label className={lc}>Telefoonnummer</label>
-            <input className={ic} type="tel" value={form.telefoon} onChange={set('telefoon')} placeholder="+31 6 …" />
+            <label className={lc}>{t('workshops.form.cityLabel')}</label>
+            <input className={ic} value={form.stad} onChange={set('stad')} placeholder={t('workshops.form.cityPlaceholder')} />
           </div>
           <div>
-            <label className={lc}>Gewenste datum</label>
+            <label className={lc}>{t('workshops.form.emailLabel')}</label>
+            <input className={ic} type="email" value={form.email} onChange={set('email')} placeholder={t('workshops.form.emailPlaceholder')} required />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            <label className={lc}>{t('workshops.form.phoneLabel')}</label>
+            <input className={ic} type="tel" value={form.telefoon} onChange={set('telefoon')} placeholder={t('workshops.form.phonePlaceholder')} />
+          </div>
+          <div>
+            <label className={lc}>{t('workshops.form.dateLabel')}</label>
             <input className={ic} type="date" value={form.preferred_date} onChange={set('preferred_date')} />
           </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <div>
-            <label className={lc}>Workshop onderwerp</label>
+            <label className={lc}>{t('workshops.form.topicLabel')}</label>
             <select className={ic} value={form.onderwerp} onChange={set('onderwerp')}>
-              <option value="">Kies een onderwerp…</option>
-              <option value="mentale_gezondheid">Mentale gezondheid &amp; veerkracht</option>
-              <option value="identiteit">Identiteit &amp; zelfwaarde</option>
-              <option value="sociale_druk">Sociale druk &amp; peergroep</option>
-              <option value="relaties">Relaties &amp; grenzen</option>
-              <option value="toekomst">Toekomst &amp; stress</option>
-              <option value="anders">Anders</option>
+              <option value="">{t('workshops.form.topicPlaceholder')}</option>
+              <option value="mentale_gezondheid">{t('workshops.form.topic1')}</option>
+              <option value="identiteit">{t('workshops.form.topic2')}</option>
+              <option value="sociale_druk">{t('workshops.form.topic3')}</option>
+              <option value="relaties">{t('workshops.form.topic4')}</option>
+              <option value="toekomst">{t('workshops.form.topic5')}</option>
+              <option value="anders">{t('workshops.form.topic6')}</option>
             </select>
           </div>
           <div>
-            <label className={lc}>Leeftijdsgroep jongeren</label>
+            <label className={lc}>{t('workshops.form.ageLabel')}</label>
             <select className={ic} value={form.leeftijdsgroep} onChange={set('leeftijdsgroep')}>
-              <option value="">Kies leeftijdsgroep…</option>
-              <option value="10_12">10–12 jaar (basisschool)</option>
-              <option value="12_15">12–15 jaar (onderbouw)</option>
-              <option value="15_18">15–18 jaar (bovenbouw)</option>
-              <option value="18_25">18–25 jaar (MBO / HBO)</option>
-              <option value="gemengd">Gemengde groep</option>
+              <option value="">{t('workshops.form.agePlaceholder')}</option>
+              <option value="10_12">{t('workshops.form.age1')}</option>
+              <option value="12_15">{t('workshops.form.age2')}</option>
+              <option value="15_18">{t('workshops.form.age3')}</option>
+              <option value="18_25">{t('workshops.form.age4')}</option>
+              <option value="gemengd">{t('workshops.form.age5')}</option>
             </select>
           </div>
         </div>
         <div>
-          <label className={lc}>Bericht (optioneel)</label>
-          <textarea className={ic} rows={4} value={form.bericht} onChange={set('bericht')} placeholder="Vertel iets meer over jullie situatie of wensen…" />
+          <label className={lc}>{t('workshops.form.msgLabel')}</label>
+          <textarea className={ic} rows={4} value={form.bericht} onChange={set('bericht')} placeholder={t('workshops.form.msgPlaceholder')} />
         </div>
         {error && (
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-rose-400 text-sm font-body flex items-center gap-2">
@@ -256,14 +257,14 @@ function WorkshopRequestForm() {
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
             </svg>
           )}
-          {sending ? 'Versturen…' : 'Workshop aanvragen'}
+          {sending ? t('workshops.form.submitting') : t('workshops.form.submit')}
         </motion.button>
       </form>
     </>
   );
 }
 
-function WorkshopCard({ title, description, category, image, date, location, featured, href }: { title: string; description?: string; category?: string; image?: string; date?: string; location?: string; featured?: boolean; href?: string }) {
+function WorkshopCard({ title, description, category, image, date, location, featured, href, featuredLabel }: { title: string; description?: string; category?: string; image?: string; date?: string; location?: string; featured?: boolean; href?: string; featuredLabel?: string }) {
   const inner = (
     <div className="rounded-2xl overflow-hidden border border-teal-500/10 hover:border-teal-500/22 transition-all duration-500 group" style={{ background: 'linear-gradient(160deg, rgba(10,16,14,0.98) 0%, rgba(8,12,10,1) 100%)' }}>
       <div className="relative h-48 overflow-hidden">
@@ -273,7 +274,7 @@ function WorkshopCard({ title, description, category, image, date, location, fea
           <div className="w-full h-full bg-teal-900/15 flex items-center justify-center"><GalleryHorizontal className="w-8 h-8 text-teal-500/20" /></div>
         )}
         <div className="absolute top-3 left-3 flex gap-1.5">
-          {featured && <span className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-teal-500/20 border border-teal-500/30 text-teal-300 font-body"><Star className="w-2.5 h-2.5 fill-teal-300" strokeWidth={0} />Uitgelicht</span>}
+          {featured && <span className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-teal-500/20 border border-teal-500/30 text-teal-300 font-body"><Star className="w-2.5 h-2.5 fill-teal-300" strokeWidth={0} />{featuredLabel ?? 'Featured'}</span>}
           {category && <span className="text-[10px] font-medium px-2 py-0.5 rounded-lg border text-teal-400 border-teal-500/25 bg-teal-500/8 font-body">{category}</span>}
         </div>
       </div>
@@ -286,27 +287,13 @@ function WorkshopCard({ title, description, category, image, date, location, fea
             {location && <span className="flex items-center gap-1.5"><MapPin className="w-3 h-3" />{location}</span>}
           </div>
         )}
-        {href && <span className="inline-flex items-center gap-1 text-xs text-teal-400/60 group-hover:text-teal-300 font-body transition-colors"><ArrowRight className="w-3 h-3" />Meer info</span>}
+        {href && <span className="inline-flex items-center gap-1 text-xs text-teal-400/60 group-hover:text-teal-300 font-body transition-colors"><ArrowRight className="w-3 h-3" /></span>}
       </div>
     </div>
   );
   if (href) return <Link href={href} className="block">{inner}</Link>;
   return inner;
 }
-
-const CATEGORIES = [
-  { icon: Heart, label: 'Mentale gezondheid', desc: 'Tools voor veerkracht en emotioneel welzijn.' },
-  { icon: User, label: 'Identiteit & zelfwaarde', desc: 'Wie ben jij, buiten alle verwachtingen om?' },
-  { icon: BookOpen, label: 'Sociale druk', desc: 'Omgaan met verwachtingen en groepsdruk.' },
-  { icon: Zap, label: 'Toekomst & stress', desc: 'Richting vinden als alles onzeker voelt.' },
-];
-
-const PARTNERS = [
-  { name: 'GGD Haaglanden', type: 'Gezondheidsdienst', desc: 'Samenwerking rondom preventie en jeugdgezondheid.' },
-  { name: 'Bibliotheek Almere', type: 'Publieke instelling', desc: 'Workshops en informatiebijeenkomsten voor jongeren.' },
-  { name: 'ROC Mondriaan', type: 'MBO onderwijs', desc: "Programma's voor studenten in de Haagse regio." },
-  { name: 'Basisscholen Den Haag', type: 'Primair onderwijs', desc: 'Vroege signalering en bewustwordingssessies.' },
-];
 
 export default function WorkshopsPage() {
   const heroRef = useRef<HTMLElement>(null);
@@ -315,6 +302,28 @@ export default function WorkshopsPage() {
   const heroOpacity = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
   const [workshops, setWorkshops] = useState<WorkshopRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const { t } = usePublicLocale();
+
+  const CATEGORIES = [
+    { icon: Heart,     label: t('workshops.categories.cat1Label'), desc: t('workshops.categories.cat1Desc') },
+    { icon: User,      label: t('workshops.categories.cat2Label'), desc: t('workshops.categories.cat2Desc') },
+    { icon: BookOpen,  label: t('workshops.categories.cat3Label'), desc: t('workshops.categories.cat3Desc') },
+    { icon: Zap,       label: t('workshops.categories.cat4Label'), desc: t('workshops.categories.cat4Desc') },
+  ];
+
+  const PARTNERS = [
+    { name: 'GGD Haaglanden',        type: t('workshops.partners.label'), desc: t('workshops.partners.body') },
+    { name: 'Bibliotheek Almere',    type: t('workshops.partners.label'), desc: t('workshops.partners.body') },
+    { name: 'ROC Mondriaan',         type: t('workshops.partners.label'), desc: t('workshops.partners.body') },
+    { name: 'Basisscholen Den Haag', type: t('workshops.partners.label'), desc: t('workshops.partners.body') },
+  ];
+
+  const STATS = [
+    { num: t('workshops.impact.stat1Number'), label: t('workshops.impact.stat1Label') },
+    { num: t('workshops.impact.stat2Number'), label: t('workshops.impact.stat2Label') },
+    { num: t('workshops.impact.stat3Number'), label: t('workshops.impact.stat3Label') },
+    { num: t('workshops.impact.stat4Number'), label: t('workshops.impact.stat4Label') },
+  ];
 
   useEffect(() => {
     (async () => {
@@ -341,18 +350,18 @@ export default function WorkshopsPage() {
             <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="max-w-3xl">
               <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-6">
                 <div className="h-px w-10 bg-gradient-to-r from-teal-500/60 to-transparent" />
-                <span className="text-xs font-medium tracking-[0.25em] uppercase text-teal-400/65 font-body">Workshops</span>
+                <span className="text-xs font-medium tracking-[0.25em] uppercase text-teal-400/65 font-body">{t('workshops.hero.label')}</span>
               </motion.div>
               <motion.h1 variants={fadeInUp} className="font-heading font-bold text-white mb-6" style={{ fontSize: 'clamp(2.4rem, 8vw, 5rem)', lineHeight: 1.04, letterSpacing: '-0.03em' }}>
-                Workshops die<br />
-                <span style={{ background: 'linear-gradient(135deg, #2dd4bf 0%, #14b8a6 45%, #0d9488 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>het verschil maken.</span>
+                {t('workshops.hero.headline1')}<br />
+                <span style={{ background: 'linear-gradient(135deg, #2dd4bf 0%, #14b8a6 45%, #0d9488 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>{t('workshops.hero.headline2')}</span>
               </motion.h1>
               <motion.p variants={fadeInUp} className="text-white/45 font-body leading-relaxed max-w-lg" style={{ fontSize: 'clamp(0.95rem, 2vw, 1.1rem)' }}>
-                Project HELP trekt scholen en organisaties in om echte gesprekken te starten. Geen theorie — practice die jongeren raakt.
+                {t('workshops.hero.body')}
               </motion.p>
               <motion.div variants={fadeInUp} className="flex flex-wrap gap-4 mt-8">
-                <a href="#aanvragen" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-teal-600 to-teal-500 hover:from-teal-500 hover:to-teal-400 shadow-lg shadow-teal-900/30 transition-all">Workshop aanvragen<ArrowRight className="w-4 h-4" /></a>
-                <a href="#workshops" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-medium text-white/60 border border-white/12 hover:text-white hover:border-white/25 transition-all">Bekijk workshops<ChevronRight className="w-4 h-4" /></a>
+                <a href="#aanvragen" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-teal-600 to-teal-500 hover:from-teal-500 hover:to-teal-400 shadow-lg shadow-teal-900/30 transition-all">{t('workshops.hero.ctaPrimary')}<ArrowRight className="w-4 h-4" /></a>
+                <a href="#workshops" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-medium text-white/60 border border-white/12 hover:text-white hover:border-white/25 transition-all">{t('workshops.hero.ctaSecondary')}<ChevronRight className="w-4 h-4" /></a>
               </motion.div>
             </motion.div>
           </motion.div>
@@ -363,10 +372,10 @@ export default function WorkshopsPage() {
         <section className="py-20 sm:py-24 max-w-7xl mx-auto px-5 sm:px-8 lg:px-10">
           <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportOnce} className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
             <div>
-              <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-5"><div className="h-px w-8 bg-teal-500/40" /><span className="text-xs font-medium tracking-[0.2em] uppercase text-teal-400/55 font-body">Wat wij doen</span></motion.div>
-              <motion.h2 variants={fadeInUp} className="font-heading font-bold text-white mb-6" style={{ fontSize: 'clamp(1.6rem, 4vw, 2.4rem)', lineHeight: 1.15, letterSpacing: '-0.02em' }}>Wij gaan naar jongeren toe — niet andersom.</motion.h2>
-              <motion.p variants={fadeInUp} className="text-white/45 font-body leading-relaxed mb-6" style={{ fontSize: '1.0rem' }}>Project HELP verzorgt interactieve workshops op scholen, bij jongerencentra en voor maatschappelijke organisaties. We behandelen thema's die jongeren dagelijks raken maar zelden hardop bespreken.</motion.p>
-              <motion.p variants={fadeInUp} className="text-white/35 font-body leading-relaxed text-sm">Onze workshops zijn laagdrempelig, ervaringsgericht en altijd afgestemd op de specifieke groep. We werken met echte verhalen, niet met folders.</motion.p>
+              <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-5"><div className="h-px w-8 bg-teal-500/40" /><span className="text-xs font-medium tracking-[0.2em] uppercase text-teal-400/55 font-body">{t('workshops.whatWeDo.label')}</span></motion.div>
+              <motion.h2 variants={fadeInUp} className="font-heading font-bold text-white mb-6" style={{ fontSize: 'clamp(1.6rem, 4vw, 2.4rem)', lineHeight: 1.15, letterSpacing: '-0.02em' }}>{t('workshops.whatWeDo.heading')}</motion.h2>
+              <motion.p variants={fadeInUp} className="text-white/45 font-body leading-relaxed mb-6" style={{ fontSize: '1.0rem' }}>{t('workshops.whatWeDo.body1')}</motion.p>
+              <motion.p variants={fadeInUp} className="text-white/35 font-body leading-relaxed text-sm">{t('workshops.whatWeDo.body2')}</motion.p>
             </div>
             <motion.div variants={fadeInUp} className="grid grid-cols-2 gap-4">
               {CATEGORIES.map(cat => (
@@ -384,7 +393,7 @@ export default function WorkshopsPage() {
         <section className="py-12 border-y border-white/5">
           <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10">
             <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportOnce} className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-10">
-              {[{ num: '50+', label: 'Workshops gegeven' }, { num: '1.200+', label: 'Jongeren bereikt' }, { num: '15+', label: 'Partnerscholen' }, { num: '4', label: 'Steden actief' }].map(s => (
+              {STATS.map(s => (
                 <motion.div key={s.label} variants={fadeInUp} className="text-center">
                   <div className="font-heading font-bold text-teal-400 mb-1" style={{ fontSize: 'clamp(1.6rem, 4vw, 2.4rem)' }}>{s.num}</div>
                   <div className="text-xs text-white/30 font-body">{s.label}</div>
@@ -397,14 +406,18 @@ export default function WorkshopsPage() {
         {/* Workshop grid */}
         <section id="workshops" className="py-20 sm:py-24 max-w-7xl mx-auto px-5 sm:px-8 lg:px-10">
           <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportOnce} className="mb-10">
-            <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-4"><div className="h-px w-8 bg-teal-500/40" /><span className="text-xs font-medium tracking-[0.2em] uppercase text-teal-400/55 font-body">Ons aanbod</span></motion.div>
-            <motion.h2 variants={fadeInUp} className="font-heading font-bold text-white" style={{ fontSize: 'clamp(1.6rem, 4vw, 2.4rem)', letterSpacing: '-0.02em' }}>Workshops &amp; programma&#39;s</motion.h2>
+            <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-4"><div className="h-px w-8 bg-teal-500/40" /><span className="text-xs font-medium tracking-[0.2em] uppercase text-teal-400/55 font-body">{t('workshops.list.label')}</span></motion.div>
+            <motion.h2 variants={fadeInUp} className="font-heading font-bold text-white" style={{ fontSize: 'clamp(1.6rem, 4vw, 2.4rem)', letterSpacing: '-0.02em' }}>{t('workshops.list.heading')}</motion.h2>
           </motion.div>
           {loading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">{[...Array(3)].map((_, i) => <div key={i} className="rounded-2xl overflow-hidden animate-pulse border border-white/6"><div className="h-48 bg-white/[0.04]" /><div className="p-5 space-y-3"><div className="h-4 bg-white/[0.05] rounded w-3/4" /><div className="h-3 bg-white/[0.03] rounded w-full" /></div></div>)}</div>
           ) : workshops.length === 0 ? (
             <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportOnce} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {[{ title: 'Verborgen kracht', desc: 'Een sessie over zware ervaringen en je eigen stem vinden.', category: 'Identiteit', image: 'https://images.pexels.com/photos/3184398/pexels-photo-3184398.jpeg?auto=compress&cs=tinysrgb&w=800' }, { title: 'Kalm in de storm', desc: 'Praktische tools voor als alles tegelijkertijd aanvoelt.', category: 'Mentale gezondheid', image: 'https://images.pexels.com/photos/3757942/pexels-photo-3757942.jpeg?auto=compress&cs=tinysrgb&w=800' }, { title: 'Grenzen stellen', desc: 'Hoe je nee zegt zonder je te verontschuldigen.', category: 'Relaties', image: 'https://images.pexels.com/photos/3184325/pexels-photo-3184325.jpeg?auto=compress&cs=tinysrgb&w=800' }].map((w, i) => (
+              {[
+                { title: 'Verborgen kracht', desc: t('workshops.categories.cat2Desc'), category: t('workshops.categories.cat2Label'), image: 'https://images.pexels.com/photos/3184398/pexels-photo-3184398.jpeg?auto=compress&cs=tinysrgb&w=800' },
+                { title: 'Kalm in de storm',  desc: t('workshops.categories.cat1Desc'), category: t('workshops.categories.cat1Label'), image: 'https://images.pexels.com/photos/3757942/pexels-photo-3757942.jpeg?auto=compress&cs=tinysrgb&w=800' },
+                { title: 'Grenzen stellen',   desc: t('workshops.categories.cat3Desc'), category: t('workshops.categories.cat3Label'), image: 'https://images.pexels.com/photos/3184325/pexels-photo-3184325.jpeg?auto=compress&cs=tinysrgb&w=800' },
+              ].map((w, i) => (
                 <motion.div key={i} variants={fadeInUp}><WorkshopCard title={w.title} description={w.desc} category={w.category} image={w.image} /></motion.div>
               ))}
             </motion.div>
@@ -421,9 +434,9 @@ export default function WorkshopsPage() {
         <section className="py-16 sm:py-20 border-t border-white/5">
           <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10">
             <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportOnce} className="mb-10">
-              <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-4"><div className="h-px w-8 bg-teal-500/40" /><span className="text-xs font-medium tracking-[0.2em] uppercase text-teal-400/55 font-body">Samenwerkingen</span></motion.div>
-              <motion.h2 variants={fadeInUp} className="font-heading font-bold text-white mb-3" style={{ fontSize: 'clamp(1.4rem, 3.5vw, 2rem)', letterSpacing: '-0.02em' }}>Onze partners</motion.h2>
-              <motion.p variants={fadeInUp} className="text-white/35 font-body text-sm max-w-lg">We werken samen met organisaties die ook geloven in preventie en jongeren echt willen bereiken.</motion.p>
+              <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-4"><div className="h-px w-8 bg-teal-500/40" /><span className="text-xs font-medium tracking-[0.2em] uppercase text-teal-400/55 font-body">{t('workshops.partners.label')}</span></motion.div>
+              <motion.h2 variants={fadeInUp} className="font-heading font-bold text-white mb-3" style={{ fontSize: 'clamp(1.4rem, 3.5vw, 2rem)', letterSpacing: '-0.02em' }}>{t('workshops.partners.heading')}</motion.h2>
+              <motion.p variants={fadeInUp} className="text-white/35 font-body text-sm max-w-lg">{t('workshops.partners.body')}</motion.p>
             </motion.div>
             <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportOnce} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {PARTNERS.map(p => (
@@ -442,12 +455,12 @@ export default function WorkshopsPage() {
         <section id="aanvragen" className="py-20 sm:py-28">
           <div className="max-w-3xl mx-auto px-5 sm:px-8">
             <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportOnce} className="mb-10">
-              <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-4"><div className="h-px w-8 bg-teal-500/40" /><span className="text-xs font-medium tracking-[0.2em] uppercase text-teal-400/55 font-body">Aanvragen</span></motion.div>
-              <motion.h2 variants={fadeInUp} className="font-heading font-bold text-white mb-3" style={{ fontSize: 'clamp(1.6rem, 4vw, 2.4rem)', letterSpacing: '-0.02em' }}>Workshop aanvragen</motion.h2>
-              <motion.p variants={fadeInUp} className="text-white/40 font-body text-sm leading-relaxed">Wil jij dat Project HELP naar jullie school of organisatie komt? Vul het formulier in en we nemen contact met je op.</motion.p>
+              <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-4"><div className="h-px w-8 bg-teal-500/40" /><span className="text-xs font-medium tracking-[0.2em] uppercase text-teal-400/55 font-body">{t('workshops.request.label')}</span></motion.div>
+              <motion.h2 variants={fadeInUp} className="font-heading font-bold text-white mb-3" style={{ fontSize: 'clamp(1.6rem, 4vw, 2.4rem)', letterSpacing: '-0.02em' }}>{t('workshops.request.heading')}</motion.h2>
+              <motion.p variants={fadeInUp} className="text-white/40 font-body text-sm leading-relaxed">{t('workshops.request.body')}</motion.p>
             </motion.div>
             <motion.div initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={viewportOnce} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] as [number,number,number,number] }} className="rounded-2xl border border-white/8 p-6 sm:p-8" style={{ background: 'linear-gradient(160deg, rgba(10,16,14,0.96) 0%, rgba(8,12,10,1) 100%)' }}>
-              <WorkshopRequestForm />
+              <WorkshopRequestForm t={t} />
             </motion.div>
           </div>
         </section>
