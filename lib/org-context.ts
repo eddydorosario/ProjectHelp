@@ -25,6 +25,8 @@
  */
 
 import type { UserProfile } from './types';
+import type { Locale } from './i18n/config';
+import { DEFAULT_LOCALE } from './i18n/config';
 
 /** The production NL organization. All current rows belong to this org. */
 export const NL_ORG_ID = 'project-help-nl';
@@ -35,9 +37,15 @@ export const NL_ORG_ID = 'project-help-nl';
  */
 const LOCALE_TO_ORG: Record<string, string> = {
   nl: 'project-help-nl',
-  // fr: 'project-help-fr',  // Phase 2: uncomment when FR org is created
+  fr: 'project-help-fr',
   // pt: 'project-help-pt',
   // de: 'project-help-de',
+};
+
+/** Reverse map: organization_id → locale */
+const ORG_TO_LOCALE: Record<string, Locale> = {
+  'project-help-nl': 'nl',
+  'project-help-fr': 'fr',
 };
 
 /**
@@ -87,4 +95,12 @@ export function canAccessOrg(profile: UserProfile | null, targetOrgId: string): 
 export function isNlAdmin(profile: UserProfile | null): boolean {
   if (!profile) return false;
   return profile.organization_id === NL_ORG_ID;
+}
+
+/**
+ * Returns the locale associated with an organization_id.
+ * Falls back to the default locale ('nl') for unknown orgs.
+ */
+export function getOrgLocale(orgId: string): Locale {
+  return ORG_TO_LOCALE[orgId] ?? DEFAULT_LOCALE;
 }

@@ -1,23 +1,26 @@
 // i18n configuration — add new locales here to extend support
 
-export const LOCALES = ['nl', 'en', 'pt'] as const;
+export const LOCALES = ['nl', 'fr', 'en', 'pt'] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = 'nl';
 
 export const LOCALE_LABELS: Record<Locale, string> = {
   nl: 'Nederlands',
+  fr: 'Français',
   en: 'English',
   pt: 'Português',
 };
 
 export const LOCALE_SHORT: Record<Locale, string> = {
   nl: 'NL',
+  fr: 'FR',
   en: 'EN',
   pt: 'PT',
 };
 
 export const LOCALE_FLAGS: Record<Locale, string> = {
   nl: '🇳🇱',
+  fr: '🇫🇷',
   en: '🇬🇧',
   pt: '🇧🇷',
 };
@@ -25,6 +28,7 @@ export const LOCALE_FLAGS: Record<Locale, string> = {
 /** Language tag used in <html lang=""> and hreflang attributes */
 export const LOCALE_LANG_TAG: Record<Locale, string> = {
   nl: 'nl-NL',
+  fr: 'fr-FR',
   en: 'en-GB',
   pt: 'pt-BR',
 };
@@ -34,7 +38,7 @@ export function isValidLocale(value: unknown): value is Locale {
 }
 
 /**
- * Given a pathname like /en/workshops or /workshops,
+ * Given a pathname like /fr/workshops or /workshops,
  * extract the locale and the path without locale prefix.
  */
 export function parseLocaleFromPath(pathname: string): { locale: Locale; path: string } {
@@ -50,7 +54,7 @@ export function parseLocaleFromPath(pathname: string): { locale: Locale; path: s
 /**
  * Build a localised href.
  * Dutch (default) → no prefix: /workshops
- * English → /en/workshops
+ * French → /fr/workshops
  */
 export function localePath(path: string, locale: Locale): string {
   const clean = path.startsWith('/') ? path : `/${path}`;

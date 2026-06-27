@@ -95,6 +95,7 @@ export interface UserProfile {
   role: UserRole | string;
   country: string;
   organization_id: string;
+  language: string;
   is_active: boolean;
   created_at: string;
   updated_at: string;
