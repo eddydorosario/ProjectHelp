@@ -8,6 +8,7 @@ import {
 } from 'recharts';
 import AdminShell from '@/components/admin/AdminShell';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
+import AdminAuthGuard from '@/components/admin/AdminAuthGuard';
 import { supabase } from '@/lib/supabase';
 import { Users, Eye, Video, BookOpen, CalendarDays, Mail, Globe, Smartphone, Monitor, Tablet, TrendingUp, RefreshCw, CircleAlert as AlertCircle } from 'lucide-react';
 
@@ -313,6 +314,7 @@ export default function AnalyticsAdmin() {
 
   return (
     <AdminShell>
+      <AdminAuthGuard>
       <div className="px-5 sm:px-8 lg:px-10 py-8 max-w-5xl">
         {/* Header */}
         <div className="flex flex-wrap items-start justify-between gap-4 mb-8">
@@ -597,6 +599,7 @@ export default function AnalyticsAdmin() {
           </div>
         )}
       </div>
+      </AdminAuthGuard>
     </AdminShell>
   );
 }

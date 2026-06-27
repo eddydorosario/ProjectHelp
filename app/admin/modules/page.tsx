@@ -3,8 +3,10 @@
 import { motion } from 'framer-motion';
 import AdminShell from '@/components/admin/AdminShell';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
+import AdminAuthGuard from '@/components/admin/AdminAuthGuard';
 import { useSiteModules } from '@/lib/site-modules';
-import { BookOpen, Video, Heart, CalendarDays, Radio, Users, Images, Eye, EyeOff, Loader as Loader2, Wallpaper } from 'lucide-react';
+import { useAdminAuth } from '@/hooks/useAdminAuth';
+import { BookOpen, Video, Heart, CalendarDays, Radio, Users, Images, Eye, EyeOff, Loader as Loader2, Wallpaper, ShieldAlert } from 'lucide-react';
 
 const MODULE_META: Record<string, { icon: typeof BookOpen; description: string; color: string }> = {
   hidden_battles:   { icon: BookOpen,    description: 'Tekstverhalen van jongeren op /verborgen-gevechten.',    color: 'ocean' },
@@ -29,9 +31,14 @@ const COLOR_MAP: Record<string, string> = {
 
 export default function SiteModulesAdmin() {
   const { raw, loading, toggle } = useSiteModules();
+  const { profile } = useAdminAuth();
+
+  // super_admin and country_director may toggle modules; viewer and editor may only read.
+  const canToggle = profile?.role === 'super_admin' || profile?.role === 'country_director';
 
   return (
     <AdminShell>
+      <AdminAuthGuard>
       <div className="px-5 sm:px-8 lg:px-10 py-8 max-w-3xl">
         <AdminPageHeader
           title="Site modules"
@@ -81,17 +88,26 @@ export default function SiteModulesAdmin() {
                     <span className="text-[10px] text-white/20 font-body hidden sm:block">
                       {mod.enabled ? 'Zichtbaar' : 'Verborgen'}
                     </span>
-                    <button
-                      onClick={() => toggle(mod.slug, !mod.enabled)}
-                      className={`relative w-11 h-6 rounded-full transition-colors duration-300 focus:outline-none ${mod.enabled ? 'bg-emerald-500' : 'bg-white/12'}`}
-                      aria-label={mod.enabled ? `${mod.label} uitschakelen` : `${mod.label} inschakelen`}
-                    >
-                      <motion.span
-                        className="absolute top-1 w-4 h-4 rounded-full bg-white shadow-sm"
-                        animate={{ x: mod.enabled ? 22 : 2 }}
-                        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                      />
-                    </button>
+                    {canToggle ? (
+                      <button
+                        onClick={() => toggle(mod.slug, !mod.enabled)}
+                        className={`relative w-11 h-6 rounded-full transition-colors duration-300 focus:outline-none ${mod.enabled ? 'bg-emerald-500' : 'bg-white/12'}`}
+                        aria-label={mod.enabled ? `${mod.label} uitschakelen` : `${mod.label} inschakelen`}
+                      >
+                        <motion.span
+                          className="absolute top-1 w-4 h-4 rounded-full bg-white shadow-sm"
+                          animate={{ x: mod.enabled ? 22 : 2 }}
+                          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                        />
+                      </button>
+                    ) : (
+                      <div
+                        className="relative w-11 h-6 rounded-full bg-white/6 cursor-not-allowed opacity-50"
+                        title="Onvoldoende rechten — vereist super_admin of country_director rol"
+                      >
+                        <span className={`absolute top-1 w-4 h-4 rounded-full bg-white/60 shadow-sm ${mod.enabled ? 'left-[22px]' : 'left-[2px]'}`} />
+                      </div>
+                    )}
                     <span className={`${mod.enabled ? 'text-emerald-400' : 'text-white/20'}`}>
                       {mod.enabled ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
                     </span>
@@ -107,7 +123,17 @@ export default function SiteModulesAdmin() {
             Wijzigingen worden direct doorgevoerd op de live website. Uitgeschakelde modules verdwijnen uit de navigatiebalk en bezoekers worden omgeleid als ze de URL direct bezoeken.
           </p>
         </div>
+
+        {!canToggle && profile && (
+          <div className="mt-4 flex items-start gap-2.5 px-4 py-3 rounded-xl bg-amber-500/[0.06] border border-amber-500/18">
+            <ShieldAlert className="w-3.5 h-3.5 text-amber-400/70 flex-shrink-0 mt-0.5" />
+            <p className="text-xs text-amber-400/70 font-body leading-snug">
+              Jouw rol (<span className="font-mono">{profile.role}</span>) heeft geen schrijfrechten op site modules. Neem contact op met een super_admin.
+            </p>
+          </div>
+        )}
       </div>
+      </AdminAuthGuard>
     </AdminShell>
   );
 }

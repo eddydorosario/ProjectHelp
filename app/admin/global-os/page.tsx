@@ -7,6 +7,7 @@ import { Globe, Building2, Users, ShieldAlert, ShieldCheck, CircleAlert as Alert
 import AdminShell from '@/components/admin/AdminShell';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import AdminCard from '@/components/admin/AdminCard';
+import AdminAuthGuard from '@/components/admin/AdminAuthGuard';
 import { getGlobalOsStats, getOrganizations, getProfileByEmail, type GlobalOsStats } from '@/lib/global-os';
 import { useAuth } from '@/hooks/useAuth';
 import type { Organization } from '@/lib/types';
@@ -542,6 +543,7 @@ export default function GlobalOsDiagnosticPage() {
 
   return (
     <AdminShell>
+      <AdminAuthGuard>
       <div className="p-6 sm:p-8 max-w-5xl mx-auto">
         <AdminPageHeader
           title="Global OS"
@@ -733,6 +735,7 @@ export default function GlobalOsDiagnosticPage() {
         </motion.div>
 
       </div>
+      </AdminAuthGuard>
     </AdminShell>
   );
 }

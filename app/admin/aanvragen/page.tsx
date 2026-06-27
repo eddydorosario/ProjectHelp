@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import AdminShell from '@/components/admin/AdminShell';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
+import AdminAuthGuard from '@/components/admin/AdminAuthGuard';
 import { supabase } from '@/lib/supabase';
 import {
   Search, X, ChevronDown, Mail, Phone, MapPin, Calendar,
@@ -262,6 +263,7 @@ export default function AanvragenAdmin() {
 
   return (
     <AdminShell>
+      <AdminAuthGuard>
       <div className="px-5 sm:px-8 lg:px-10 py-8 max-w-5xl">
         <AdminPageHeader
           title="Workshop aanvragen"
@@ -383,6 +385,7 @@ export default function AanvragenAdmin() {
           />
         )}
       </AnimatePresence>
+      </AdminAuthGuard>
     </AdminShell>
   );
 }

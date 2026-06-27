@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import { BookOpen, Video, CalendarDays, Heart, Image as ImageIcon, Menu, X, LayoutDashboard, ArrowLeft, LayoutGrid, FileText, Images, ClipboardList, Languages, ChartBar as BarChart2, Ticket, Handshake, Wallpaper, Globe } from 'lucide-react';
+import AdminAuthBadge from './AdminAuthBadge';
 
 const NAV = [
   { href: '/admin',                    label: 'Overzicht',        icon: LayoutDashboard },
@@ -79,6 +80,9 @@ export default function AdminSidebar() {
           );
         })}
       </nav>
+
+      {/* Auth mode badge */}
+      <AdminAuthBadge />
 
       {/* Back to site */}
       <div className="px-3 pb-5 border-t border-white/6 pt-4">
