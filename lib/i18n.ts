@@ -2,13 +2,16 @@
  * Standalone (non-React) i18n helpers.
  *
  * Use these in server components, utilities, and anywhere React hooks
- * are not available. For React components, prefer `useLocale()` from
- * `lib/i18n/context.tsx` paired with `t()` here.
+ * are not available. For React components use `useLanguage()` from
+ * `hooks/useLanguage.ts`.
  */
 
 import { nl } from '@/locales/nl';
 import { fr } from '@/locales/fr';
-import { DEFAULT_LOCALE, isValidLocale, type Locale } from './i18n/config';
+import { en } from '@/locales/en';
+import { pt } from '@/locales/pt';
+import { es } from '@/locales/es';
+import { DEFAULT_LOCALE, ADMIN_FALLBACK_LOCALE, isValidLocale, type Locale } from './i18n/config';
 import type { TranslationDict } from '@/locales/nl';
 
 const STORAGE_KEY = 'ph_locale';
@@ -16,9 +19,9 @@ const STORAGE_KEY = 'ph_locale';
 const DICTIONARIES: Record<Locale, TranslationDict> = {
   nl,
   fr,
-  // pt and en will be added here when their locale files exist
-  en: nl,
-  pt: nl,
+  en,
+  pt,
+  es,
 };
 
 /**
@@ -26,32 +29,31 @@ const DICTIONARIES: Record<Locale, TranslationDict> = {
  * Falls back to Dutch when the key is missing in the requested locale.
  */
 export function t(key: string, locale?: Locale): string {
-  const dict = DICTIONARIES[locale ?? getLocale()];
-  const parts = key.split('.');
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let value: any = dict;
-  for (const part of parts) {
-    if (value == null || typeof value !== 'object') { value = undefined; break; }
-    value = value[part];
-  }
+  const resolved = locale ?? getLocale();
+  const dict = DICTIONARIES[resolved];
+  const value = resolvePath(dict, key);
   if (typeof value === 'string') return value;
-
   // Fallback to Dutch
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let fallback: any = nl;
-  for (const part of parts) {
-    if (fallback == null || typeof fallback !== 'object') { fallback = undefined; break; }
-    fallback = fallback[part];
-  }
+  const fallback = resolvePath(nl, key);
   return typeof fallback === 'string' ? fallback : key;
+}
+
+function resolvePath(obj: unknown, key: string): unknown {
+  const parts = key.split('.');
+  let cur: unknown = obj;
+  for (const part of parts) {
+    if (cur == null || typeof cur !== 'object') return undefined;
+    cur = (cur as Record<string, unknown>)[part];
+  }
+  return cur;
 }
 
 /**
  * Get the current locale from localStorage (browser only).
- * Returns DEFAULT_LOCALE ('nl') in SSR / non-browser contexts.
+ * Returns ADMIN_FALLBACK_LOCALE in SSR / non-browser contexts.
  */
 export function getLocale(): Locale {
-  if (typeof window === 'undefined') return DEFAULT_LOCALE;
+  if (typeof window === 'undefined') return ADMIN_FALLBACK_LOCALE;
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored && isValidLocale(stored)) return stored;

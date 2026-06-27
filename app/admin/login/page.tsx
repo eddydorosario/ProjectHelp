@@ -6,10 +6,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import { Mail, Lock, LogIn, CircleAlert as AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { useLanguage } from '@/hooks/useLanguage';
 
 export default function AdminLoginPage() {
   const router = useRouter();
   const { signIn, isAuthenticated, loading: authLoading } = useAuth();
+  const { t } = useLanguage();
 
   const [email,       setEmail]       = useState('');
   const [password,    setPassword]    = useState('');
@@ -18,7 +20,6 @@ export default function AdminLoginPage() {
   const [error,       setError]       = useState('');
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
 
-  // If already authenticated, redirect immediately
   useEffect(() => {
     if (!authLoading && isAuthenticated) {
       router.replace('/admin/global-os');
@@ -27,9 +28,9 @@ export default function AdminLoginPage() {
 
   function validate(): boolean {
     const errs: typeof fieldErrors = {};
-    if (!email.trim())    errs.email    = 'E-mailadres is verplicht.';
-    else if (!/\S+@\S+\.\S+/.test(email)) errs.email = 'Voer een geldig e-mailadres in.';
-    if (!password.trim()) errs.password = 'Wachtwoord is verplicht.';
+    if (!email.trim())    errs.email    = t('auth.emailLabel') + ' ' + t('admin.required').toLowerCase();
+    else if (!/\S+@\S+\.\S+/.test(email)) errs.email = t('auth.emailLabel');
+    if (!password.trim()) errs.password = t('auth.passwordLabel') + ' ' + t('admin.required').toLowerCase();
     setFieldErrors(errs);
     return Object.keys(errs).length === 0;
   }
@@ -42,7 +43,7 @@ export default function AdminLoginPage() {
     const { error: signInError } = await signIn(email.trim(), password);
     setSubmitting(false);
     if (signInError) {
-      setError('E-mailadres of wachtwoord is onjuist. Probeer opnieuw.');
+      setError(t('auth.loginError'));
     } else {
       router.replace('/admin/global-os');
     }
@@ -87,7 +88,7 @@ export default function AdminLoginPage() {
             Global OS
           </h1>
           <p className="text-white/35 font-body text-sm mb-8">
-            Meld aan met je organisatie-account.
+            {t('auth.loginViaGlobalOs')}
           </p>
 
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
@@ -101,7 +102,7 @@ export default function AdminLoginPage() {
                   autoComplete="email"
                   value={email}
                   onChange={e => { setEmail(e.target.value); setFieldErrors(f => ({ ...f, email: undefined })); }}
-                  placeholder="E-mailadres"
+                  placeholder={t('auth.emailLabel')}
                   className={`w-full pl-10 pr-4 py-3.5 rounded-xl bg-white/[0.05] border text-white font-body text-sm placeholder:text-white/22 outline-none transition-all duration-200 ${
                     fieldErrors.email
                       ? 'border-rose-500/50 focus:border-rose-500/70'
@@ -132,7 +133,7 @@ export default function AdminLoginPage() {
                   autoComplete="current-password"
                   value={password}
                   onChange={e => { setPassword(e.target.value); setFieldErrors(f => ({ ...f, password: undefined })); }}
-                  placeholder="Wachtwoord"
+                  placeholder={t('auth.passwordLabel')}
                   className={`w-full pl-10 pr-10 py-3.5 rounded-xl bg-white/[0.05] border text-white font-body text-sm placeholder:text-white/22 outline-none transition-all duration-200 ${
                     fieldErrors.password
                       ? 'border-rose-500/50 focus:border-rose-500/70'
@@ -144,7 +145,7 @@ export default function AdminLoginPage() {
                   tabIndex={-1}
                   onClick={() => setShowPass(v => !v)}
                   className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/22 hover:text-white/55 transition-colors"
-                  aria-label={showPass ? 'Wachtwoord verbergen' : 'Wachtwoord tonen'}
+                  aria-label={showPass ? t('common.close') : t('common.view')}
                 >
                   {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -189,7 +190,7 @@ export default function AdminLoginPage() {
               ) : (
                 <>
                   <LogIn className="w-4 h-4" />
-                  Aanmelden
+                  {t('auth.loginButton')}
                 </>
               )}
             </button>
@@ -202,8 +203,7 @@ export default function AdminLoginPage() {
             Project HELP · Global OS
           </p>
           <p className="text-center text-white/12 font-body text-[10px] leading-snug">
-            Deze inlogpagina is voor Global OS beheerders.
-            De reguliere admin gebruikt een PIN-code via <span className="font-mono text-white/20">/admin</span>.
+            {t('auth.afterLoginAccess')}
           </p>
         </div>
       </motion.div>

@@ -7,29 +7,90 @@ import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import { BookOpen, Video, CalendarDays, Heart, Image as ImageIcon, Menu, X, LayoutDashboard, ArrowLeft, LayoutGrid, FileText, Images, ClipboardList, Languages, ChartBar as BarChart2, Ticket, Handshake, Wallpaper, Globe } from 'lucide-react';
 import AdminAuthBadge from './AdminAuthBadge';
+import AdminLanguageSwitcher from './AdminLanguageSwitcher';
+import { useLanguage } from '@/hooks/useLanguage';
 
-const NAV = [
-  { href: '/admin',                    label: 'Overzicht',        icon: LayoutDashboard },
-  { href: '/admin/analytics',          label: 'Analytics',        icon: BarChart2 },
-  { href: '/admin/events',             label: 'Events',           icon: Ticket },
-  { href: '/admin/website-inhoud',     label: 'Website Inhoud',   icon: FileText },
-  { href: '/admin/stories',            label: 'Verhalen',         icon: BookOpen },
-  { href: '/admin/videos',      label: 'Video verhalen',   icon: Video },
-  { href: '/admin/workshops',   label: 'Workshops',        icon: CalendarDays },
-  { href: '/admin/aanvragen',   label: 'Aanvragen',        icon: ClipboardList },
-  { href: '/admin/galerijen',   label: 'Galerijen',        icon: Images },
-  { href: '/admin/daily',       label: 'Dagelijkse steun', icon: Heart },
-  { href: '/admin/helpwall',    label: 'Help Wall',        icon: Wallpaper },
-  { href: '/admin/media',       label: 'Media',            icon: ImageIcon },
-  { href: '/admin/modules',     label: 'Site modules',     icon: LayoutGrid },
-  { href: '/admin/languages',   label: 'Talen',            icon: Languages },
-  { href: '/admin/partners',    label: 'Partners',         icon: Handshake },
-  { href: '/admin/global-os',   label: 'Global OS',        icon: Globe },
+const NAV_KEYS = [
+  { href: '/admin',              tKey: 'nav.overview',   icon: LayoutDashboard },
+  { href: '/admin/analytics',    tKey: 'nav.analytics',  icon: BarChart2 },
+  { href: '/admin/events',       tKey: 'nav.events',     icon: Ticket },
+  { href: '/admin/website-inhoud', tKey: 'nav.websiteContent', icon: FileText },
+  { href: '/admin/stories',      tKey: 'nav.stories',    icon: BookOpen },
+  { href: '/admin/videos',       tKey: 'nav.videoStories', icon: Video },
+  { href: '/admin/workshops',    tKey: 'nav.workshops',  icon: CalendarDays },
+  { href: '/admin/aanvragen',    tKey: 'nav.requests',   icon: ClipboardList },
+  { href: '/admin/galerijen',    tKey: 'nav.gallery',    icon: Images },
+  { href: '/admin/daily',        tKey: 'nav.dailySupport', icon: Heart },
+  { href: '/admin/helpwall',     tKey: 'nav.helpwall',   icon: Wallpaper },
+  { href: '/admin/media',        tKey: 'nav.media',      icon: ImageIcon },
+  { href: '/admin/modules',      tKey: 'nav.siteModules', icon: LayoutGrid },
+  { href: '/admin/languages',    tKey: 'nav.languages',  icon: Languages },
+  { href: '/admin/partners',     tKey: 'nav.partners',   icon: Handshake },
+  { href: '/admin/global-os',    tKey: 'nav.globalOs',   icon: Globe },
 ];
+
+// Admin-sidebar-specific labels not in the main dict
+const SIDEBAR_LABELS: Record<string, Record<string, string>> = {
+  nl: {
+    'nav.overview': 'Overzicht', 'nav.analytics': 'Analytics', 'nav.events': 'Events',
+    'nav.websiteContent': 'Website Inhoud', 'nav.stories': 'Verhalen',
+    'nav.videoStories': 'Video verhalen', 'nav.workshops': 'Workshops',
+    'nav.requests': 'Aanvragen', 'nav.gallery': 'Galerijen',
+    'nav.dailySupport': 'Dagelijkse steun', 'nav.helpwall': 'Help Wall',
+    'nav.media': 'Media', 'nav.siteModules': 'Site modules',
+    'nav.languages': 'Talen', 'nav.partners': 'Partners', 'nav.globalOs': 'Global OS',
+    'nav.backToSite': 'Terug naar website', 'nav.adminArea': 'Beheeromgeving',
+  },
+  fr: {
+    'nav.overview': 'Vue d\'ensemble', 'nav.analytics': 'Statistiques', 'nav.events': 'Événements',
+    'nav.websiteContent': 'Contenu du site', 'nav.stories': 'Histoires',
+    'nav.videoStories': 'Vidéo histoires', 'nav.workshops': 'Ateliers',
+    'nav.requests': 'Demandes', 'nav.gallery': 'Galeries',
+    'nav.dailySupport': 'Soutien quotidien', 'nav.helpwall': 'Mur d\'aide',
+    'nav.media': 'Médias', 'nav.siteModules': 'Modules du site',
+    'nav.languages': 'Langues', 'nav.partners': 'Partenaires', 'nav.globalOs': 'Global OS',
+    'nav.backToSite': 'Retour au site', 'nav.adminArea': 'Administration',
+  },
+  en: {
+    'nav.overview': 'Overview', 'nav.analytics': 'Analytics', 'nav.events': 'Events',
+    'nav.websiteContent': 'Website Content', 'nav.stories': 'Stories',
+    'nav.videoStories': 'Video stories', 'nav.workshops': 'Workshops',
+    'nav.requests': 'Requests', 'nav.gallery': 'Galleries',
+    'nav.dailySupport': 'Daily support', 'nav.helpwall': 'Help Wall',
+    'nav.media': 'Media', 'nav.siteModules': 'Site modules',
+    'nav.languages': 'Languages', 'nav.partners': 'Partners', 'nav.globalOs': 'Global OS',
+    'nav.backToSite': 'Back to website', 'nav.adminArea': 'Administration',
+  },
+  pt: {
+    'nav.overview': 'Visão geral', 'nav.analytics': 'Estatísticas', 'nav.events': 'Eventos',
+    'nav.websiteContent': 'Conteúdo do site', 'nav.stories': 'Histórias',
+    'nav.videoStories': 'Vídeo histórias', 'nav.workshops': 'Workshops',
+    'nav.requests': 'Pedidos', 'nav.gallery': 'Galerias',
+    'nav.dailySupport': 'Apoio diário', 'nav.helpwall': 'Mural de ajuda',
+    'nav.media': 'Média', 'nav.siteModules': 'Módulos do site',
+    'nav.languages': 'Idiomas', 'nav.partners': 'Parceiros', 'nav.globalOs': 'Global OS',
+    'nav.backToSite': 'Voltar ao site', 'nav.adminArea': 'Administração',
+  },
+  es: {
+    'nav.overview': 'Resumen', 'nav.analytics': 'Estadísticas', 'nav.events': 'Eventos',
+    'nav.websiteContent': 'Contenido web', 'nav.stories': 'Historias',
+    'nav.videoStories': 'Vídeo historias', 'nav.workshops': 'Talleres',
+    'nav.requests': 'Solicitudes', 'nav.gallery': 'Galerías',
+    'nav.dailySupport': 'Apoyo diario', 'nav.helpwall': 'Muro de ayuda',
+    'nav.media': 'Medios', 'nav.siteModules': 'Módulos del sitio',
+    'nav.languages': 'Idiomas', 'nav.partners': 'Socios', 'nav.globalOs': 'Global OS',
+    'nav.backToSite': 'Volver al sitio', 'nav.adminArea': 'Administración',
+  },
+};
 
 export default function AdminSidebar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { locale } = useLanguage();
+
+  function tl(key: string): string {
+    return SIDEBAR_LABELS[locale]?.[key] ?? SIDEBAR_LABELS['nl'][key] ?? key;
+  }
 
   const SidebarContent = () => (
     <div className="flex flex-col h-full">
@@ -45,13 +106,13 @@ export default function AdminSidebar() {
           />
         </Link>
         <p className="text-[10px] font-medium tracking-[0.2em] uppercase text-white/25 font-body mt-2">
-          Beheeromgeving
+          {tl('nav.adminArea')}
         </p>
       </div>
 
       {/* Nav */}
       <nav className="flex-1 px-3 py-4 space-y-0.5">
-        {NAV.map(({ href, label, icon: Icon }) => {
+        {NAV_KEYS.map(({ href, tKey, icon: Icon }) => {
           const isActive = pathname === href || (href !== '/admin' && pathname.startsWith(href));
           return (
             <Link
@@ -75,11 +136,14 @@ export default function AdminSidebar() {
                 />
               )}
               <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-ember-400' : 'text-white/35 group-hover:text-white/60'}`} />
-              {label}
+              {tl(tKey)}
             </Link>
           );
         })}
       </nav>
+
+      {/* Language switcher */}
+      <AdminLanguageSwitcher />
 
       {/* Auth mode badge */}
       <AdminAuthBadge />
@@ -91,7 +155,7 @@ export default function AdminSidebar() {
           className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs text-white/30 hover:text-white/60 font-body transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          Terug naar website
+          {tl('nav.backToSite')}
         </Link>
       </div>
     </div>

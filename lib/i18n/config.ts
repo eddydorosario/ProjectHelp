@@ -1,14 +1,21 @@
 // i18n configuration — add new locales here to extend support
 
-export const LOCALES = ['nl', 'fr', 'en', 'pt'] as const;
+export const LOCALES = ['nl', 'fr', 'en', 'pt', 'es'] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = 'nl';
+
+/** Fallback locale for admin UI when no user preference is set. */
+export const ADMIN_FALLBACK_LOCALE: Locale = 'pt';
+
+/** Fallback locale for public website. */
+export const PUBLIC_FALLBACK_LOCALE: Locale = 'en';
 
 export const LOCALE_LABELS: Record<Locale, string> = {
   nl: 'Nederlands',
   fr: 'Français',
   en: 'English',
   pt: 'Português',
+  es: 'Español',
 };
 
 export const LOCALE_SHORT: Record<Locale, string> = {
@@ -16,6 +23,7 @@ export const LOCALE_SHORT: Record<Locale, string> = {
   fr: 'FR',
   en: 'EN',
   pt: 'PT',
+  es: 'ES',
 };
 
 export const LOCALE_FLAGS: Record<Locale, string> = {
@@ -23,6 +31,7 @@ export const LOCALE_FLAGS: Record<Locale, string> = {
   fr: '🇫🇷',
   en: '🇬🇧',
   pt: '🇧🇷',
+  es: '🇪🇸',
 };
 
 /** Language tag used in <html lang=""> and hreflang attributes */
@@ -31,6 +40,7 @@ export const LOCALE_LANG_TAG: Record<Locale, string> = {
   fr: 'fr-FR',
   en: 'en-GB',
   pt: 'pt-BR',
+  es: 'es-ES',
 };
 
 export function isValidLocale(value: unknown): value is Locale {
