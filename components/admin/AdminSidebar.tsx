@@ -5,29 +5,30 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
-import { BookOpen, Video, CalendarDays, Heart, Image as ImageIcon, Menu, X, LayoutDashboard, ArrowLeft, LayoutGrid, FileText, Images, ClipboardList, Languages, ChartBar as BarChart2, Ticket, Handshake, Wallpaper, Globe, Rocket } from 'lucide-react';
+import { BookOpen, Video, CalendarDays, Heart, Image as ImageIcon, Menu, X, LayoutDashboard, ArrowLeft, LayoutGrid, FileText, Images, ClipboardList, Languages, ChartBar as BarChart2, Ticket, Handshake, Wallpaper, Globe, Rocket, Inbox } from 'lucide-react';
 import AdminAuthBadge from './AdminAuthBadge';
 import AdminLanguageSwitcher from './AdminLanguageSwitcher';
 import { useLanguage } from '@/hooks/useLanguage';
 
 const NAV_KEYS = [
-  { href: '/admin',              tKey: 'nav.overview',   icon: LayoutDashboard },
-  { href: '/admin/start',        tKey: 'nav.start',      icon: Rocket },
-  { href: '/admin/analytics',    tKey: 'nav.analytics',  icon: BarChart2 },
-  { href: '/admin/events',       tKey: 'nav.events',     icon: Ticket },
-  { href: '/admin/website-inhoud', tKey: 'nav.websiteContent', icon: FileText },
-  { href: '/admin/stories',      tKey: 'nav.stories',    icon: BookOpen },
-  { href: '/admin/videos',       tKey: 'nav.videoStories', icon: Video },
-  { href: '/admin/workshops',    tKey: 'nav.workshops',  icon: CalendarDays },
-  { href: '/admin/aanvragen',    tKey: 'nav.requests',   icon: ClipboardList },
-  { href: '/admin/galerijen',    tKey: 'nav.gallery',    icon: Images },
-  { href: '/admin/daily',        tKey: 'nav.dailySupport', icon: Heart },
-  { href: '/admin/helpwall',     tKey: 'nav.helpwall',   icon: Wallpaper },
-  { href: '/admin/media',        tKey: 'nav.media',      icon: ImageIcon },
-  { href: '/admin/modules',      tKey: 'nav.siteModules', icon: LayoutGrid },
-  { href: '/admin/languages',    tKey: 'nav.languages',  icon: Languages },
-  { href: '/admin/partners',     tKey: 'nav.partners',   icon: Handshake },
-  { href: '/admin/global-os',    tKey: 'nav.globalOs',   icon: Globe },
+  { href: '/admin',                              tKey: 'nav.overview',        icon: LayoutDashboard },
+  { href: '/admin/start',                        tKey: 'nav.start',           icon: Rocket          },
+  { href: '/admin/analytics',                    tKey: 'nav.analytics',       icon: BarChart2       },
+  { href: '/admin/events',                       tKey: 'nav.events',          icon: Ticket          },
+  { href: '/admin/website-inhoud',               tKey: 'nav.websiteContent',  icon: FileText        },
+  { href: '/admin/stories',                      tKey: 'nav.stories',         icon: BookOpen        },
+  { href: '/admin/videos',                       tKey: 'nav.videoStories',    icon: Video           },
+  { href: '/admin/workshops',                    tKey: 'nav.workshops',       icon: CalendarDays    },
+  { href: '/admin/aanvragen',                    tKey: 'nav.requests',        icon: ClipboardList   },
+  { href: '/admin/galerijen',                    tKey: 'nav.gallery',         icon: Images          },
+  { href: '/admin/daily',                        tKey: 'nav.dailySupport',    icon: Heart           },
+  { href: '/admin/helpwall',                     tKey: 'nav.helpwall',        icon: Wallpaper       },
+  { href: '/admin/media',                        tKey: 'nav.media',           icon: ImageIcon       },
+  { href: '/admin/modules',                      tKey: 'nav.siteModules',     icon: LayoutGrid      },
+  { href: '/admin/languages',                    tKey: 'nav.languages',       icon: Languages       },
+  { href: '/admin/partners',                     tKey: 'nav.partners',        icon: Handshake       },
+  { href: '/admin/global-os',                    tKey: 'nav.globalOs',        icon: Globe           },
+  { href: '/admin/global-os/access-requests',    tKey: 'nav.accessRequests',  icon: Inbox           },
 ];
 
 // Admin-sidebar-specific labels not in the main dict
@@ -40,6 +41,7 @@ const SIDEBAR_LABELS: Record<string, Record<string, string>> = {
     'nav.dailySupport': 'Dagelijkse steun', 'nav.helpwall': 'Help Wall',
     'nav.media': 'Media', 'nav.siteModules': 'Site modules',
     'nav.languages': 'Talen', 'nav.partners': 'Partners', 'nav.globalOs': 'Global OS',
+    'nav.accessRequests': 'Toegangsverzoeken',
     'nav.backToSite': 'Terug naar website', 'nav.adminArea': 'Beheeromgeving',
   },
   fr: {
@@ -50,6 +52,7 @@ const SIDEBAR_LABELS: Record<string, Record<string, string>> = {
     'nav.dailySupport': 'Soutien quotidien', 'nav.helpwall': 'Mur d\'aide',
     'nav.media': 'Médias', 'nav.siteModules': 'Modules du site',
     'nav.languages': 'Langues', 'nav.partners': 'Partenaires', 'nav.globalOs': 'Global OS',
+    'nav.accessRequests': 'Demandes d\'accès',
     'nav.backToSite': 'Retour au site', 'nav.adminArea': 'Administration',
   },
   en: {
@@ -60,6 +63,7 @@ const SIDEBAR_LABELS: Record<string, Record<string, string>> = {
     'nav.dailySupport': 'Daily support', 'nav.helpwall': 'Help Wall',
     'nav.media': 'Media', 'nav.siteModules': 'Site modules',
     'nav.languages': 'Languages', 'nav.partners': 'Partners', 'nav.globalOs': 'Global OS',
+    'nav.accessRequests': 'Access Requests',
     'nav.backToSite': 'Back to website', 'nav.adminArea': 'Administration',
   },
   pt: {
@@ -70,6 +74,7 @@ const SIDEBAR_LABELS: Record<string, Record<string, string>> = {
     'nav.dailySupport': 'Apoio diário', 'nav.helpwall': 'Mural de ajuda',
     'nav.media': 'Média', 'nav.siteModules': 'Módulos do site',
     'nav.languages': 'Idiomas', 'nav.partners': 'Parceiros', 'nav.globalOs': 'Global OS',
+    'nav.accessRequests': 'Pedidos de acesso',
     'nav.backToSite': 'Voltar ao site', 'nav.adminArea': 'Administração',
   },
   es: {
@@ -80,6 +85,7 @@ const SIDEBAR_LABELS: Record<string, Record<string, string>> = {
     'nav.dailySupport': 'Apoyo diario', 'nav.helpwall': 'Muro de ayuda',
     'nav.media': 'Medios', 'nav.siteModules': 'Módulos del sitio',
     'nav.languages': 'Idiomas', 'nav.partners': 'Socios', 'nav.globalOs': 'Global OS',
+    'nav.accessRequests': 'Solicitudes de acceso',
     'nav.backToSite': 'Volver al sitio', 'nav.adminArea': 'Administración',
   },
 };
