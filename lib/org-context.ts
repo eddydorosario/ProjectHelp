@@ -38,14 +38,18 @@ export const NL_ORG_ID = 'project-help-nl';
 const LOCALE_TO_ORG: Record<string, string> = {
   nl: 'project-help-nl',
   fr: 'project-help-fr',
-  // pt: 'project-help-pt',
-  // de: 'project-help-de',
+  en: 'project-help-en',
+  pt: 'project-help-pt',
+  es: 'project-help-es',
 };
 
 /** Reverse map: organization_id → locale */
 const ORG_TO_LOCALE: Record<string, Locale> = {
   'project-help-nl': 'nl',
   'project-help-fr': 'fr',
+  'project-help-en': 'en',
+  'project-help-pt': 'pt',
+  'project-help-es': 'es',
 };
 
 /**
@@ -58,7 +62,10 @@ const ORG_TO_LOCALE: Record<string, Locale> = {
  */
 export function getPublicOrgId(locale?: string): string {
   if (!locale) return NL_ORG_ID;
-  return LOCALE_TO_ORG[locale.toLowerCase()] ?? NL_ORG_ID;
+  const lc = locale.toLowerCase();
+  // Return the locale-specific org. For unmapped locales, return a scoped
+  // placeholder that matches no rows — never leak NL content to other routes.
+  return LOCALE_TO_ORG[lc] ?? `project-help-${lc}`;
 }
 
 /**

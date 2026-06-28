@@ -178,7 +178,7 @@ export default function EventsPreview() {
   const [events, setEvents] = useState<EventRow[]>([]);
   const [regCounts, setRegCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
-  const { t, locale } = usePublicLocale();
+  const { t, locale, organizationId } = usePublicLocale();
   const langTag = LOCALE_LANG_TAG[locale];
 
   const cardLabels: EventCardLabels = {
@@ -199,6 +199,7 @@ export default function EventsPreview() {
           .from('events')
           .select('id,title,slug,short_description,cover_image,city,location_name,start_date,max_participants,featured,event_type,price_cents')
           .eq('published', true)
+          .eq('organization_id', organizationId)
           .order('featured', { ascending: false })
           .order('start_date', { ascending: true, nullsFirst: false })
           .limit(4);
@@ -222,7 +223,7 @@ export default function EventsPreview() {
         setLoading(false);
       }
     })();
-  }, []);
+  }, [organizationId]);
 
   // Don't render if no events exist yet
   if (!loading && events.length === 0) return null;
