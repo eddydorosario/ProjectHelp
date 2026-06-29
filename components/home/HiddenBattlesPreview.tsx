@@ -14,6 +14,34 @@ import { CATEGORY_LABELS } from '@/lib/stories-data';
 import type { Story } from '@/lib/types';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
 
+// NL demo cards — shown ONLY on the Dutch route when DB returns no published stories
+const NL_FALLBACK_STORIES = [
+  {
+    id: 'f1',
+    tag: 'Angst',
+    title: 'Ik lachte altijd. Van binnen brak ik af.',
+    excerpt: 'Niemand zag het aan mij. Ik was de grappige van de klas. Maar elke avond…',
+    image: 'https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg?auto=compress&cs=tinysrgb&w=800',
+    colorKey: 'ember' as const,
+  },
+  {
+    id: 'f2',
+    tag: 'Eenzaamheid',
+    title: 'Omringd door mensen. Toch alleen.',
+    excerpt: 'Honderd vrienden op Instagram. Niemand die echt vroeg hoe het ging…',
+    image: 'https://images.pexels.com/photos/2379005/pexels-photo-2379005.jpeg?auto=compress&cs=tinysrgb&w=800',
+    colorKey: 'ocean' as const,
+  },
+  {
+    id: 'f3',
+    tag: 'Thuis',
+    title: 'Veilig voelen begon buiten mijn voordeur.',
+    excerpt: 'Thuis was de plek die ik het meest ontweek…',
+    image: 'https://images.pexels.com/photos/3762800/pexels-photo-3762800.jpeg?auto=compress&cs=tinysrgb&w=800',
+    colorKey: 'ocean' as const,
+  },
+];
+
 function categoryToColorKey(category: string | null): 'ember' | 'ocean' {
   const emberCategories = ['loneliness', 'hope', 'family', 'growth'];
   return category && emberCategories.includes(category) ? 'ember' : 'ocean';
@@ -24,7 +52,8 @@ export default function HiddenBattlesPreview() {
   const isInView = useInView(ref, viewportOnce);
   const [stories, setStories] = useState<Story[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const { t, organizationId } = usePublicLocale();
+  const { t, locale, organizationId } = usePublicLocale();
+  const isNl = locale === 'nl';
 
   useEffect(() => {
     (async () => {
@@ -54,8 +83,11 @@ export default function HiddenBattlesPreview() {
     );
   }
 
-  // No stories for this org — hide section (no NL fallback)
-  if (stories.length === 0) return null;
+  // Non-NL with no content — hide section entirely
+  if (!isNl && stories.length === 0) return null;
+
+  // NL with no DB content — use demo cards
+  const usingFallback = isNl && stories.length === 0;
 
   return (
     <SectionContainer className="relative">
@@ -89,42 +121,33 @@ export default function HiddenBattlesPreview() {
           animate={isInView ? 'visible' : 'hidden'}
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-12"
         >
-          {stories.map((story) => {
-            const colorKey = categoryToColorKey(story.category);
-            const tag = story.emotional_tag || (story.category ? CATEGORY_LABELS[story.category] : 'Verhaal');
-            return (
+          {usingFallback ? (
+            NL_FALLBACK_STORIES.map((story) => (
               <motion.div key={story.id} variants={fadeInUp}>
-                <GlassCard glow={colorKey} className="overflow-hidden h-full">
+                <GlassCard glow={story.colorKey} className="overflow-hidden h-full">
                   <div className="relative h-44 overflow-hidden">
-                    {story.cover_image ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={story.cover_image}
-                        alt=""
-                        className="w-full h-full object-cover object-[center_15%] opacity-50 transition-transform duration-500 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="w-full h-full bg-white/[0.03]" />
-                    )}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={story.image}
+                      alt=""
+                      className="w-full h-full object-cover object-[center_15%] opacity-50 transition-transform duration-500 group-hover:scale-105"
+                    />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0d1017] via-[#0d1017]/40 to-transparent" />
-                    {tag && (
-                      <div className="absolute top-3 left-3">
-                        <span className={`text-xs font-medium px-2.5 py-1 rounded-lg border font-body ${colorKey === 'ember' ? 'text-help-600 border-help-500/30 bg-help-500/10' : 'text-ocean-400 border-ocean-500/30 bg-ocean-500/10'}`}>
-                          {tag}
-                        </span>
-                      </div>
-                    )}
+                    <div className="absolute top-3 left-3">
+                      <span className={`text-xs font-medium px-2.5 py-1 rounded-lg border font-body ${story.colorKey === 'ember' ? 'text-help-600 border-help-500/30 bg-help-500/10' : 'text-ocean-400 border-ocean-500/30 bg-ocean-500/10'}`}>
+                        {story.tag}
+                      </span>
+                    </div>
                   </div>
-
                   <div className="p-5">
-                    <h3 className="font-heading font-bold text-base text-white leading-snug mb-2 line-clamp-2">
+                    <h3 className="font-heading font-bold text-base text-white leading-snug mb-2">
                       {story.title}
                     </h3>
-                    <p className="text-white/45 text-sm font-body leading-relaxed mb-4 line-clamp-3">
+                    <p className="text-white/45 text-sm font-body leading-relaxed mb-4">
                       {story.excerpt}
                     </p>
                     <Link
-                      href={`/verborgen-gevechten/${story.slug}`}
+                      href="/verborgen-gevechten"
                       className="inline-flex items-center gap-1.5 text-xs font-medium text-help-500 hover:text-help-400 transition-colors"
                     >
                       {t('home.battles.readMore')}
@@ -133,8 +156,54 @@ export default function HiddenBattlesPreview() {
                   </div>
                 </GlassCard>
               </motion.div>
-            );
-          })}
+            ))
+          ) : (
+            stories.map((story) => {
+              const colorKey = categoryToColorKey(story.category);
+              const tag = story.emotional_tag || (story.category ? CATEGORY_LABELS[story.category] : 'Verhaal');
+              return (
+                <motion.div key={story.id} variants={fadeInUp}>
+                  <GlassCard glow={colorKey} className="overflow-hidden h-full">
+                    <div className="relative h-44 overflow-hidden">
+                      {story.cover_image ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={story.cover_image}
+                          alt=""
+                          className="w-full h-full object-cover object-[center_15%] opacity-50 transition-transform duration-500 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-white/[0.03]" />
+                      )}
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0d1017] via-[#0d1017]/40 to-transparent" />
+                      {tag && (
+                        <div className="absolute top-3 left-3">
+                          <span className={`text-xs font-medium px-2.5 py-1 rounded-lg border font-body ${colorKey === 'ember' ? 'text-help-600 border-help-500/30 bg-help-500/10' : 'text-ocean-400 border-ocean-500/30 bg-ocean-500/10'}`}>
+                            {tag}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="p-5">
+                      <h3 className="font-heading font-bold text-base text-white leading-snug mb-2 line-clamp-2">
+                        {story.title}
+                      </h3>
+                      <p className="text-white/45 text-sm font-body leading-relaxed mb-4 line-clamp-3">
+                        {story.excerpt}
+                      </p>
+                      <Link
+                        href={`/verborgen-gevechten/${story.slug}`}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-help-500 hover:text-help-400 transition-colors"
+                      >
+                        {t('home.battles.readMore')}
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
+                  </GlassCard>
+                </motion.div>
+              );
+            })
+          )}
         </motion.div>
 
         {/* CTA */}

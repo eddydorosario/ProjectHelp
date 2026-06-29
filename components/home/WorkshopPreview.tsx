@@ -31,12 +31,31 @@ function formatDate(d: string | null, langTag: string) {
   } catch { return d; }
 }
 
+// NL demo workshops — shown ONLY on the Dutch route when DB returns no published workshops
+const NL_FALLBACK_WORKSHOPS = [
+  {
+    title: 'Verborgen kracht',
+    description: 'Een sessie over het omgaan met zware ervaringen en het vinden van je eigen stem.',
+    location: 'Den Haag',
+    category: 'Identiteit',
+    image: 'https://images.pexels.com/photos/3184398/pexels-photo-3184398.jpeg?auto=compress&cs=tinysrgb&w=800',
+  },
+  {
+    title: 'Kalm in de storm',
+    description: 'Praktische tools voor als alles tegelijkertijd aanvoelt. Mindfulness zonder zweverigheid.',
+    location: 'Almere',
+    category: 'Mentale gezondheid',
+    image: 'https://images.pexels.com/photos/3757942/pexels-photo-3757942.jpeg?auto=compress&cs=tinysrgb&w=800',
+  },
+];
+
 export default function WorkshopPreview() {
   const [workshops, setWorkshops] = useState<WorkshopRow[]>([]);
   const [loaded, setLoaded] = useState(false);
   const { isEnabled } = useSiteModules();
   const { t, locale, organizationId } = usePublicLocale();
   const langTag = LOCALE_LANG_TAG[locale];
+  const isNl = locale === 'nl';
 
   useEffect(() => {
     (async () => {
@@ -54,8 +73,8 @@ export default function WorkshopPreview() {
   }, [organizationId]);
 
   if (!isEnabled('workshops')) return null;
-  // Hide section when loaded with no workshops for this org (no NL fallback)
-  if (loaded && workshops.length === 0) return null;
+  // Non-NL with no content — hide section
+  if (loaded && workshops.length === 0 && !isNl) return null;
 
   return (
     <SectionContainer className="relative">
@@ -101,11 +120,29 @@ export default function WorkshopPreview() {
       </motion.div>
 
       {workshops.length === 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          {[0, 1].map(i => (
-            <div key={i} className="rounded-2xl border border-white/5 bg-white/[0.02] animate-pulse h-64" />
+        // NL fallback demo workshops (only reached when isNl === true due to early return above)
+        <motion.div
+          variants={staggerContainer}
+          initial="hidden"
+          whileInView="visible"
+          viewport={viewportOnce}
+          className="grid grid-cols-1 sm:grid-cols-2 gap-5"
+        >
+          {NL_FALLBACK_WORKSHOPS.map((ws, i) => (
+            <motion.div key={i} variants={fadeInUp}>
+              <WorkshopCard
+                title={ws.title}
+                description={ws.description}
+                date={t('common.soon')}
+                location={ws.location}
+                category={ws.category}
+                image={ws.image}
+                href="/groei"
+                featuredLabel={t('home.workshops.featured')}
+              />
+            </motion.div>
           ))}
-        </div>
+        </motion.div>
       ) : (
         <motion.div
           variants={staggerContainer}
