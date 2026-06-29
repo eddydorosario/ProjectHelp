@@ -50,105 +50,41 @@ const NL_FALLBACK_WORKSHOPS = [
 ];
 
 export default function WorkshopPreview() {
-  const [workshops, setWorkshops] = useState<WorkshopRow[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  // null = loading; [] = loaded empty; WorkshopRow[] = loaded with content
+  const [workshops, setWorkshops] = useState<WorkshopRow[] | null>(null);
   const { isEnabled } = useSiteModules();
   const { t, locale, organizationId } = usePublicLocale();
   const langTag = LOCALE_LANG_TAG[locale];
   const isNl = locale === 'nl';
 
   useEffect(() => {
+    setWorkshops(null); // reset on locale change
     (async () => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data } = await (supabase.from('workshops') as any)
-        .select('id,title,slug,short_description,description,workshop_date,location,cover_image,category,featured')
-        .eq('published', true)
-        .eq('organization_id', organizationId)
-        .order('featured', { ascending: false })
-        .order('workshop_date', { ascending: true })
-        .limit(2);
-      setWorkshops(data ?? []);
-      setLoaded(true);
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const { data } = await (supabase.from('workshops') as any)
+          .select('id,title,slug,short_description,description,workshop_date,location,cover_image,category,featured')
+          .eq('published', true)
+          .eq('organization_id', organizationId)
+          .order('featured', { ascending: false })
+          .order('workshop_date', { ascending: true })
+          .limit(2);
+        setWorkshops(data ?? []);
+      } catch {
+        setWorkshops([]);
+      }
     })();
   }, [organizationId]);
 
   if (!isEnabled('workshops')) return null;
-  // Non-NL with no content — hide section
-  if (loaded && workshops.length === 0 && !isNl) return null;
 
-  return (
-    <SectionContainer className="relative">
-      <motion.div
-        variants={staggerContainer}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportOnce}
-        className="mb-10"
-      >
-        <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-4">
-          <div className="h-px w-8 bg-teal-500/50" />
-          <span className="text-xs font-medium tracking-[0.2em] uppercase text-teal-400/70 font-body">
-            {t('home.workshops.label')}
-          </span>
-        </motion.div>
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-          <motion.h2
-            variants={fadeInUp}
-            className="font-heading font-bold text-white"
-            style={{ fontSize: 'clamp(1.8rem, 5vw, 3.2rem)', lineHeight: 1.1, letterSpacing: '-0.025em' }}
-          >
-            {t('home.workshops.headline1')}<br />
-            <span style={{
-              background: 'linear-gradient(135deg, #2dd4bf 0%, #14b8a6 50%, #0d9488 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text',
-            }}>
-              {t('home.workshops.headline2')}
-            </span>
-          </motion.h2>
-          <motion.div variants={fadeInUp}>
-            <Link
-              href="/groei"
-              className="inline-flex items-center gap-2 text-sm font-medium text-teal-400/80 hover:text-teal-300 transition-colors group"
-            >
-              {t('home.workshops.viewAll')}
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-            </Link>
-          </motion.div>
-        </div>
-      </motion.div>
-
-      {workshops.length === 0 ? (
-        // NL fallback demo workshops (only reached when isNl === true due to early return above)
-        <motion.div
-          variants={staggerContainer}
-          initial="hidden"
-          whileInView="visible"
-          viewport={viewportOnce}
-          className="grid grid-cols-1 sm:grid-cols-2 gap-5"
-        >
-          {NL_FALLBACK_WORKSHOPS.map((ws, i) => (
-            <motion.div key={i} variants={fadeInUp}>
-              <WorkshopCard
-                title={ws.title}
-                description={ws.description}
-                date={t('common.soon')}
-                location={ws.location}
-                category={ws.category}
-                image={ws.image}
-                href="/groei"
-                featuredLabel={t('home.workshops.featured')}
-              />
-            </motion.div>
-          ))}
-        </motion.div>
-      ) : (
-        <motion.div
-          variants={staggerContainer}
-          initial="hidden"
-          whileInView="visible"
-          viewport={viewportOnce}
+  // Non-NL: never reserve space. null = loading (no gap), [] = no content (no gap).
+  if (!isNl) {
+    if (!workshops || workshops.length === 0) return null;
+    return (
+      <SectionContainer className="relative">
+        <WorkshopSectionHeader t={t} />
+        <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportOnce}
           className="grid grid-cols-1 sm:grid-cols-2 gap-5"
         >
           {workshops.map((ws) => (
@@ -167,8 +103,87 @@ export default function WorkshopPreview() {
             </motion.div>
           ))}
         </motion.div>
-      )}
+      </SectionContainer>
+    );
+  }
+
+  // NL: always render. Show fallback immediately (while loading or empty), swap to live when ready.
+  const liveWorkshops = workshops && workshops.length > 0 ? workshops : null;
+
+  return (
+    <SectionContainer className="relative">
+      <WorkshopSectionHeader t={t} />
+      <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportOnce}
+        className="grid grid-cols-1 sm:grid-cols-2 gap-5"
+      >
+        {liveWorkshops ? (
+          liveWorkshops.map((ws) => (
+            <motion.div key={ws.id} variants={fadeInUp}>
+              <WorkshopCard
+                title={ws.title}
+                description={ws.short_description ?? ws.description ?? undefined}
+                date={formatDate(ws.workshop_date, langTag) ?? t('common.soon')}
+                location={ws.location ?? undefined}
+                category={ws.category ?? undefined}
+                image={ws.cover_image ?? undefined}
+                href={`/workshops/${ws.slug}`}
+                featured={ws.featured}
+                featuredLabel={t('home.workshops.featured')}
+              />
+            </motion.div>
+          ))
+        ) : (
+          NL_FALLBACK_WORKSHOPS.map((ws, i) => (
+            <motion.div key={i} variants={fadeInUp}>
+              <WorkshopCard
+                title={ws.title}
+                description={ws.description}
+                date={t('common.soon')}
+                location={ws.location}
+                category={ws.category}
+                image={ws.image}
+                href="/groei"
+                featuredLabel={t('home.workshops.featured')}
+              />
+            </motion.div>
+          ))
+        )}
+      </motion.div>
     </SectionContainer>
+  );
+}
+
+function WorkshopSectionHeader({ t }: { t: (k: string) => string }) {
+  return (
+    <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportOnce} className="mb-10">
+      <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-4">
+        <div className="h-px w-8 bg-teal-500/50" />
+        <span className="text-xs font-medium tracking-[0.2em] uppercase text-teal-400/70 font-body">
+          {t('home.workshops.label')}
+        </span>
+      </motion.div>
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+        <motion.h2 variants={fadeInUp} className="font-heading font-bold text-white"
+          style={{ fontSize: 'clamp(1.8rem, 5vw, 3.2rem)', lineHeight: 1.1, letterSpacing: '-0.025em' }}
+        >
+          {t('home.workshops.headline1')}<br />
+          <span style={{
+            background: 'linear-gradient(135deg, #2dd4bf 0%, #14b8a6 50%, #0d9488 100%)',
+            WebkitBackgroundClip: 'text',
+            WebkitTextFillColor: 'transparent',
+            backgroundClip: 'text',
+          }}>
+            {t('home.workshops.headline2')}
+          </span>
+        </motion.h2>
+        <motion.div variants={fadeInUp}>
+          <Link href="/groei" className="inline-flex items-center gap-2 text-sm font-medium text-teal-400/80 hover:text-teal-300 transition-colors group">
+            {t('home.workshops.viewAll')}
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+          </Link>
+        </motion.div>
+      </div>
+    </motion.div>
   );
 }
 
