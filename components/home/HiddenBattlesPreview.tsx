@@ -1,13 +1,12 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { motion, useInView } from 'framer-motion';
-import { useRef } from 'react';
+import { motion } from 'framer-motion';
 import Link from 'next/link';
 import SectionContainer from '@/components/layout/SectionContainer';
 import GlassCard from '@/components/ui/GlassCard';
 import GlowButton from '@/components/ui/GlowButton';
-import { staggerContainer, fadeInUp, viewportOnce } from '@/lib/animations';
+import { staggerContainer, fadeInUp } from '@/lib/animations';
 import { ArrowUpRight } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { CATEGORY_LABELS } from '@/lib/stories-data';
@@ -48,8 +47,6 @@ function categoryToColorKey(category: string | null): 'ember' | 'ocean' {
 }
 
 export default function HiddenBattlesPreview() {
-  const ref = useRef<HTMLDivElement>(null);
-  const isInView = useInView(ref, viewportOnce);
   const [stories, setStories] = useState<Story[]>([]);
   const [loaded, setLoaded] = useState(false);
   const { t, locale, organizationId } = usePublicLocale();
@@ -91,12 +88,12 @@ export default function HiddenBattlesPreview() {
 
   return (
     <SectionContainer className="relative">
-      <div ref={ref}>
+      <div>
         {/* Header */}
         <motion.div
           variants={staggerContainer}
           initial="hidden"
-          animate={isInView ? 'visible' : 'hidden'}
+          animate="visible"
           className="mb-12 sm:mb-16"
         >
           <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-4">
@@ -118,7 +115,7 @@ export default function HiddenBattlesPreview() {
         <motion.div
           variants={staggerContainer}
           initial="hidden"
-          animate={isInView ? 'visible' : 'hidden'}
+          animate="visible"
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-12"
         >
           {usingFallback ? (
@@ -209,7 +206,7 @@ export default function HiddenBattlesPreview() {
         {/* CTA */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
+          animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.5, duration: 0.6 }}
           className="text-center"
         >
