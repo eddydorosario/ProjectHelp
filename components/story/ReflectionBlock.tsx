@@ -2,12 +2,14 @@
 
 import { motion } from 'framer-motion';
 import { viewportOnce } from '@/lib/animations';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
 interface ReflectionBlockProps {
   content: string;
 }
 
 export default function ReflectionBlock({ content }: ReflectionBlockProps) {
+  const { t } = usePublicLocale();
   return (
     <div className="relative py-16 sm:py-22 overflow-hidden">
       {/* Very subtle ocean atmosphere */}
@@ -29,7 +31,7 @@ export default function ReflectionBlock({ content }: ReflectionBlockProps) {
         >
           <div className="h-px w-8 bg-gradient-to-r from-ocean-500/60 to-ocean-500/20" />
           <span className="text-xs font-medium tracking-[0.22em] uppercase text-ocean-400/50 font-body">
-            Overdenking
+            {t('reflection.label')}
           </span>
         </motion.div>
 

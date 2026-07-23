@@ -4,34 +4,35 @@ import { useState } from 'react';
 import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion';
 import { viewportOnce, staggerContainer, fadeInUp } from '@/lib/animations';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
-const CATEGORY_META: Record<string, { label: string; color: string; glow: string; dot: string }> = {
-  encouragement: { label: 'Aanmoediging',  color: 'text-ember-400/70',   glow: 'rgba(249,115,22,0.1)',   dot: 'bg-ember-400' },
-  reflection:    { label: 'Reflectie',     color: 'text-ocean-400/70',   glow: 'rgba(59,130,246,0.08)',  dot: 'bg-ocean-400' },
-  discipline:    { label: 'Discipline',    color: 'text-amber-400/70',   glow: 'rgba(245,158,11,0.08)',  dot: 'bg-amber-400' },
-  hope:          { label: 'Hoop',          color: 'text-sky-400/70',     glow: 'rgba(14,165,233,0.08)',  dot: 'bg-sky-400' },
-  focus:         { label: 'Focus',         color: 'text-emerald-400/70', glow: 'rgba(16,185,129,0.08)', dot: 'bg-emerald-400' },
-  rest:          { label: 'Rust',          color: 'text-slate-400/70',   glow: 'rgba(148,163,184,0.08)', dot: 'bg-slate-400' },
-  strength:      { label: 'Kracht',        color: 'text-rose-400/70',    glow: 'rgba(244,63,94,0.08)',   dot: 'bg-rose-400' },
+const CATEGORY_META: Record<string, { labelKey: string; color: string; glow: string; dot: string }> = {
+  encouragement: { labelKey: 'supportCards.catEncouragement',  color: 'text-ember-400/70',   glow: 'rgba(249,115,22,0.1)',   dot: 'bg-ember-400' },
+  reflection:    { labelKey: 'supportCards.catReflection',     color: 'text-ocean-400/70',   glow: 'rgba(59,130,246,0.08)',  dot: 'bg-ocean-400' },
+  discipline:    { labelKey: 'supportCards.catDiscipline',    color: 'text-amber-400/70',   glow: 'rgba(245,158,11,0.08)',  dot: 'bg-amber-400' },
+  hope:          { labelKey: 'supportCards.catHope',          color: 'text-sky-400/70',     glow: 'rgba(14,165,233,0.08)',  dot: 'bg-sky-400' },
+  focus:         { labelKey: 'supportCards.catFocus',         color: 'text-emerald-400/70', glow: 'rgba(16,185,129,0.08)', dot: 'bg-emerald-400' },
+  rest:          { labelKey: 'supportCards.catRest',          color: 'text-slate-400/70',   glow: 'rgba(148,163,184,0.08)', dot: 'bg-slate-400' },
+  strength:      { labelKey: 'supportCards.catStrength',       color: 'text-rose-400/70',    glow: 'rgba(244,63,94,0.08)',   dot: 'bg-rose-400' },
 };
 
-const STATIC_CARDS = [
-  { content: 'Je hoeft niet alles tegelijk te dragen.', category: 'encouragement' },
-  { content: 'Kleine stappen zijn ook vooruitgang.', category: 'encouragement' },
-  { content: 'Rust nemen is geen zwakte — het is wijsheid.', category: 'rest' },
-  { content: 'Je bent meer dan je moeilijkste dag.', category: 'hope' },
-  { content: 'Eén ding tegelijk. Dat is genoeg.', category: 'focus' },
-  { content: 'Het is oké om even niet oké te zijn.', category: 'encouragement' },
-  { content: 'Wat jij voelt is echt. En het mag er zijn.', category: 'reflection' },
-  { content: 'Vandaag hoef je alleen maar aanwezig te zijn.', category: 'rest' },
-  { content: 'Je groei ziet er niet altijd spectaculair uit — maar het is nog steeds groei.', category: 'reflection' },
-  { content: 'Iemand om je heen denkt aan je, ook als je dat niet voelt.', category: 'hope' },
-  { content: 'Moed is niet de afwezigheid van angst — het is ondanks de angst doorgaan.', category: 'strength' },
-  { content: 'Jij verdient net zoveel zorg als jij aan anderen geeft.', category: 'reflection' },
+const STATIC_CARD_KEYS = [
+  { contentKey: 'supportCards.card1', category: 'encouragement' },
+  { contentKey: 'supportCards.card2', category: 'encouragement' },
+  { contentKey: 'supportCards.card3', category: 'rest' },
+  { contentKey: 'supportCards.card4', category: 'hope' },
+  { contentKey: 'supportCards.card5', category: 'focus' },
+  { contentKey: 'supportCards.card6', category: 'encouragement' },
+  { contentKey: 'supportCards.card7', category: 'reflection' },
+  { contentKey: 'supportCards.card8', category: 'rest' },
+  { contentKey: 'supportCards.card9', category: 'reflection' },
+  { contentKey: 'supportCards.card10', category: 'hope' },
+  { contentKey: 'supportCards.card11', category: 'strength' },
+  { contentKey: 'supportCards.card12', category: 'reflection' },
 ];
 
 interface DragCardProps {
-  card: { content: string; category: string };
+  card: { contentKey: string; category: string };
   index: number;
   total: number;
   onNext: () => void;
@@ -39,6 +40,7 @@ interface DragCardProps {
 }
 
 function DragCard({ card, index, total, onNext, onPrev }: DragCardProps) {
+  const { t } = usePublicLocale();
   const meta = CATEGORY_META[card.category] ?? CATEGORY_META.encouragement;
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-200, 200], [-8, 8]);
@@ -77,7 +79,7 @@ function DragCard({ card, index, total, onNext, onPrev }: DragCardProps) {
           <div className="flex items-center gap-2">
             <div className={`w-1.5 h-1.5 rounded-full ${meta.dot} opacity-70`} />
             <span className={`text-xs font-medium font-body tracking-wide ${meta.color}`}>
-              {meta.label}
+              {t(meta.labelKey)}
             </span>
           </div>
           <span className="text-xs text-white/20 font-body tabular-nums">
@@ -91,7 +93,7 @@ function DragCard({ card, index, total, onNext, onPrev }: DragCardProps) {
             className="font-heading font-semibold text-white leading-snug"
             style={{ fontSize: 'clamp(1.2rem, 3.5vw, 1.7rem)', letterSpacing: '-0.01em' }}
           >
-            {card.content}
+            {t(card.contentKey)}
           </p>
         </div>
 
@@ -112,10 +114,11 @@ function DragCard({ card, index, total, onNext, onPrev }: DragCardProps) {
 }
 
 export default function SupportCardDeck() {
+  const { t } = usePublicLocale();
   const [current, setCurrent] = useState(0);
   const [direction, setDirection] = useState(0);
 
-  const cards = STATIC_CARDS;
+  const cards = STATIC_CARD_KEYS;
 
   const goNext = () => {
     setDirection(1);
@@ -149,7 +152,7 @@ export default function SupportCardDeck() {
           <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-4">
             <div className="h-px w-8 bg-ember-500/40" />
             <span className="text-xs font-medium tracking-[0.22em] uppercase text-ember-400/55 font-body">
-              Steunkaarten
+              {t('supportCards.overline')}
             </span>
           </motion.div>
           <motion.h2
@@ -157,7 +160,7 @@ export default function SupportCardDeck() {
             className="font-heading font-bold text-white"
             style={{ fontSize: 'clamp(1.5rem, 4vw, 2.2rem)', letterSpacing: '-0.02em' }}
           >
-            Een gedachte voor vandaag.
+            {t('supportCards.heading')}
           </motion.h2>
         </motion.div>
 
@@ -215,7 +218,7 @@ export default function SupportCardDeck() {
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span className="text-xs text-white/20 font-body">swipe of klik</span>
+          <span className="text-xs text-white/20 font-body">{t('supportCards.navHint')}</span>
           <button
             onClick={goNext}
             className="w-10 h-10 rounded-xl border border-white/8 flex items-center justify-center text-white/40 hover:text-white/80 hover:border-white/18 transition-all duration-200"

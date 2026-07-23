@@ -2,23 +2,16 @@
 
 import { motion } from 'framer-motion';
 import { viewportOnce, staggerContainer, fadeInUp } from '@/lib/animations';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
-const MOMENTS = [
-  {
-    quote: 'Jij bent al genoeg, ook zonder bewijs.',
-    context: 'Op de moeilijke dagen',
-  },
-  {
-    quote: 'Elke dag dat je opstaat is al een overwinning.',
-    context: 'Voor als het zwaar voelt',
-  },
-  {
-    quote: 'Echte kracht is niet altijd zichtbaar. Maar ze is er.',
-    context: 'Wanneer je twijfelt',
-  },
+const MOMENT_KEYS = [
+  { quoteKey: 'motivation.quote1', contextKey: 'motivation.context1' },
+  { quoteKey: 'motivation.quote2', contextKey: 'motivation.context2' },
+  { quoteKey: 'motivation.quote3', contextKey: 'motivation.context3' },
 ];
 
 export default function MotivationMoment() {
+  const { t } = usePublicLocale();
   return (
     <section className="relative py-24 sm:py-32 overflow-hidden">
       {/* Full background shift */}
@@ -50,14 +43,14 @@ export default function MotivationMoment() {
         >
           <div className="h-px flex-1 max-w-[80px] bg-gradient-to-r from-transparent to-white/10" />
           <span className="text-xs font-medium tracking-[0.25em] uppercase text-white/25 font-body">
-            Motivatiemomenten
+            {t('motivation.overline')}
           </span>
           <div className="h-px flex-1 max-w-[80px] bg-gradient-to-l from-transparent to-white/10" />
         </motion.div>
 
         {/* Stacked moments */}
         <div className="space-y-20 sm:space-y-28">
-          {MOMENTS.map((moment, i) => (
+          {MOMENT_KEYS.map((moment, i) => (
             <motion.div
               key={i}
               initial={{ opacity: 0, y: 48, filter: 'blur(6px)' }}
@@ -74,7 +67,7 @@ export default function MotivationMoment() {
               <div className="flex items-center justify-center gap-3 mb-6">
                 <div className="h-px w-8 bg-ember-500/25" />
                 <span className="text-xs font-medium tracking-[0.2em] uppercase text-ember-400/45 font-body">
-                  {moment.context}
+                  {t(moment.contextKey)}
                 </span>
                 <div className="h-px w-8 bg-ember-500/25" />
               </div>
@@ -89,7 +82,7 @@ export default function MotivationMoment() {
                   textShadow: '0 0 60px rgba(249,115,22,0.08)',
                 }}
               >
-                {moment.quote}
+                {t(moment.quoteKey)}
               </p>
 
               {/* Decorative underline */}

@@ -7,6 +7,7 @@ import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import AppLayout from '@/components/layout/AppLayout';
 import { supabase } from '@/lib/supabase';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 import {
   CalendarDays, MapPin, Users, ArrowLeft, ExternalLink,
   Share2, Check, Loader as Loader2, CircleAlert as AlertCircle,
@@ -44,13 +45,13 @@ export interface EventFull {
 
 const viewportOnce = { once: true, margin: '-40px' };
 
-const EVENT_TYPE_LABELS: Record<string, string> = {
-  workshop: 'Workshop',
-  event: 'Evenement',
-  training: 'Training',
-  webinar: 'Webinar',
-  seminar: 'Seminar',
-  meetup: 'Meetup',
+const EVENT_TYPE_KEYS: Record<string, string> = {
+  workshop: 'eventDetail.typeWorkshop',
+  event: 'eventDetail.typeEvent',
+  training: 'eventDetail.typeTraining',
+  webinar: 'eventDetail.typeWebinar',
+  seminar: 'eventDetail.typeSeminar',
+  meetup: 'eventDetail.typeMeetup',
 };
 
 // ─── Helpers ────────────────────────────────────────────────────
@@ -76,8 +77,8 @@ function fmtTime(iso: string | null) {
   } catch { return null; }
 }
 
-function fmtPrice(cents: number | null) {
-  if (!cents || cents === 0) return 'Gratis';
+function fmtPrice(cents: number | null, t: (key: string) => string) {
+  if (!cents || cents === 0) return t('eventDetail.free');
   return new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(cents / 100);
 }
 
@@ -116,22 +117,22 @@ function RichText({ html }: { html: string }) {
 
 // ─── Badge strip ────────────────────────────────────────────────
 
-function BadgeStrip({ event, spotsLeft }: { event: EventFull; spotsLeft: number | null }) {
+function BadgeStrip({ event, spotsLeft, t }: { event: EventFull; spotsLeft: number | null; t: (key: string) => string }) {
   const badges: { label: string; color: string }[] = [];
 
-  if (event.event_type && EVENT_TYPE_LABELS[event.event_type]) {
-    badges.push({ label: EVENT_TYPE_LABELS[event.event_type], color: 'ocean' });
+  if (event.event_type && EVENT_TYPE_KEYS[event.event_type]) {
+    badges.push({ label: t(EVENT_TYPE_KEYS[event.event_type]), color: 'ocean' });
   }
   if (!event.price_cents || event.price_cents === 0) {
-    badges.push({ label: 'Gratis', color: 'emerald' });
+    badges.push({ label: t('eventDetail.free'), color: 'emerald' });
   } else {
-    badges.push({ label: fmtPrice(event.price_cents), color: 'amber' });
+    badges.push({ label: fmtPrice(event.price_cents, t), color: 'amber' });
   }
   if (event.age_group) {
     badges.push({ label: event.age_group, color: 'neutral' });
   }
   if (spotsLeft !== null && spotsLeft > 0 && spotsLeft <= 10) {
-    badges.push({ label: `Nog ${spotsLeft} plekken`, color: 'amber' });
+    badges.push({ label: t('eventDetail.spotsLeft').replace('{n}', String(spotsLeft)), color: 'amber' });
   }
 
   if (!badges.length) return null;
@@ -156,7 +157,7 @@ function BadgeStrip({ event, spotsLeft }: { event: EventFull; spotsLeft: number 
 
 // ─── Share section ───────────────────────────────────────────────
 
-function ShareSection({ title, slug }: { title: string; slug: string }) {
+function ShareSection({ title, slug, t }: { title: string; slug: string; t: (key: string) => string }) {
   const [copied, setCopied] = useState(false);
   const url = typeof window !== 'undefined' ? `${window.location.origin}/events/${slug}` : `/events/${slug}`;
   const waUrl = `https://wa.me/?text=${encodeURIComponent(`${title} — ${url}`)}`;
@@ -170,11 +171,11 @@ function ShareSection({ title, slug }: { title: string; slug: string }) {
 
   return (
     <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
-      <p className="text-[11px] font-medium text-white/25 uppercase tracking-[0.18em] font-body mb-4">Deel dit event</p>
+      <p className="text-[11px] font-medium text-white/25 uppercase tracking-[0.18em] font-body mb-4">{t('eventDetail.shareHeading')}</p>
       <div className="grid grid-cols-3 gap-2">
         {[
-          { href: waUrl, icon: MessageCircle, label: 'WhatsApp', hoverBg: 'hover:bg-emerald-500/8 hover:border-emerald-500/20', iconBg: 'bg-emerald-500/12 border-emerald-500/18', iconColor: 'text-emerald-400' },
-          { href: twUrl, icon: Share2, label: 'X / Twitter', hoverBg: 'hover:bg-sky-500/8 hover:border-sky-500/20', iconBg: 'bg-sky-500/12 border-sky-500/18', iconColor: 'text-sky-400' },
+          { href: waUrl, icon: MessageCircle, label: t('eventDetail.shareWhatsApp'), hoverBg: 'hover:bg-emerald-500/8 hover:border-emerald-500/20', iconBg: 'bg-emerald-500/12 border-emerald-500/18', iconColor: 'text-emerald-400' },
+          { href: twUrl, icon: Share2, label: t('eventDetail.shareTwitter'), hoverBg: 'hover:bg-sky-500/8 hover:border-sky-500/20', iconBg: 'bg-sky-500/12 border-sky-500/18', iconColor: 'text-sky-400' },
         ].map(({ href, icon: Icon, label, hoverBg, iconBg, iconColor }) => (
           <a
             key={label}
@@ -197,7 +198,7 @@ function ShareSection({ title, slug }: { title: string; slug: string }) {
             {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Link2 className="w-4 h-4 text-white/30 group-hover:text-white/55 transition-colors" />}
           </div>
           <span className={`text-[11px] font-body transition-colors ${copied ? 'text-emerald-400' : 'text-white/30 group-hover:text-white/60'}`}>
-            {copied ? 'Gekopieerd!' : 'Kopieer'}
+            {copied ? t('eventDetail.copied') : t('eventDetail.copy')}
           </span>
         </button>
       </div>
@@ -207,8 +208,9 @@ function ShareSection({ title, slug }: { title: string; slug: string }) {
 
 // ─── Reservation form ────────────────────────────────────────────
 
-function ReservationForm({ eventId, eventTitle, spotsLeft, onSuccess }: {
+function ReservationForm({ eventId, eventTitle, spotsLeft, onSuccess, t }: {
   eventId: string; eventTitle: string; spotsLeft: number | null; onSuccess: () => void;
+  t: (key: string) => string;
 }) {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -228,7 +230,7 @@ function ReservationForm({ eventId, eventTitle, spotsLeft, onSuccess }: {
     });
     if (error) {
       const dup = error.message?.includes('unique') || error.code === '23505';
-      setErrorMsg(dup ? 'Je bent al ingeschreven voor dit event.' : 'Er ging iets mis. Probeer het opnieuw.');
+      setErrorMsg(dup ? t('eventDetail.alreadyRegistered') : t('eventDetail.registerError'));
       setState('error');
     } else { setState('success'); onSuccess(); }
   };
@@ -243,9 +245,9 @@ function ReservationForm({ eventId, eventTitle, spotsLeft, onSuccess }: {
         >
           <Check className="w-7 h-7 text-emerald-400" />
         </motion.div>
-        <h3 className="font-heading font-bold text-white text-lg mb-2">Plek gereserveerd!</h3>
+        <h3 className="font-heading font-bold text-white text-lg mb-2">{t('eventDetail.successHeading')}</h3>
         <p className="text-white/50 font-body text-sm leading-relaxed max-w-xs mx-auto">
-          Aanmelding ontvangen voor <strong className="text-white/75">{eventTitle}</strong>. Tot snel!
+          {t('eventDetail.successBody1')} <strong className="text-white/75">{eventTitle}</strong>. {t('eventDetail.successBody2')}
         </p>
       </motion.div>
     );
@@ -257,8 +259,8 @@ function ReservationForm({ eventId, eventTitle, spotsLeft, onSuccess }: {
         <div className="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mx-auto mb-3">
           <Users className="w-5 h-5 text-rose-400" />
         </div>
-        <p className="text-white/60 font-body text-sm font-semibold">Dit event is volgeboekt.</p>
-        <p className="text-white/25 font-body text-xs mt-1">Kom later terug voor nieuwe data.</p>
+        <p className="text-white/60 font-body text-sm font-semibold">{t('eventDetail.fullHeading')}</p>
+        <p className="text-white/25 font-body text-xs mt-1">{t('eventDetail.fullBody')}</p>
       </div>
     );
   }
@@ -266,9 +268,9 @@ function ReservationForm({ eventId, eventTitle, spotsLeft, onSuccess }: {
   return (
     <form onSubmit={submit} className="space-y-3">
       {[
-        { icon: User, type: 'text', value: fullName, set: setFullName, placeholder: 'Volledige naam', required: true },
-        { icon: Mail, type: 'email', value: email, set: setEmail, placeholder: 'E-mailadres', required: true },
-        { icon: Phone, type: 'tel', value: phone, set: setPhone, placeholder: 'Telefoonnummer (optioneel)', required: false },
+        { icon: User, type: 'text', value: fullName, set: setFullName, placeholder: t('eventDetail.namePlaceholder'), required: true },
+        { icon: Mail, type: 'email', value: email, set: setEmail, placeholder: t('eventDetail.emailPlaceholder'), required: true },
+        { icon: Phone, type: 'tel', value: phone, set: setPhone, placeholder: t('eventDetail.phonePlaceholder'), required: false },
       ].map(({ icon: Icon, type, value, set, placeholder, required }) => (
         <div key={placeholder} className="relative">
           <Icon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/25 pointer-events-none" />
@@ -294,7 +296,7 @@ function ReservationForm({ eventId, eventTitle, spotsLeft, onSuccess }: {
       {spotsLeft !== null && spotsLeft <= 5 && spotsLeft > 0 && (
         <p className="text-amber-300/80 text-xs font-body flex items-center gap-1.5">
           <span className="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block flex-shrink-0" />
-          Nog {spotsLeft} {spotsLeft === 1 ? 'plek' : 'plekken'} beschikbaar
+          {t(spotsLeft === 1 ? 'eventDetail.spotsAvailSingular' : 'eventDetail.spotsAvailPlural').replace('{n}', String(spotsLeft))}
         </p>
       )}
 
@@ -304,20 +306,20 @@ function ReservationForm({ eventId, eventTitle, spotsLeft, onSuccess }: {
         style={{ background: 'linear-gradient(135deg, #c2410c 0%, #ea580c 50%, #f97316 100%)' }}
       >
         {state === 'sending'
-          ? <><Loader2 className="w-4 h-4 animate-spin" />Bezig…</>
-          : <><Ticket className="w-4 h-4" />Reserveer jouw plek</>
+          ? <><Loader2 className="w-4 h-4 animate-spin" />{t('eventDetail.submitting')}</>
+          : <><Ticket className="w-4 h-4" />{t('eventDetail.reserveButton')}</>
         }
       </button>
-      <p className="text-white/18 text-[11px] font-body text-center">Gratis aanmelden · Geen verplichtingen</p>
+      <p className="text-white/18 text-[11px] font-body text-center">{t('eventDetail.formHelper')}</p>
     </form>
   );
 }
 
 // ─── Sidebar ─────────────────────────────────────────────────────
 
-function EventSidebar({ event, registrationCount, spotsLeft, isFull, onRegistrationSuccess }: {
+function EventSidebar({ event, registrationCount, spotsLeft, isFull, onRegistrationSuccess, t }: {
   event: EventFull; registrationCount: number; spotsLeft: number | null;
-  isFull: boolean; onRegistrationSuccess: () => void;
+  isFull: boolean; onRegistrationSuccess: () => void; t: (key: string) => string;
 }) {
   const pct = event.max_participants != null && event.max_participants > 0
     ? Math.min(100, Math.round((registrationCount / event.max_participants) * 100)) : 0;
@@ -342,9 +344,9 @@ function EventSidebar({ event, registrationCount, spotsLeft, isFull, onRegistrat
               <div>
                 <p className="text-white/85 font-body text-sm font-semibold leading-snug">{fmtDate(event.start_date)}</p>
                 <div className="flex items-center gap-1.5 mt-1 text-xs text-white/45 font-body flex-wrap">
-                  {fmtTime(event.start_date) && <span>{fmtTime(event.start_date)} uur</span>}
+                  {fmtTime(event.start_date) && <span>{fmtTime(event.start_date)} {t('eventDetail.hourSuffix')}</span>}
                   {event.end_date && fmtTime(event.end_date) && fmtTime(event.end_date) !== fmtTime(event.start_date) && (
-                    <><span className="text-white/20">–</span><span>{fmtTime(event.end_date)} uur</span></>
+                    <><span className="text-white/20">–</span><span>{fmtTime(event.end_date)} {t('eventDetail.hourSuffix')}</span></>
                   )}
                 </div>
               </div>
@@ -364,7 +366,7 @@ function EventSidebar({ event, registrationCount, spotsLeft, isFull, onRegistrat
                   <a href={event.google_maps_url} target="_blank" rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-[11px] text-ember-400/70 hover:text-ember-400 font-body mt-2 transition-colors"
                   >
-                    <ExternalLink className="w-2.5 h-2.5" />Open in Maps
+                    <ExternalLink className="w-2.5 h-2.5" />{t('eventDetail.openMaps')}
                   </a>
                 )}
               </div>
@@ -379,7 +381,7 @@ function EventSidebar({ event, registrationCount, spotsLeft, isFull, onRegistrat
               </div>
               <div className="flex-1 min-w-0">
                 <p className={`font-body text-sm font-semibold ${isFull ? 'text-rose-400' : spotsLeft !== null && spotsLeft <= 5 ? 'text-amber-300' : 'text-white/75'}`}>
-                  {isFull ? 'Volgeboekt' : `${spotsLeft} van ${event.max_participants} plekken vrij`}
+                  {isFull ? t('eventDetail.fullBooked') : t('eventDetail.spotsOfTotal').replace('{left}', String(spotsLeft)).replace('{max}', String(event.max_participants))}
                 </p>
                 <div className="mt-2 h-1.5 rounded-full bg-white/8 overflow-hidden">
                   <motion.div className="h-full rounded-full"
@@ -389,7 +391,7 @@ function EventSidebar({ event, registrationCount, spotsLeft, isFull, onRegistrat
                     transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
                   />
                 </div>
-                <p className="text-[10px] text-white/25 font-body mt-1">{registrationCount} ingeschreven</p>
+                <p className="text-[10px] text-white/25 font-body mt-1">{registrationCount} {t('eventDetail.registered')}</p>
               </div>
             </div>
           )}
@@ -398,7 +400,7 @@ function EventSidebar({ event, registrationCount, spotsLeft, isFull, onRegistrat
           {(!event.price_cents || event.price_cents === 0) && (
             <div className="pt-0">
               <span className="inline-flex items-center text-[11px] font-semibold px-3 py-1 rounded-lg bg-emerald-500/12 border border-emerald-500/22 text-emerald-200 font-body">
-                Gratis evenement
+                {t('eventDetail.freeEvent')}
               </span>
             </div>
           )}
@@ -410,9 +412,9 @@ function EventSidebar({ event, registrationCount, spotsLeft, isFull, onRegistrat
             <div className="h-px bg-white/6" />
             <div className="px-5 py-5">
               <p className="text-[11px] font-semibold text-white/30 uppercase tracking-[0.18em] font-body mb-4">
-                {isFull ? 'Inschrijvingen gesloten' : 'Schrijf je in'}
+                {isFull ? t('eventDetail.registrationsClosed') : t('eventDetail.signUp')}
               </p>
-              <ReservationForm eventId={event.id} eventTitle={event.title} spotsLeft={spotsLeft} onSuccess={onRegistrationSuccess} />
+              <ReservationForm eventId={event.id} eventTitle={event.title} spotsLeft={spotsLeft} onSuccess={onRegistrationSuccess} t={t} />
             </div>
           </>
         )}
@@ -431,7 +433,7 @@ function EventSidebar({ event, registrationCount, spotsLeft, isFull, onRegistrat
                 {event.cta_text}
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
               </a>
-              <p className="text-white/18 text-[11px] font-body text-center mt-2">Opent een externe pagina</p>
+              <p className="text-white/18 text-[11px] font-body text-center mt-2">{t('eventDetail.externalPage')}</p>
             </div>
           </>
         )}
@@ -439,7 +441,7 @@ function EventSidebar({ event, registrationCount, spotsLeft, isFull, onRegistrat
 
       {/* Share */}
       <motion.div initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={viewportOnce} transition={{ duration: 0.45, delay: 0.08 }}>
-        <ShareSection title={event.title} slug={event.slug} />
+        <ShareSection title={event.title} slug={event.slug} t={t} />
       </motion.div>
     </div>
   );
@@ -453,6 +455,7 @@ export default function EventDetailClient() {
   const [event, setEvent] = useState<EventFull | null | 'loading'>('loading');
   const [registrationCount, setRegistrationCount] = useState(0);
   const [notFound404, setNotFound404] = useState(false);
+  const { organizationId, t } = usePublicLocale();
 
   const loadCounts = useCallback(async (id: string) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -466,12 +469,12 @@ export default function EventDetailClient() {
     (async () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data } = await (supabase as any).from('events').select('*')
-        .eq('slug', slug).eq('published', true).maybeSingle();
+        .eq('slug', slug).eq('published', true).eq('organization_id', organizationId).maybeSingle();
       if (!data) { setNotFound404(true); setEvent(null); return; }
       setEvent(data);
       await loadCounts(data.id);
     })();
-  }, [slug, loadCounts]);
+  }, [slug, loadCounts, organizationId]);
 
   if (notFound404) {
     return (
@@ -480,11 +483,11 @@ export default function EventDetailClient() {
           <div className="w-16 h-16 rounded-2xl bg-white/[0.04] border border-white/8 flex items-center justify-center mb-6">
             <CalendarDays className="w-7 h-7 text-white/25" />
           </div>
-          <h1 className="font-heading font-bold text-white text-2xl mb-3">Event niet gevonden</h1>
-          <p className="text-white/40 font-body text-sm mb-8 max-w-sm">Dit event bestaat niet of is niet langer beschikbaar.</p>
+          <h1 className="font-heading font-bold text-white text-2xl mb-3">{t('eventDetail.notFoundHeading')}</h1>
+          <p className="text-white/40 font-body text-sm mb-8 max-w-sm">{t('eventDetail.notFoundBody')}</p>
           <Link href="/events" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium text-white/70 border border-white/10 bg-white/[0.04] hover:bg-white/[0.07] hover:text-white transition-all duration-200">
             <ArrowLeft className="w-4 h-4" />
-            Terug naar events
+            {t('eventDetail.backToEvents')}
           </Link>
         </div>
       </AppLayout>
@@ -528,7 +531,7 @@ export default function EventDetailClient() {
             <motion.span className="inline-flex" whileHover={{ x: -3 }} transition={{ duration: 0.2 }}>
               <ArrowLeft className="w-4 h-4" />
             </motion.span>
-            Alle events
+            {t('eventDetail.allEvents')}
           </Link>
         </div>
 
@@ -538,7 +541,7 @@ export default function EventDetailClient() {
             transition={{ duration: 1.0, delay: 0.2, ease: [0.22, 1, 0.36, 1] }} className="max-w-2xl"
           >
             {/* Badges */}
-            <div className="mb-5"><BadgeStrip event={event} spotsLeft={spotsLeft} /></div>
+            <div className="mb-5"><BadgeStrip event={event} spotsLeft={spotsLeft} t={t} /></div>
 
             {/* Date line */}
             {event.start_date && (
@@ -546,7 +549,7 @@ export default function EventDetailClient() {
                 <CalendarDays className="w-4 h-4 flex-shrink-0" />
                 <span>{fmtDate(event.start_date)}</span>
                 {fmtTime(event.start_date) && (
-                  <><span className="text-white/25">·</span><span className="text-white/55">{fmtTime(event.start_date)} uur</span></>
+                  <><span className="text-white/25">·</span><span className="text-white/55">{fmtTime(event.start_date)} {t('eventDetail.hourSuffix')}</span></>
                 )}
               </div>
             )}
@@ -601,7 +604,7 @@ export default function EventDetailClient() {
                 <motion.div initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }}
                   viewport={viewportOnce} transition={{ duration: 0.6 }}
                 >
-                  <h2 className="font-heading font-bold text-white text-2xl mb-6 tracking-tight">Over dit event</h2>
+                  <h2 className="font-heading font-bold text-white text-2xl mb-6 tracking-tight">{t('eventDetail.aboutHeading')}</h2>
                   <RichText html={event.description} />
                 </motion.div>
               )}
@@ -624,7 +627,7 @@ export default function EventDetailClient() {
                         className="inline-flex items-center gap-1.5 text-xs text-ember-400 hover:text-ember-300 font-body mt-3 transition-colors"
                       >
                         <ExternalLink className="w-3 h-3" />
-                        Bekijk op Google Maps
+                        {t('eventDetail.viewOnMaps')}
                         <ChevronRight className="w-3 h-3" />
                       </a>
                     )}
@@ -635,7 +638,7 @@ export default function EventDetailClient() {
               {/* Mobile sidebar */}
               <div className="lg:hidden">
                 <EventSidebar event={event} registrationCount={registrationCount}
-                  spotsLeft={spotsLeft} isFull={isFull} onRegistrationSuccess={() => loadCounts(event.id)} />
+                  spotsLeft={spotsLeft} isFull={isFull} onRegistrationSuccess={() => loadCounts(event.id)} t={t} />
               </div>
 
               {/* Gallery */}
@@ -643,7 +646,7 @@ export default function EventDetailClient() {
                 <motion.div initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }}
                   viewport={viewportOnce} transition={{ duration: 0.6 }}
                 >
-                  <h2 className="font-heading font-bold text-white text-2xl mb-5 tracking-tight">Foto&apos;s</h2>
+                  <h2 className="font-heading font-bold text-white text-2xl mb-5 tracking-tight">{t('eventDetail.galleryHeading')}</h2>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     {gallery.map((url, i) => (
                       <div key={i} className="relative rounded-xl overflow-hidden group" style={{ aspectRatio: '4/3' }}>
@@ -660,7 +663,7 @@ export default function EventDetailClient() {
                 <motion.div initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }}
                   viewport={viewportOnce} transition={{ duration: 0.6 }}
                 >
-                  <h2 className="font-heading font-bold text-white text-2xl mb-4 tracking-tight">Video</h2>
+                  <h2 className="font-heading font-bold text-white text-2xl mb-4 tracking-tight">{t('eventDetail.videoHeading')}</h2>
                   <div className="rounded-2xl overflow-hidden bg-black border border-white/8" style={{ aspectRatio: '16/9' }}>
                     <video src={event.video_url} controls playsInline className="w-full h-full object-contain" />
                   </div>
@@ -672,7 +675,7 @@ export default function EventDetailClient() {
             <div className="hidden lg:block">
               <div className="lg:sticky lg:top-28">
                 <EventSidebar event={event} registrationCount={registrationCount}
-                  spotsLeft={spotsLeft} isFull={isFull} onRegistrationSuccess={() => loadCounts(event.id)} />
+                  spotsLeft={spotsLeft} isFull={isFull} onRegistrationSuccess={() => loadCounts(event.id)} t={t} />
               </div>
             </div>
           </div>

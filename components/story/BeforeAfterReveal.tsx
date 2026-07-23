@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion';
 import { viewportOnce } from '@/lib/animations';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
 interface BeforeAfterRevealProps {
   beforeText: string;
@@ -9,6 +10,7 @@ interface BeforeAfterRevealProps {
 }
 
 export default function BeforeAfterReveal({ beforeText, afterText }: BeforeAfterRevealProps) {
+  const { t } = usePublicLocale();
   return (
     <div className="relative py-20 sm:py-28 overflow-hidden">
       {/* Background — slightly different shade to signal a new chapter */}
@@ -37,7 +39,7 @@ export default function BeforeAfterReveal({ beforeText, afterText }: BeforeAfter
         >
           <div className="h-px flex-1 max-w-[100px] bg-gradient-to-r from-transparent to-ocean-500/30" />
           <span className="text-xs font-medium tracking-[0.25em] uppercase text-white/30 font-body">
-            De transformatie
+            {t('beforeAfter.label')}
           </span>
           <div className="h-px flex-1 max-w-[100px] bg-gradient-to-l from-transparent to-ember-500/30" />
         </motion.div>
@@ -62,7 +64,7 @@ export default function BeforeAfterReveal({ beforeText, afterText }: BeforeAfter
                     <div className="w-1.5 h-1.5 rounded-full bg-ocean-400/60" />
                   </div>
                   <span className="text-xs font-medium tracking-[0.2em] uppercase text-ocean-400/55 font-body">
-                    Vroeger
+                    {t('beforeAfter.before')}
                   </span>
                 </div>
 
@@ -96,7 +98,7 @@ export default function BeforeAfterReveal({ beforeText, afterText }: BeforeAfter
                     <div className="w-1.5 h-1.5 rounded-full bg-ember-400" />
                   </div>
                   <span className="text-xs font-medium tracking-[0.2em] uppercase text-ember-400/65 font-body">
-                    Nu
+                    {t('beforeAfter.now')}
                   </span>
                 </div>
 

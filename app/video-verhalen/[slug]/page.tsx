@@ -7,6 +7,7 @@ import PageWrapper from '@/components/layout/PageWrapper';
 import VideoStoryPage from '@/components/story/VideoStoryPage';
 import { supabase } from '@/lib/supabase';
 import { useContentView } from '@/hooks/use-analytics';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 import type { Story } from '@/lib/types';
 
 interface PageProps {
@@ -15,6 +16,7 @@ interface PageProps {
 
 export default function VideoStoryDetailPage({ params }: PageProps) {
   const [story, setStory] = useState<Story | null | 'loading'>('loading');
+  const { organizationId } = usePublicLocale();
 
   useEffect(() => {
     (async () => {
@@ -24,6 +26,7 @@ export default function VideoStoryDetailPage({ params }: PageProps) {
         .eq('slug', params.slug)
         .eq('format', 'video')
         .eq('published', true)
+        .eq('organization_id', organizationId)
         .maybeSingle();
 
       if (data) {
@@ -37,7 +40,7 @@ export default function VideoStoryDetailPage({ params }: PageProps) {
 
       setStory(data ?? null);
     })();
-   }, [params.slug]);
+   }, [params.slug, organizationId]);
 
   useContentView(
     'video_view',

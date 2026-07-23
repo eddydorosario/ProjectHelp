@@ -5,37 +5,38 @@ import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { viewportOnce, staggerContainer, fadeInUp } from '@/lib/animations';
 import SupportModal from '@/components/support/SupportModal';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
 type EntryColor = 'ember' | 'ocean' | 'emerald';
 
-const ENTRIES: {
+const ENTRY_KEYS: {
   icon: string;
-  label: string;
-  sub: string;
+  labelKey: string;
+  subKey: string;
   action: 'modal' | string;
   color: EntryColor;
   glow: string;
 }[] = [
   {
     icon: '💬',
-    label: 'Praat met iemand',
-    sub: 'Anoniem, veilig, zonder oordeel',
+    labelKey: 'quickSupport.entry1Label',
+    subKey: 'quickSupport.entry1Sub',
     action: 'modal',
     color: 'ember',
     glow: 'rgba(249,115,22,0.08)',
   },
   {
     icon: '🤝',
-    label: 'Je bent niet alleen',
-    sub: 'Lees verhalen van anderen',
+    labelKey: 'quickSupport.entry2Label',
+    subKey: 'quickSupport.entry2Sub',
     action: '/verborgen-gevechten',
     color: 'ocean',
     glow: 'rgba(59,130,246,0.07)',
   },
   {
     icon: '🌿',
-    label: 'Neem een moment',
-    sub: 'Een adempauze, voor jezelf',
+    labelKey: 'quickSupport.entry3Label',
+    subKey: 'quickSupport.entry3Sub',
     action: '#ademhaling',
     color: 'emerald',
     glow: 'rgba(16,185,129,0.07)',
@@ -49,6 +50,7 @@ const colorBorder: Record<EntryColor, string> = {
 };
 
 export default function QuickSupportCTA() {
+  const { t } = usePublicLocale();
   const [modalOpen, setModalOpen] = useState(false);
 
   return (
@@ -70,7 +72,7 @@ export default function QuickSupportCTA() {
             <motion.div variants={fadeInUp} className="flex items-center justify-center gap-3 mb-5">
               <div className="h-px w-8 bg-white/15" />
               <span className="text-xs font-medium tracking-[0.22em] uppercase text-white/25 font-body">
-                Ondersteuning
+                {t('quickSupport.overline')}
               </span>
               <div className="h-px w-8 bg-white/15" />
             </motion.div>
@@ -79,10 +81,10 @@ export default function QuickSupportCTA() {
               className="font-heading font-bold text-white mb-3"
               style={{ fontSize: 'clamp(1.5rem, 4vw, 2rem)', letterSpacing: '-0.02em' }}
             >
-              Wat heb je nu nodig?
+              {t('quickSupport.heading')}
             </motion.h2>
             <motion.p variants={fadeInUp} className="text-white/35 font-body text-sm">
-              Geen grote stap. Gewoon een klein beginnetje.
+              {t('quickSupport.helper')}
             </motion.p>
           </motion.div>
 
@@ -93,7 +95,7 @@ export default function QuickSupportCTA() {
             viewport={viewportOnce}
             className="grid grid-cols-1 sm:grid-cols-3 gap-4"
           >
-            {ENTRIES.map((entry) => {
+            {ENTRY_KEYS.map((entry) => {
               const inner = (
                 <div
                   className={`relative rounded-2xl border px-6 py-7 h-full transition-all duration-300 overflow-hidden ${colorBorder[entry.color]}`}
@@ -106,17 +108,17 @@ export default function QuickSupportCTA() {
                   <div className="relative z-10">
                     <div className="text-2xl mb-4 leading-none">{entry.icon}</div>
                     <div className="font-heading font-semibold text-white text-sm leading-snug mb-1.5">
-                      {entry.label}
+                      {t(entry.labelKey)}
                     </div>
                     <div className="text-white/35 font-body text-xs leading-relaxed group-hover:text-white/50 transition-colors duration-200">
-                      {entry.sub}
+                      {t(entry.subKey)}
                     </div>
                   </div>
                 </div>
               );
 
               return (
-                <motion.div key={entry.label} variants={fadeInUp}>
+                <motion.div key={entry.labelKey} variants={fadeInUp}>
                   {entry.action === 'modal' ? (
                     <button onClick={() => setModalOpen(true)} className="group block h-full w-full text-left">
                       {inner}
@@ -136,7 +138,7 @@ export default function QuickSupportCTA() {
       <SupportModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        message="Je hoeft het niet groot te maken. Gewoon zeggen wat er is — wij luisteren."
+        message={t('quickSupport.supportMessage')}
       />
     </>
   );

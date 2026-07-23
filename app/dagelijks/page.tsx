@@ -12,8 +12,10 @@ import NightThoughts from '@/components/daily/NightThoughts';
 import QuickSupportCTA from '@/components/daily/QuickSupportCTA';
 import SupportTrigger from '@/components/support/SupportTrigger';
 import { staggerContainer, fadeInUp } from '@/lib/animations';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
 export default function DagelijksPage() {
+  const { t } = usePublicLocale();
   const heroRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
   const heroOpacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
@@ -84,7 +86,7 @@ export default function DagelijksPage() {
               <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-7">
                 <div className="h-px w-8 bg-gradient-to-r from-ocean-500/50 to-transparent" />
                 <span className="text-xs font-medium tracking-[0.25em] uppercase text-ocean-400/60 font-body">
-                  Dagelijkse steun
+                  {t('daily.overline')}
                 </span>
               </motion.div>
 
@@ -94,14 +96,14 @@ export default function DagelijksPage() {
                 className="font-heading font-bold text-white mb-5"
                 style={{ fontSize: 'clamp(2.2rem, 7vw, 4.5rem)', lineHeight: 1.06, letterSpacing: '-0.03em' }}
               >
-                Eén moment<br />
+                {t('daily.headline1')}<br />
                 <span style={{
                   background: 'linear-gradient(135deg, #60a5fa 0%, #93c5fd 50%, #f9a8d4 100%)',
                   WebkitBackgroundClip: 'text',
                   WebkitTextFillColor: 'transparent',
                   backgroundClip: 'text',
                 }}>
-                  voor jezelf.
+                  {t('daily.headline2')}
                 </span>
               </motion.h1>
 
@@ -111,8 +113,7 @@ export default function DagelijksPage() {
                 className="text-white/40 font-body leading-relaxed max-w-md"
                 style={{ fontSize: 'clamp(0.95rem, 2vw, 1.05rem)' }}
               >
-                Geen grote stappen. Geen to-do's. Alleen een stille ruimte
-                waar jij even mag zijn wie je bent.
+                {t('daily.subline')}
               </motion.p>
 
               {/* Entry points */}
@@ -121,9 +122,9 @@ export default function DagelijksPage() {
                 className="flex flex-wrap gap-3 mt-10"
               >
                 {[
-                  { label: 'Hoe voel jij je?', href: '#stemming' },
-                  { label: 'Ademhaling', href: '#ademhaling', onClick: scrollToBreathing },
-                  { label: 'Steunkaarten', href: '#kaarten' },
+                  { label: t('daily.navMood'), href: '#stemming' },
+                  { label: t('daily.navBreathing'), href: '#ademhaling', onClick: scrollToBreathing },
+                  { label: t('daily.navCards'), href: '#kaarten' },
                 ].map((item) => (
                   <a
                     key={item.label}
@@ -172,8 +173,8 @@ export default function DagelijksPage() {
         {/* ── Floating support pill — visible while scrolling ─────────── */}
         <SupportTrigger
           variant="float-pill"
-          label="Wil je even praten?"
-          message="Je hoeft het niet groot te maken. Gewoon zeggen wat er is — wij luisteren, zonder oordeel."
+          label={t('daily.supportLabel')}
+          message={t('daily.supportMessage')}
         />
 
       </PageWrapper>

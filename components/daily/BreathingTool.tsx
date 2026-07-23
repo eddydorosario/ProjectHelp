@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { viewportOnce } from '@/lib/animations';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
 type Phase = 'idle' | 'inhale' | 'hold' | 'exhale' | 'rest';
 
@@ -15,11 +16,11 @@ interface BreathCycle {
 
 const CYCLE: BreathCycle = { inhale: 4, hold: 1, exhale: 6, rest: 2 };
 
-const PHASE_LABELS: Record<Phase, string> = {
-  idle:   'Druk om te beginnen',
-  inhale: 'Adem in...',
-  hold:   'Vasthouden...',
-  exhale: 'Adem uit...',
+const PHASE_KEYS: Record<Phase, string> = {
+  idle:   'breathing.idle',
+  inhale: 'breathing.inhale',
+  hold:   'breathing.hold',
+  exhale: 'breathing.exhale',
   rest:   '...',
 };
 
@@ -32,6 +33,7 @@ const PHASE_COLORS: Record<Phase, string> = {
 };
 
 export default function BreathingTool({ autoStart = false }: { autoStart?: boolean }) {
+  const { t } = usePublicLocale();
   const [active, setActive] = useState(false);
   const [phase, setPhase] = useState<Phase>('idle');
   const [countdown, setCountdown] = useState(0);
@@ -147,7 +149,7 @@ export default function BreathingTool({ autoStart = false }: { autoStart?: boole
           <div className="flex items-center justify-center gap-3 mb-5">
             <div className="h-px w-8 bg-ocean-500/40" />
             <span className="text-xs font-medium tracking-[0.22em] uppercase text-ocean-400/55 font-body">
-              Ademhaling
+              {t('breathing.overline')}
             </span>
             <div className="h-px w-8 bg-ocean-500/40" />
           </div>
@@ -155,10 +157,10 @@ export default function BreathingTool({ autoStart = false }: { autoStart?: boole
             className="font-heading font-bold text-white mb-3"
             style={{ fontSize: 'clamp(1.5rem, 4vw, 2rem)', letterSpacing: '-0.02em' }}
           >
-            Even bijkomen.
+            {t('breathing.heading')}
           </h2>
           <p className="text-white/35 font-body text-sm">
-            Inademen 4s · vasthouden 1s · uitademen 6s
+            {t('breathing.helper')}
           </p>
         </motion.div>
 
@@ -241,7 +243,7 @@ export default function BreathingTool({ autoStart = false }: { autoStart?: boole
             transition={{ duration: 0.3 }}
             className="font-heading font-medium text-white/70 text-base mb-8"
           >
-            {PHASE_LABELS[phase]}
+            {t(PHASE_KEYS[phase])}
           </motion.p>
         </AnimatePresence>
 
@@ -254,7 +256,7 @@ export default function BreathingTool({ autoStart = false }: { autoStart?: boole
             whileHover={{ scale: 1.04, boxShadow: '0 0 30px rgba(59,130,246,0.2)' }}
             whileTap={{ scale: 0.97 }}
           >
-            Begin
+            {t('breathing.start')}
           </motion.button>
         ) : (
           <div className="flex flex-col items-center gap-3">
@@ -264,14 +266,14 @@ export default function BreathingTool({ autoStart = false }: { autoStart?: boole
                 animate={{ opacity: 1 }}
                 className="text-xs text-white/25 font-body tabular-nums"
               >
-                {cycles} {cycles === 1 ? 'cyclus' : 'cycli'} voltooid
+                {cycles} {cycles === 1 ? t('breathing.cyclesSingular') : t('breathing.cyclesPlural')} {t('breathing.completed')}
               </motion.p>
             )}
             <button
               onClick={handleStop}
               className="text-xs text-white/25 font-body hover:text-white/50 transition-colors duration-200"
             >
-              Stoppen
+              {t('breathing.stop')}
             </button>
           </div>
         )}

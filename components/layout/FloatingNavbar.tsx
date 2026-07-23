@@ -146,7 +146,7 @@ export default function FloatingNavbar() {
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
               className="md:hidden w-9 h-9 flex items-center justify-center rounded-lg glass text-white/80 hover:text-white transition-colors"
-              aria-label="Menu openen"
+              aria-label={t('navExtra.menuOpen', locale)}
             >
               {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
@@ -224,7 +224,7 @@ export default function FloatingNavbar() {
                     {ctaLabel}
                   </button>
                   <p className="text-xs text-white/30 text-center font-body">
-                    Wij oordelen niet maar helpen.
+                    {t('navExtra.tagline', locale)}
                   </p>
                 </div>
               </div>

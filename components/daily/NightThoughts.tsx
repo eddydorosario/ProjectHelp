@@ -4,15 +4,17 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { viewportOnce } from '@/lib/animations';
 import SupportModal from '@/components/support/SupportModal';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
-const THOUGHTS = [
-  'Je bent meer dan wat je vandaag niet hebt gehaald.',
-  'Vannacht mag je alles loslaten. Morgen is er weer.',
-  'Het stopt niet bij de donkere uren. Maar het is ook niet altijd zo.',
-  'Ergens is iemand wakker en denkt ook aan hoe het beter kan. Je bent niet alleen.',
+const THOUGHT_KEYS = [
+  'nightThoughts.thought1',
+  'nightThoughts.thought2',
+  'nightThoughts.thought3',
+  'nightThoughts.thought4',
 ];
 
 export default function NightThoughts() {
+  const { t } = usePublicLocale();
   const [modalOpen, setModalOpen] = useState(false);
 
   return (
@@ -58,7 +60,7 @@ export default function NightThoughts() {
           <div className="flex items-center justify-center gap-3 mb-5">
             <div className="h-px w-8 bg-white/10" />
             <span className="text-xs font-medium tracking-[0.25em] uppercase text-white/25 font-body">
-              Nachtgedachten
+              {t('nightThoughts.overline')}
             </span>
             <div className="h-px w-8 bg-white/10" />
           </div>
@@ -66,14 +68,14 @@ export default function NightThoughts() {
             className="font-heading font-bold text-white/80 leading-snug"
             style={{ fontSize: 'clamp(1.4rem, 4vw, 1.9rem)', letterSpacing: '-0.02em' }}
           >
-            Voor als de stilte<br />
-            <span className="text-white/50">te luid wordt.</span>
+            {t('nightThoughts.heading1')}<br />
+            <span className="text-white/50">{t('nightThoughts.heading2')}</span>
           </h2>
         </motion.div>
 
         {/* Thought cards */}
         <div className="space-y-5">
-          {THOUGHTS.map((thought, i) => (
+          {THOUGHT_KEYS.map((thoughtKey, i) => (
             <motion.div
               key={i}
               initial={{ opacity: 0, x: -24, filter: 'blur(4px)' }}
@@ -98,7 +100,7 @@ export default function NightThoughts() {
                   style={{ background: `rgba(180,200,255,${0.08 + i * 0.03})` }}
                 />
                 <p className="font-body text-white/55 text-sm sm:text-base leading-relaxed">
-                  {thought}
+                  {t(thoughtKey)}
                 </p>
               </div>
             </motion.div>
@@ -119,7 +121,7 @@ export default function NightThoughts() {
             className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-medium text-white/50 border border-white/8 hover:text-white/75 hover:border-white/16 transition-all duration-300"
           >
             <span className="text-base leading-none">🕯️</span>
-            Praat met iemand
+            {t('nightThoughts.cta')}
           </button>
         </motion.div>
       </div>
@@ -128,7 +130,7 @@ export default function NightThoughts() {
     <SupportModal
       open={modalOpen}
       onClose={() => setModalOpen(false)}
-      message="Het is goed dat je hier bent. Je hoeft de nacht niet alleen door — wij luisteren, altijd."
+      message={t('nightThoughts.supportMessage')}
     />
     </>
   );

@@ -4,86 +4,87 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { staggerContainer, fadeInUp, viewportOnce } from '@/lib/animations';
 import { supabase } from '@/lib/supabase';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
 const MOODS = [
   {
     slug: 'overwhelmed',
-    label: 'Overweldigd',
+    labelKey: 'moodCheck.mood1Label',
+    responseKey: 'moodCheck.mood1Response',
     emoji: '🌊',
     color: 'from-blue-900/40 to-blue-950/60',
     border: 'border-blue-500/20',
     active: 'border-blue-400/50 shadow-[0_0_30px_rgba(59,130,246,0.15)]',
-    response: 'Het is oké om even te stoppen. Je hoeft dit niet alleen te dragen.',
     suggestion: 'breath',
   },
   {
     slug: 'tired',
-    label: 'Moe',
+    labelKey: 'moodCheck.mood2Label',
+    responseKey: 'moodCheck.mood2Response',
     emoji: '🌙',
     color: 'from-slate-800/40 to-slate-900/60',
     border: 'border-slate-500/20',
     active: 'border-slate-400/50 shadow-[0_0_30px_rgba(148,163,184,0.12)]',
-    response: 'Je lichaam vraagt om rust. Luister ernaar — dat is kracht, geen zwakte.',
     suggestion: 'rest',
   },
   {
     slug: 'alone',
-    label: 'Alleen',
+    labelKey: 'moodCheck.mood3Label',
+    responseKey: 'moodCheck.mood3Response',
     emoji: '🕯️',
     color: 'from-amber-900/30 to-amber-950/50',
     border: 'border-amber-500/15',
     active: 'border-amber-400/45 shadow-[0_0_30px_rgba(245,158,11,0.12)]',
-    response: 'Eenzaamheid is geen bewijs dat niemand om je geeft. Jij wordt gezien.',
     suggestion: 'none',
   },
   {
     slug: 'lost',
-    label: 'Verloren',
+    labelKey: 'moodCheck.mood4Label',
+    responseKey: 'moodCheck.mood4Response',
     emoji: '🌫️',
     color: 'from-zinc-800/40 to-zinc-900/60',
     border: 'border-zinc-600/20',
     active: 'border-zinc-400/40 shadow-[0_0_30px_rgba(161,161,170,0.1)]',
-    response: 'Niet weten waar je naartoe gaat is ook een begin. Eén stap tegelijk.',
     suggestion: 'reflect',
   },
   {
     slug: 'stressed',
-    label: 'Gestrest',
+    labelKey: 'moodCheck.mood5Label',
+    responseKey: 'moodCheck.mood5Response',
     emoji: '⚡',
     color: 'from-orange-900/35 to-orange-950/55',
     border: 'border-orange-500/20',
     active: 'border-orange-400/50 shadow-[0_0_30px_rgba(249,115,22,0.15)]',
-    response: 'Stress zegt dat iets belangrijk voor je is. Adem even in. Dan verder.',
     suggestion: 'breath',
   },
   {
     slug: 'hopeful',
-    label: 'Hoopvol',
+    labelKey: 'moodCheck.mood6Label',
+    responseKey: 'moodCheck.mood6Response',
     emoji: '🌅',
     color: 'from-sky-900/30 to-sky-950/50',
     border: 'border-sky-500/20',
     active: 'border-sky-400/50 shadow-[0_0_30px_rgba(14,165,233,0.15)]',
-    response: 'Hoop is moedig. Koester het — het is een van je sterkste kanten.',
     suggestion: 'none',
   },
   {
     slug: 'motivated',
-    label: 'Gemotiveerd',
+    labelKey: 'moodCheck.mood7Label',
+    responseKey: 'moodCheck.mood7Response',
     emoji: '🔥',
     color: 'from-ember-900/35 to-ember-950/55',
     border: 'border-ember-500/20',
     active: 'border-ember-400/50 shadow-[0_0_30px_rgba(249,115,22,0.2)]',
-    response: 'Gebruik dit moment. Niet perfect, wel vooruit.',
     suggestion: 'none',
   },
   {
     slug: 'calm',
-    label: 'Rustig',
+    labelKey: 'moodCheck.mood8Label',
+    responseKey: 'moodCheck.mood8Response',
     emoji: '🍃',
     color: 'from-emerald-900/30 to-emerald-950/50',
     border: 'border-emerald-500/20',
     active: 'border-emerald-400/45 shadow-[0_0_30px_rgba(16,185,129,0.12)]',
-    response: 'Rust is een geschenk. Wees er even helemaal in.',
     suggestion: 'none',
   },
 ] as const;
@@ -95,6 +96,7 @@ interface MoodCheckProps {
 }
 
 export default function MoodCheck({ onBreathingRequest }: MoodCheckProps) {
+  const { t } = usePublicLocale();
   const [selected, setSelected] = useState<MoodSlug | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
@@ -141,7 +143,7 @@ export default function MoodCheck({ onBreathingRequest }: MoodCheckProps) {
           <motion.div variants={fadeInUp} className="flex items-center justify-center gap-3 mb-5">
             <div className="h-px w-8 bg-ocean-500/40" />
             <span className="text-xs font-medium tracking-[0.22em] uppercase text-ocean-400/60 font-body">
-              Hoe gaat het?
+              {t('moodCheck.overline')}
             </span>
             <div className="h-px w-8 bg-ocean-500/40" />
           </motion.div>
@@ -150,10 +152,10 @@ export default function MoodCheck({ onBreathingRequest }: MoodCheckProps) {
             className="font-heading font-bold text-white mb-3"
             style={{ fontSize: 'clamp(1.6rem, 4vw, 2.4rem)', letterSpacing: '-0.02em' }}
           >
-            Hoe voel jij je nu?
+            {t('moodCheck.heading')}
           </motion.h2>
           <motion.p variants={fadeInUp} className="text-white/40 font-body text-sm leading-relaxed">
-            Geen goed of fout antwoord. Kies gewoon wat het dichtst bij voelt.
+            {t('moodCheck.helper')}
           </motion.p>
         </motion.div>
 
@@ -187,7 +189,7 @@ export default function MoodCheck({ onBreathingRequest }: MoodCheckProps) {
                 >
                   <div className="text-2xl mb-3 leading-none">{mood.emoji}</div>
                   <div className="font-heading font-semibold text-white text-sm leading-snug">
-                    {mood.label}
+                    {t(mood.labelKey)}
                   </div>
                 </motion.button>
               ))}
@@ -211,7 +213,7 @@ export default function MoodCheck({ onBreathingRequest }: MoodCheckProps) {
                   {selectedMood?.emoji}
                 </motion.div>
                 <div className="text-white/40 font-body text-xs tracking-[0.2em] uppercase mb-5">
-                  {selectedMood?.label}
+                  {selectedMood ? t(selectedMood.labelKey) : ''}
                 </div>
               </div>
 
@@ -226,7 +228,7 @@ export default function MoodCheck({ onBreathingRequest }: MoodCheckProps) {
                     className="font-heading font-semibold text-white leading-snug mb-0"
                     style={{ fontSize: 'clamp(1.1rem, 3vw, 1.4rem)' }}
                   >
-                    {selectedMood?.response}
+                    {selectedMood ? t(selectedMood.responseKey) : ''}
                   </p>
                 </div>
               </div>
@@ -241,7 +243,7 @@ export default function MoodCheck({ onBreathingRequest }: MoodCheckProps) {
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-medium text-white/70 border border-white/10 hover:border-white/20 hover:text-white transition-all duration-200 mb-4"
                 >
                   <span className="text-base">🫁</span>
-                  Doe een ademhalingsmoment
+                  {t('moodCheck.suggestionBreathing')}
                 </motion.button>
               )}
 
@@ -255,7 +257,7 @@ export default function MoodCheck({ onBreathingRequest }: MoodCheckProps) {
                   onClick={handleReset}
                   className="text-xs text-white/25 font-body hover:text-white/50 transition-colors duration-200 mt-2"
                 >
-                  Andere stemming kiezen
+                  {t('moodCheck.reset')}
                 </button>
               </motion.div>
             </motion.div>

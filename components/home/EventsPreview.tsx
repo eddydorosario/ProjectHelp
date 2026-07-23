@@ -49,16 +49,21 @@ function fmtTime(iso: string | null, langTag: string) {
   } catch { return null; }
 }
 
-const EVENT_TYPE_LABELS: Record<string, string> = {
-  workshop: 'Workshop', event: 'Event', training: 'Training',
-  webinar: 'Webinar', seminar: 'Seminar', meetup: 'Meetup',
+const EVENT_TYPE_KEYS: Record<string, string> = {
+  workshop: 'eventsPreview.typeWorkshop',
+  event: 'eventsPreview.typeEvent',
+  training: 'eventsPreview.typeTraining',
+  webinar: 'eventsPreview.typeWebinar',
+  seminar: 'eventsPreview.typeSeminar',
+  meetup: 'eventsPreview.typeMeetup',
 };
 
-function EventCard({ event, registrationCount, labels, langTag }: {
+function EventCard({ event, registrationCount, labels, langTag, t }: {
   event: EventRow;
   registrationCount: number;
   labels: EventCardLabels;
   langTag: string;
+  t: (key: string) => string;
 }) {
   const spots = event.max_participants != null ? event.max_participants - registrationCount : null;
   const isFull = spots !== null && spots <= 0;
@@ -91,9 +96,9 @@ function EventCard({ event, registrationCount, labels, langTag }: {
                 {labels.featured}
               </span>
             )}
-            {event.event_type && EVENT_TYPE_LABELS[event.event_type] && (
+            {event.event_type && EVENT_TYPE_KEYS[event.event_type] && (
               <span className="text-[10px] font-medium px-2 py-0.5 rounded-lg bg-sky-500/15 border border-sky-500/25 text-sky-300 font-body backdrop-blur-sm">
-                {EVENT_TYPE_LABELS[event.event_type]}
+                {t(EVENT_TYPE_KEYS[event.event_type])}
               </span>
             )}
             {isFree && (
@@ -271,7 +276,7 @@ export default function EventsPreview() {
         >
           {events.map(ev => (
             <motion.div key={ev.id} variants={fadeInUp}>
-              <EventCard event={ev} registrationCount={regCounts[ev.id] ?? 0} labels={cardLabels} langTag={langTag} />
+              <EventCard event={ev} registrationCount={regCounts[ev.id] ?? 0} labels={cardLabels} langTag={langTag} t={t} />
             </motion.div>
           ))}
         </motion.div>

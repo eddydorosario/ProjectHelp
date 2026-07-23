@@ -10,6 +10,7 @@ import {
 } from '@/lib/i18n/config';
 import { useLocale } from '@/lib/i18n/context';
 import { useLanguageSettings } from '@/lib/use-language-settings';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
 interface LanguageSwitcherProps {
   variant?: 'desktop' | 'mobile';
@@ -18,6 +19,7 @@ interface LanguageSwitcherProps {
 export default function LanguageSwitcher({ variant = 'desktop' }: LanguageSwitcherProps) {
   const { locale, setLocale } = useLocale();
   const { settings } = useLanguageSettings();
+  const { t } = usePublicLocale();
   const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -52,7 +54,7 @@ export default function LanguageSwitcher({ variant = 'desktop' }: LanguageSwitch
   if (variant === 'mobile') {
     return (
       <div className="flex items-center gap-1.5 pt-4 border-t border-white/8 mt-2">
-        <span className="text-xs text-white/30 font-body mr-1">Taal:</span>
+        <span className="text-xs text-white/30 font-body mr-1">{t('languageSwitcher.label')}</span>
         {visibleLocales.map(loc => (
           <button
             key={loc}
@@ -81,7 +83,7 @@ export default function LanguageSwitcher({ variant = 'desktop' }: LanguageSwitch
             ? 'bg-white/[0.08] text-white border-white/15'
             : 'bg-transparent text-white/50 border-transparent hover:text-white/80 hover:bg-white/[0.05]'
         }`}
-        aria-label="Select language"
+        aria-label={t('languageSwitcher.selectAria')}
         aria-expanded={open}
       >
         <span className="text-sm leading-none">{LOCALE_FLAGS[locale]}</span>

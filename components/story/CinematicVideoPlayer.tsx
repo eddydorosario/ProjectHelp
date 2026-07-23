@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, Loader as Loader2 } from 'lucide-react';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
 interface CinematicVideoPlayerProps {
   videoUrl: string;
@@ -18,6 +19,7 @@ function formatTime(s: number): string {
 }
 
 export default function CinematicVideoPlayer({ videoUrl, title, posterImage }: CinematicVideoPlayerProps) {
+  const { t } = usePublicLocale();
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const controlsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -188,7 +190,7 @@ export default function CinematicVideoPlayer({ videoUrl, title, posterImage }: C
               </div>
             </motion.div>
             <div className="absolute bottom-[12%] text-white/30 font-body text-xs tracking-[0.22em] uppercase pointer-events-none select-none">
-              Druk om te bekijken
+              {t('cinematicVideo.tapToWatch')}
             </div>
           </motion.div>
         )}

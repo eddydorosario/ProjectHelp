@@ -7,6 +7,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import AppLayout from '@/components/layout/AppLayout';
 import { supabase } from '@/lib/supabase';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 import { staggerContainer, fadeInUp, viewportOnce } from '@/lib/animations';
 import { ArrowLeft, X, ChevronLeft, ChevronRight, Play, Images, ZoomIn } from 'lucide-react';
 
@@ -31,15 +32,15 @@ interface MediaItem {
   sort_order: number;
 }
 
-const CATEGORY_LABELS: Record<string, string> = {
-  workshop: 'Workshop',
-  event: 'Evenement',
-  impact: 'Impact',
-  community: 'Community',
-  sport: 'Sport',
-  school: 'School',
-  behind_the_scenes: 'Behind the Scenes',
-  anders: 'Anders',
+const CATEGORY_KEYS: Record<string, string> = {
+  workshop: 'gallery.catWorkshop',
+  event: 'gallery.catEvent',
+  impact: 'gallery.catImpact',
+  community: 'gallery.catCommunity',
+  sport: 'gallery.catSport',
+  school: 'gallery.catSchool',
+  behind_the_scenes: 'gallery.catBehind',
+  anders: 'gallery.catOther',
 };
 
 function VideoPlayer({ url, poster }: { url: string; poster?: string | null }) {
@@ -62,12 +63,14 @@ function Lightbox({
   onClose,
   onPrev,
   onNext,
+  t,
 }: {
   items: MediaItem[];
   index: number;
   onClose: () => void;
   onPrev: () => void;
   onNext: () => void;
+  t: (key: string) => string;
 }) {
   const item = items[index];
 
@@ -103,7 +106,7 @@ function Lightbox({
         onClick={onClose}
         className="fixed top-4 right-4 z-[110] w-11 h-11 rounded-xl bg-black/60 border border-white/18 backdrop-blur-md flex items-center justify-center text-white/80 hover:text-white hover:bg-black/80 hover:border-white/30 transition-all duration-200 shadow-lg"
         style={{ top: 'max(1rem, env(safe-area-inset-top, 1rem))' }}
-        aria-label="Sluiten"
+        aria-label={t('gallery.closeLabel')}
       >
         <X className="w-5 h-5" />
       </button>
@@ -115,7 +118,7 @@ function Lightbox({
             onClick={(e) => { e.stopPropagation(); onPrev(); }}
             className="fixed left-3 sm:left-5 z-[110] w-11 h-11 rounded-xl bg-black/60 border border-white/18 backdrop-blur-md flex items-center justify-center text-white/70 hover:text-white hover:bg-black/80 hover:border-white/30 transition-all duration-200 shadow-lg"
             style={{ top: '50%', transform: 'translateY(-50%)' }}
-            aria-label="Vorige"
+            aria-label={t('gallery.prevLabel')}
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
@@ -123,7 +126,7 @@ function Lightbox({
             onClick={(e) => { e.stopPropagation(); onNext(); }}
             className="fixed right-3 sm:right-5 z-[110] w-11 h-11 rounded-xl bg-black/60 border border-white/18 backdrop-blur-md flex items-center justify-center text-white/70 hover:text-white hover:bg-black/80 hover:border-white/30 transition-all duration-200 shadow-lg"
             style={{ top: '50%', transform: 'translateY(-50%)' }}
-            aria-label="Volgende"
+            aria-label={t('gallery.nextLabel')}
           >
             <ChevronRight className="w-5 h-5" />
           </button>
@@ -178,6 +181,7 @@ function Lightbox({
 export default function GalerijenDetailPage() {
   const params = useParams();
   const slug = params?.slug as string;
+  const { t, organizationId } = usePublicLocale();
 
   const [album, setAlbum] = useState<Album | null>(null);
   const [media, setMedia] = useState<MediaItem[]>([]);
@@ -192,6 +196,7 @@ export default function GalerijenDetailPage() {
         .select('id, title, slug, description, cover_image, category, is_featured')
         .eq('slug', slug)
         .eq('published', true)
+        .eq('organization_id', organizationId)
         .maybeSingle();
 
       if (!albumData) { setLoading(false); return; }
@@ -210,6 +215,7 @@ export default function GalerijenDetailPage() {
         const { data: related } = await (supabase.from('gallery_albums') as any)
           .select('id, title, slug, description, cover_image, category, is_featured')
           .eq('published', true)
+          .eq('organization_id', organizationId)
           .eq('category', albumData.category)
           .neq('slug', slug)
           .limit(3);
@@ -218,7 +224,7 @@ export default function GalerijenDetailPage() {
 
       setLoading(false);
     })();
-  }, [slug]);
+  }, [slug, organizationId]);
 
   const openLightbox = useCallback((index: number) => setLightboxIndex(index), []);
   const closeLightbox = useCallback(() => setLightboxIndex(null), []);
@@ -239,9 +245,9 @@ export default function GalerijenDetailPage() {
     return (
       <AppLayout>
         <div className="min-h-screen flex flex-col items-center justify-center gap-4">
-          <p className="text-white/40 font-body">Galerij niet gevonden.</p>
+          <p className="text-white/40 font-body">{t('gallery.notFound')}</p>
           <Link href="/galerijen" className="text-teal-400 font-body text-sm hover:text-teal-300 transition-colors">
-            Terug naar galerijen
+            {t('gallery.backToGalleries')}
           </Link>
         </div>
       </AppLayout>
@@ -263,6 +269,7 @@ export default function GalerijenDetailPage() {
             onClose={closeLightbox}
             onPrev={prevItem}
             onNext={nextItem}
+            t={t}
           />
         )}
       </AnimatePresence>
@@ -294,7 +301,7 @@ export default function GalerijenDetailPage() {
             <motion.span className="inline-flex" whileHover={{ x: -3 }} transition={{ duration: 0.2 }}>
               <ArrowLeft className="w-4 h-4" />
             </motion.span>
-            Galerijen
+            {t('gallery.galleries')}
           </Link>
         </div>
 
@@ -306,12 +313,12 @@ export default function GalerijenDetailPage() {
             <motion.div variants={fadeInUp} className="flex items-center gap-2 mb-4">
               {album.category && (
                 <span className="text-[11px] font-medium px-3 py-1.5 rounded-lg border backdrop-blur-sm font-body text-teal-400 border-teal-500/25 bg-teal-500/8">
-                  {CATEGORY_LABELS[album.category] ?? album.category}
+                  {t(CATEGORY_KEYS[album.category] ?? 'gallery.catOther')}
                 </span>
               )}
               {media.length > 0 && (
                 <span className="text-[11px] font-medium px-3 py-1.5 rounded-lg border backdrop-blur-sm font-body text-white/35 border-white/12 bg-white/[0.04]">
-                  {media.length} items
+                  {media.length} {t('gallery.itemsSuffix')}
                 </span>
               )}
             </motion.div>
@@ -343,7 +350,7 @@ export default function GalerijenDetailPage() {
               <div className="w-14 h-14 rounded-2xl bg-white/[0.04] border border-white/8 flex items-center justify-center mb-4">
                 <Images className="w-6 h-6 text-white/20" />
               </div>
-              <p className="text-white/25 font-body text-sm">Geen media in dit album.</p>
+              <p className="text-white/25 font-body text-sm">{t('gallery.emptyMedia')}</p>
             </div>
           ) : (
             <>
@@ -393,7 +400,7 @@ export default function GalerijenDetailPage() {
                             <div className="absolute top-2 right-2">
                               <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-lg bg-black/50 text-white/70 backdrop-blur-sm font-body">
                                 <Play className="w-2.5 h-2.5 fill-current" strokeWidth={0} />
-                                Video
+                                {t('gallery.videoBadge')}
                               </span>
                             </div>
                           )}
@@ -454,7 +461,7 @@ export default function GalerijenDetailPage() {
             <div className="max-w-xs mx-auto h-px bg-gradient-to-r from-transparent via-white/6 to-transparent mb-14" />
             <div className="flex items-center gap-3 mb-8">
               <div className="h-px w-8 bg-teal-500/35" />
-              <span className="text-xs font-medium tracking-[0.22em] uppercase text-teal-400/45 font-body">Vergelijkbare galerijen</span>
+              <span className="text-xs font-medium tracking-[0.22em] uppercase text-teal-400/45 font-body">{t('gallery.relatedHeading')}</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
               {relatedAlbums.map((rel, i) => (

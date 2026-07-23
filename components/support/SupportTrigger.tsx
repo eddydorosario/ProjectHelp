@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { MessageCircle, Heart } from 'lucide-react';
 import SupportModal from './SupportModal';
 import { useTawk } from '@/lib/tawk-context';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 // SupportTrigger opens SupportModal which navigates to /praat — no direct Tawk API calls needed
 
 type TriggerVariant =
@@ -28,6 +29,7 @@ export default function SupportTrigger({
 }: SupportTriggerProps) {
   const [modalOpen, setModalOpen] = useState(false);
   const { isOnline } = useTawk();
+  const { t } = usePublicLocale();
 
   const openModal = () => setModalOpen(true);
 
@@ -40,7 +42,7 @@ export default function SupportTrigger({
           whileHover={{ x: 2 }}
         >
           <MessageCircle className="w-3.5 h-3.5" />
-          {label ?? 'Praat met ons'}
+          {label ?? t('supportTrigger.minimalLabel')}
         </motion.button>
         <SupportModal open={modalOpen} onClose={() => setModalOpen(false)} message={message} />
       </>
@@ -74,7 +76,7 @@ export default function SupportTrigger({
             animate={{ opacity: [1, 0.4, 1] }}
             transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
           />
-          {label ?? 'Wil je even praten?'}
+          {label ?? t('supportTrigger.floatPillLabel')}
         </motion.button>
         <SupportModal open={modalOpen} onClose={() => setModalOpen(false)} message={message} />
       </>
@@ -130,15 +132,15 @@ export default function SupportTrigger({
                     transition={{ duration: 2, repeat: Infinity }}
                   />
                   <span className="text-emerald-400/75 text-[10px] font-body font-medium tracking-wide">
-                    Nu beschikbaar
+                    {t('supportTrigger.onlineNow')}
                   </span>
                 </div>
               )}
               <p className="font-heading font-semibold text-white text-sm leading-snug group-hover:text-ember-100 transition-colors duration-300">
-                {label ?? 'Je hoeft niet alleen te blijven lopen.'}
+                {label ?? t('supportTrigger.cardLabel')}
               </p>
               <p className="text-white/35 font-body text-xs mt-0.5">
-                Praat met iemand — anoniem, zonder oordeel.
+                {t('supportTrigger.cardSub')}
               </p>
             </div>
 
@@ -150,7 +152,7 @@ export default function SupportTrigger({
                   boxShadow: '0 4px 16px rgba(249,115,22,0.25)',
                 }}
               >
-                Praten
+                {t('supportTrigger.cardButton')}
               </div>
             </div>
           </div>
@@ -192,7 +194,7 @@ export default function SupportTrigger({
               />
             )}
             <p className="text-white/55 font-body text-sm group-hover:text-white/75 transition-colors duration-200">
-              {label ?? 'Raakt dit verhaal je? Je hoeft het niet alleen te dragen.'}
+              {label ?? t('supportTrigger.inlineLabel')}
             </p>
           </div>
 
@@ -202,7 +204,7 @@ export default function SupportTrigger({
             whileHover={{ x: 3 }}
           >
             <MessageCircle className="w-3.5 h-3.5" />
-            Praat met ons
+            {t('supportTrigger.inlineCta')}
           </motion.span>
         </div>
       </motion.div>

@@ -266,7 +266,7 @@ function ShareBtn({ post }: { post: Post }) {
   async function handleShare() {
     const text = `"${post.message}" — ${post.author_name}${post.organization ? `, ${post.organization}` : ''}`;
     if (navigator.share) {
-      try { await navigator.share({ title: 'Help Wall', text, url: window.location.href }); } catch { /* */ }
+      try { await navigator.share({ title: t('helpWallPage.shareTitle'), text, url: window.location.href }); } catch { /* */ }
     } else {
       await navigator.clipboard.writeText(text);
       setDone(true);
@@ -279,7 +279,7 @@ function ShareBtn({ post }: { post: Post }) {
       className="w-7 h-7 flex items-center justify-center rounded-lg border border-white/[0.07] text-white/25 hover:text-white/60 hover:border-white/15 transition-all"
       title={t('helpwall.shareButton')}
     >
-      {done ? <span className="text-[9px] font-body text-help-400">OK</span> : <Share2 className="w-3 h-3" />}
+      {done ? <span className="text-[9px] font-body text-help-400">{t('helpWallPage.shareOk')}</span> : <Share2 className="w-3 h-3" />}
     </button>
   );
 }
@@ -922,7 +922,7 @@ export default function HelpWallPage() {
           onClick={() => setSwipeMode(false)}
           className="fixed top-4 right-4 z-50 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.07] border border-white/10 text-white/55 hover:text-white text-xs font-body backdrop-blur-sm transition-all"
         >
-          <LayoutGrid className="w-3 h-3" /> Grid
+          <LayoutGrid className="w-3 h-3" /> {t('helpWallPage.gridButton')}
         </button>
         {swipePosts.length === 0 ? (
           <div className="min-h-screen flex items-center justify-center text-white/30 font-body text-sm">{t('helpwall.emptySwipe')}</div>
@@ -953,7 +953,7 @@ export default function HelpWallPage() {
             style={{ boxShadow: '0 0 20px rgba(255,209,0,0.1)' }}
           >
             <Heart className="w-3 h-3 text-help-400 fill-help-400" />
-            <span className="text-[11px] font-semibold tracking-widest uppercase text-help-400 font-body">Help Wall</span>
+            <span className="text-[11px] font-semibold tracking-widest uppercase text-help-400 font-body">{t('helpWallPage.badge')}</span>
           </motion.div>
 
           <motion.h1

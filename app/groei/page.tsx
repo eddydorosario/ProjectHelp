@@ -274,7 +274,7 @@ function WorkshopCard({ title, description, category, image, date, location, fea
           <div className="w-full h-full bg-teal-900/15 flex items-center justify-center"><GalleryHorizontal className="w-8 h-8 text-teal-500/20" /></div>
         )}
         <div className="absolute top-3 left-3 flex gap-1.5">
-          {featured && <span className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-teal-500/20 border border-teal-500/30 text-teal-300 font-body"><Star className="w-2.5 h-2.5 fill-teal-300" strokeWidth={0} />{featuredLabel ?? 'Featured'}</span>}
+          {featured && <span className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-teal-500/20 border border-teal-500/30 text-teal-300 font-body"><Star className="w-2.5 h-2.5 fill-teal-300" strokeWidth={0} />{featuredLabel}</span>}
           {category && <span className="text-[10px] font-medium px-2 py-0.5 rounded-lg border text-teal-400 border-teal-500/25 bg-teal-500/8 font-body">{category}</span>}
         </div>
       </div>
@@ -302,7 +302,7 @@ export default function WorkshopsPage() {
   const heroOpacity = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
   const [workshops, setWorkshops] = useState<WorkshopRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const { t } = usePublicLocale();
+  const { t, organizationId } = usePublicLocale();
 
   const CATEGORIES = [
     { icon: Heart,     label: t('workshops.categories.cat1Label'), desc: t('workshops.categories.cat1Desc') },
@@ -328,11 +328,11 @@ export default function WorkshopsPage() {
   useEffect(() => {
     (async () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data } = await (supabase.from('workshops') as any).select('*').eq('published', true).order('featured', { ascending: false }).order('workshop_date', { ascending: true });
+      const { data } = await (supabase.from('workshops') as any).select('*').eq('published', true).eq('organization_id', organizationId).order('featured', { ascending: false }).order('workshop_date', { ascending: true });
       setWorkshops(data ?? []);
       setLoading(false);
     })();
-  }, []);
+  }, [organizationId]);
 
   return (
     <AppLayout>
@@ -414,17 +414,17 @@ export default function WorkshopsPage() {
           ) : workshops.length === 0 ? (
             <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportOnce} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {[
-                { title: 'Verborgen kracht', desc: t('workshops.categories.cat2Desc'), category: t('workshops.categories.cat2Label'), image: 'https://images.pexels.com/photos/3184398/pexels-photo-3184398.jpeg?auto=compress&cs=tinysrgb&w=800' },
-                { title: 'Kalm in de storm',  desc: t('workshops.categories.cat1Desc'), category: t('workshops.categories.cat1Label'), image: 'https://images.pexels.com/photos/3757942/pexels-photo-3757942.jpeg?auto=compress&cs=tinysrgb&w=800' },
-                { title: 'Grenzen stellen',   desc: t('workshops.categories.cat3Desc'), category: t('workshops.categories.cat3Label'), image: 'https://images.pexels.com/photos/3184325/pexels-photo-3184325.jpeg?auto=compress&cs=tinysrgb&w=800' },
+                { title: t('groeiFallback.workshop1'), desc: t('workshops.categories.cat2Desc'), category: t('workshops.categories.cat2Label'), image: 'https://images.pexels.com/photos/3184398/pexels-photo-3184398.jpeg?auto=compress&cs=tinysrgb&w=800' },
+                { title: t('groeiFallback.workshop2'),  desc: t('workshops.categories.cat1Desc'), category: t('workshops.categories.cat1Label'), image: 'https://images.pexels.com/photos/3757942/pexels-photo-3757942.jpeg?auto=compress&cs=tinysrgb&w=800' },
+                { title: t('groeiFallback.workshop3'),   desc: t('workshops.categories.cat3Desc'), category: t('workshops.categories.cat3Label'), image: 'https://images.pexels.com/photos/3184325/pexels-photo-3184325.jpeg?auto=compress&cs=tinysrgb&w=800' },
               ].map((w, i) => (
-                <motion.div key={i} variants={fadeInUp}><WorkshopCard title={w.title} description={w.desc} category={w.category} image={w.image} /></motion.div>
+                <motion.div key={i} variants={fadeInUp}><WorkshopCard title={w.title} description={w.desc} category={w.category} image={w.image} featuredLabel={t('workshopPreview.featuredFallback')} /></motion.div>
               ))}
             </motion.div>
           ) : (
             <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportOnce} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {workshops.map(w => (
-                <motion.div key={w.id} variants={fadeInUp}><WorkshopCard title={w.title} description={w.short_description ?? w.description ?? undefined} category={w.category ?? undefined} image={w.cover_image ?? undefined} date={formatDate(w.workshop_date) ?? undefined} location={w.location ?? undefined} featured={w.featured} href={`/workshops/${w.slug}`} /></motion.div>
+                <motion.div key={w.id} variants={fadeInUp}><WorkshopCard title={w.title} description={w.short_description ?? w.description ?? undefined} category={w.category ?? undefined} image={w.cover_image ?? undefined} date={formatDate(w.workshop_date) ?? undefined} location={w.location ?? undefined} featured={w.featured} href={`/workshops/${w.slug}`} featuredLabel={t('workshopPreview.featuredFallback')} /></motion.div>
               ))}
             </motion.div>
           )}

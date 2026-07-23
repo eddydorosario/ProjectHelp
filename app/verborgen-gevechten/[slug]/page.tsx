@@ -14,6 +14,7 @@ import ReflectionBlock from '@/components/story/ReflectionBlock';
 import SupportCTA from '@/components/story/SupportCTA';
 import SupportTrigger from '@/components/support/SupportTrigger';
 import { supabase } from '@/lib/supabase';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 import type { Story, StorySection } from '@/lib/types';
 
 interface PageProps {
@@ -37,6 +38,7 @@ function ChapterDivider({ index }: { index: number }) {
 
 export default function StoryDetailPage({ params }: PageProps) {
   const [story, setStory] = useState<Story | null | 'loading'>('loading');
+  const { t, organizationId } = usePublicLocale();
 
   useEffect(() => {
     (async () => {
@@ -46,6 +48,7 @@ export default function StoryDetailPage({ params }: PageProps) {
         .eq('slug', params.slug)
         .eq('format', 'written')
         .eq('published', true)
+        .eq('organization_id', organizationId)
         .maybeSingle();
 
       if (data?.story_sections) {
@@ -56,7 +59,7 @@ export default function StoryDetailPage({ params }: PageProps) {
 
       setStory(data ?? null);
     })();
-  }, [params.slug]);
+  }, [params.slug, organizationId]);
 
   if (story === 'loading') {
     return (
@@ -74,6 +77,7 @@ export default function StoryDetailPage({ params }: PageProps) {
 }
 
 function WrittenStoryPage({ story }: { story: Story }) {
+  const { t } = usePublicLocale();
   const contentRef = useRef<HTMLDivElement>(null);
   const [revealProgress, setRevealProgress] = useState(0);
 
@@ -131,8 +135,8 @@ function WrittenStoryPage({ story }: { story: Story }) {
 
           <SupportTrigger
             variant="inline-bar"
-            label="Raakt dit verhaal je? Je hoeft het niet alleen te dragen."
-            message="Dit verhaal raakt je? Je hoeft er niet alleen mee te blijven lopen. Wij luisteren — zonder oordeel."
+            label={t('storyDetailSlug.supportLabel')}
+            message={t('storyDetailSlug.supportMessage')}
           />
           <SupportCTA />
         </div>

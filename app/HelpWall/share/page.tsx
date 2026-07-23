@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
 import { createClient } from '@supabase/supabase-js';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
 const db = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -47,10 +48,10 @@ const EMPTY: FormState = {
 
 // ─── Config ─────────────────────────────────────────────────────
 
-const TEMPLATES: { key: Template; label: string; icon: string; desc: string }[] = [
-  { key: 'quote_only',  label: 'Quote only',      icon: '✦', desc: 'Alleen tekst' },
-  { key: 'image_quote', label: 'Image quote',     icon: '🖼', desc: 'Tekst + afbeelding' },
-  { key: 'partner',     label: 'Partner message', icon: '🤝', desc: 'Partner stijl' },
+const TEMPLATES: { key: Template; label: string; icon: string; descKey: string }[] = [
+  { key: 'quote_only',  label: 'Quote only',      icon: '✦', descKey: 'helpwallShare.templateOnly' },
+  { key: 'image_quote', label: 'Image quote',     icon: '🖼', descKey: 'helpwallShare.templateImageQuote' },
+  { key: 'partner',     label: 'Partner message', icon: '🤝', descKey: 'helpwallShare.templatePartner' },
 ];
 
 const BG_THEMES: { key: BgTheme; label: string; gradient: string }[] = [
@@ -60,12 +61,12 @@ const BG_THEMES: { key: BgTheme; label: string; gradient: string }[] = [
   { key: 'calm_blue',   label: 'Calm Blue',    gradient: 'linear-gradient(135deg,#030810 0%,#051828 50%,#040c1e 100%)' },
 ];
 
-const CATEGORIES: { key: string; label: string; icon: string }[] = [
-  { key: 'hoop',        label: 'Hoop',        icon: '❤️' },
-  { key: 'motivatie',   label: 'Motivatie',   icon: '🔥' },
-  { key: 'rust',        label: 'Rust',        icon: '🌿' },
-  { key: 'doorzetten',  label: 'Doorzetten',  icon: '💪' },
-  { key: 'partners',    label: 'Partners',    icon: '🤝' },
+const CATEGORIES: { key: string; labelKey: string; icon: string }[] = [
+  { key: 'hoop',        labelKey: 'helpwallShare.catHoop',        icon: '❤️' },
+  { key: 'motivatie',   labelKey: 'helpwallShare.catMotivatie',   icon: '🔥' },
+  { key: 'rust',        labelKey: 'helpwallShare.catRust',        icon: '🌿' },
+  { key: 'doorzetten',  labelKey: 'helpwallShare.catDoorzetten',  icon: '💪' },
+  { key: 'partners',    labelKey: 'helpwallShare.catPartners',    icon: '🤝' },
 ];
 
 // ─── Star background ────────────────────────────────────────────
@@ -112,10 +113,11 @@ function MiniStars() {
 function HighlightedMessage({ message, highlight, className = '' }: {
   message: string; highlight: string; className?: string;
 }) {
+  const { t } = usePublicLocale();
   if (!highlight.trim() || !message) {
     return (
       <span className={className}>
-        {message || <span className="opacity-30 italic">Jouw boodschap verschijnt hier...</span>}
+        {message || <span className="opacity-30 italic">{t('helpwallShare.messagePlaceholder')}</span>}
       </span>
     );
   }
@@ -136,7 +138,8 @@ function HighlightedMessage({ message, highlight, className = '' }: {
 // Mirrors the public Help Wall card exactly
 
 function PreviewCard({ form }: { form: FormState }) {
-  const theme    = BG_THEMES.find(t => t.key === form.background_theme) ?? BG_THEMES[0];
+  const { t } = usePublicLocale();
+  const theme    = BG_THEMES.find(bg => bg.key === form.background_theme) ?? BG_THEMES[0];
   const hasImage = !!form.image_url;
   const isPartner = form.template === 'partner';
 
@@ -153,7 +156,7 @@ function PreviewCard({ form }: { form: FormState }) {
       {/* Label */}
       <div className="flex items-center gap-1.5 mb-3">
         <Eye className="w-3 h-3 text-white/25" />
-        <p className="text-[10px] font-semibold tracking-[0.2em] uppercase text-white/25 font-body">Live preview</p>
+        <p className="text-[10px] font-semibold tracking-[0.2em] uppercase text-white/25 font-body">{t('helpwallShare.previewLabel')}</p>
       </div>
 
       {/* Card — matches public Help Wall card proportions */}
@@ -199,7 +202,7 @@ function PreviewCard({ form }: { form: FormState }) {
           <div className="flex items-end justify-between gap-2">
             <div>
               <p className="text-xs font-semibold text-white/60 font-body">
-                {form.author_name || <span className="opacity-30">Naam</span>}
+                {form.author_name || <span className="opacity-30">{t('helpwallShare.authorPlaceholder')}</span>}
               </p>
               {form.organization && !isPartner && (
                 <p className="text-[10px] text-white/30 font-body mt-0.5">{form.organization}</p>
@@ -221,15 +224,15 @@ function PreviewCard({ form }: { form: FormState }) {
         </span>
         <span className="px-2 py-0.5 rounded-full text-[10px] font-body border border-white/[0.07] text-white/28">
           {CATEGORIES.find(c => c.key === form.category)?.icon}{' '}
-          {CATEGORIES.find(c => c.key === form.category)?.label}
+          {t(CATEGORIES.find(c => c.key === form.category)?.labelKey ?? '')}
         </span>
         <span className="px-2 py-0.5 rounded-full text-[10px] font-body border border-amber-500/20 text-amber-400/60">
-          In behandeling
+          {t('helpwallShare.statusPending')}
         </span>
       </div>
 
       <p className="text-[11px] text-white/20 font-body mt-3 leading-relaxed italic">
-        Jouw boodschap wordt na controle zichtbaar op de Help Wall.
+        {t('helpwallShare.previewFootnote')}
       </p>
     </div>
   );
@@ -245,6 +248,7 @@ const inputCls = (err?: string) =>
 // ─── Main page ──────────────────────────────────────────────────
 
 export default function HelpWallSharePage() {
+  const { t } = usePublicLocale();
   const [form, setForm] = useState<FormState>(EMPTY);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -261,24 +265,24 @@ export default function HelpWallSharePage() {
 
   function validate(): boolean {
     const e: Partial<Record<keyof FormState, string>> = {};
-    if (!form.author_name.trim())        e.author_name = 'Naam is verplicht.';
-    if (!form.message.trim())            e.message     = 'Boodschap is verplicht.';
-    if (form.message.trim().length < 10) e.message     = 'Boodschap is te kort (minimaal 10 tekens).';
-    if (form.message.trim().length > 500) e.message    = 'Boodschap is te lang (maximaal 500 tekens).';
-    if (!form.consent)                   e.consent     = 'Je moet toestemming geven om door te gaan.';
+    if (!form.author_name.trim())        e.author_name = t('helpwallShare.errorNameRequired');
+    if (!form.message.trim())            e.message     = t('helpwallShare.errorMessageRequired');
+    if (form.message.trim().length < 10) e.message     = t('helpwallShare.errorMessageShort');
+    if (form.message.trim().length > 500) e.message    = t('helpwallShare.errorMessageLong');
+    if (!form.consent)                   e.consent     = t('helpwallShare.errorConsent');
     setErrors(e);
     return Object.keys(e).length === 0;
   }
 
   async function uploadImage(file: File) {
-    if (file.size > 8 * 1024 * 1024) { setUploadError('Afbeelding mag niet groter zijn dan 8 MB.'); return; }
-    if (!file.type.startsWith('image/')) { setUploadError('Alleen afbeeldingen zijn toegestaan.'); return; }
+    if (file.size > 8 * 1024 * 1024) { setUploadError(t('helpwallShare.errorImageSize')); return; }
+    if (!file.type.startsWith('image/')) { setUploadError(t('helpwallShare.errorImageType')); return; }
     setUploadError('');
     setUploading(true);
     const ext = file.name.split('.').pop() ?? 'jpg';
     const filename = `uploads/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
     const { error } = await db.storage.from('helpwall').upload(filename, file, { upsert: false, contentType: file.type });
-    if (error) { setUploadError('Upload mislukt — probeer opnieuw.'); setUploading(false); return; }
+    if (error) { setUploadError(t('helpwallShare.errorUpload')); setUploading(false); return; }
     const { data } = db.storage.from('helpwall').getPublicUrl(filename);
     upd('image_url', data.publicUrl);
     setUploading(false);
@@ -328,12 +332,12 @@ export default function HelpWallSharePage() {
             >
               <CheckCircle2 className="w-9 h-9 text-green-400" />
             </motion.div>
-            <h2 className="font-heading font-bold text-2xl sm:text-3xl text-white mb-3">Bedankt!</h2>
+            <h2 className="font-heading font-bold text-2xl sm:text-3xl text-white mb-3">{t('helpwallShare.successHeading')}</h2>
             <p className="text-white/50 font-body leading-relaxed mb-2 text-sm sm:text-base">
-              Je boodschap is ontvangen en wordt eerst bekeken door Project HELP.
+              {t('helpwallShare.successBody')}
             </p>
             <p className="text-white/25 font-body text-sm mb-10 italic">
-              Na goedkeuring verschijnt jouw boodschap op de Help Wall.
+              {t('helpwallShare.successNote')}
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Link
@@ -341,13 +345,13 @@ export default function HelpWallSharePage() {
                 className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-help-600 hover:bg-help-500 text-white font-body text-sm font-medium transition-all hover:shadow-[0_0_20px_rgba(255,209,0,0.18)]"
               >
                 <Heart className="w-4 h-4" />
-                Bekijk de Help Wall
+                {t('helpwallShare.successViewWall')}
               </Link>
               <button
                 onClick={() => { setForm(EMPTY); setSubmitted(false); }}
                 className="inline-flex items-center justify-center px-5 py-3 rounded-xl border border-white/[0.09] text-white/45 hover:text-white/75 hover:border-white/18 font-body text-sm transition-all"
               >
-                Nog een boodschap
+                {t('helpwallShare.successAnother')}
               </button>
             </div>
           </motion.div>
@@ -372,7 +376,7 @@ export default function HelpWallSharePage() {
               className="inline-flex items-center gap-1.5 text-white/28 hover:text-white/65 font-body text-sm transition-colors mb-8"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              Terug naar Help Wall
+              {t('helpwallShare.backToWall')}
             </Link>
           </motion.div>
 
@@ -385,13 +389,13 @@ export default function HelpWallSharePage() {
           >
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-help-500/25 bg-help-500/[0.06] mb-4">
               <Sparkles className="w-3 h-3 text-help-400" />
-              <span className="text-[11px] font-semibold tracking-widest uppercase text-help-400 font-body">Creator</span>
+              <span className="text-[11px] font-semibold tracking-widest uppercase text-help-400 font-body">{t('helpwallShare.badge')}</span>
             </div>
             <h1 className="font-heading font-bold text-3xl sm:text-4xl lg:text-5xl text-white mb-3 leading-[1.1]">
-              Deel een positieve boodschap
+              {t('helpwallShare.heading')}
             </h1>
             <p className="text-white/38 font-body leading-relaxed text-sm sm:text-base max-w-xl">
-              Maak een bemoedigende boodschap voor de Help Wall. Na controle door Project HELP kan jouw boodschap zichtbaar worden.
+              {t('helpwallShare.subheading')}
             </p>
           </motion.div>
 
@@ -407,22 +411,22 @@ export default function HelpWallSharePage() {
 
               {/* Template */}
               <div>
-                <p className="text-xs font-medium text-white/40 font-body tracking-wide uppercase mb-2">Template</p>
+                <p className="text-xs font-medium text-white/40 font-body tracking-wide uppercase mb-2">{t('helpwallShare.fieldTemplate')}</p>
                 <div className="grid grid-cols-3 gap-2">
-                  {TEMPLATES.map(t => (
+                  {TEMPLATES.map(tpl => (
                     <button
-                      key={t.key}
+                      key={tpl.key}
                       type="button"
-                      onClick={() => upd('template', t.key)}
+                      onClick={() => upd('template', tpl.key)}
                       className={`flex flex-col items-start gap-1 p-3 rounded-xl border text-left transition-all ${
-                        form.template === t.key
+                        form.template === tpl.key
                           ? 'border-help-500/40 bg-help-500/[0.07] text-white'
                           : 'border-white/[0.07] bg-white/[0.02] text-white/38 hover:text-white/65 hover:border-white/13'
                       }`}
                     >
-                      <span className="text-lg leading-none">{t.icon}</span>
-                      <span className="text-xs font-semibold font-body leading-tight mt-1">{t.label}</span>
-                      <span className="text-[10px] text-white/22 font-body">{t.desc}</span>
+                      <span className="text-lg leading-none">{tpl.icon}</span>
+                      <span className="text-xs font-semibold font-body leading-tight mt-1">{tpl.label}</span>
+                      <span className="text-[10px] text-white/22 font-body">{t(tpl.descKey)}</span>
                     </button>
                   ))}
                 </div>
@@ -432,26 +436,26 @@ export default function HelpWallSharePage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <p className="text-xs font-medium text-white/40 font-body tracking-wide uppercase mb-2">
-                    Naam <span className="text-help-400 normal-case tracking-normal font-normal">*</span>
+                    {t('helpwallShare.fieldName')} <span className="text-help-400 normal-case tracking-normal font-normal">*</span>
                   </p>
                   <input
                     type="text"
                     value={form.author_name}
                     onChange={e => upd('author_name', e.target.value)}
-                    placeholder="Jouw naam"
+                    placeholder={t('helpwallShare.fieldNamePlaceholder')}
                     className={inputCls(errors.author_name)}
                   />
                   {errors.author_name && <p className="text-red-400/70 text-xs font-body mt-1">{errors.author_name}</p>}
                 </div>
                 <div>
                   <p className="text-xs font-medium text-white/40 font-body tracking-wide uppercase mb-2">
-                    Organisatie <span className="text-white/20 normal-case tracking-normal font-normal">(optioneel)</span>
+                    {t('helpwallShare.fieldOrg')} <span className="text-white/20 normal-case tracking-normal font-normal">({t('common.optional').toLowerCase()})</span>
                   </p>
                   <input
                     type="text"
                     value={form.organization}
                     onChange={e => upd('organization', e.target.value)}
-                    placeholder="Bijv. Gemeente, School..."
+                    placeholder={t('helpwallShare.fieldOrgPlaceholder')}
                     className={inputCls()}
                   />
                 </div>
@@ -460,12 +464,12 @@ export default function HelpWallSharePage() {
               {/* Message */}
               <div>
                 <p className="text-xs font-medium text-white/40 font-body tracking-wide uppercase mb-2">
-                  Boodschap <span className="text-help-400 normal-case tracking-normal font-normal">*</span>
+                  {t('helpwallShare.fieldMessage')} <span className="text-help-400 normal-case tracking-normal font-normal">*</span>
                 </p>
                 <textarea
                   value={form.message}
                   onChange={e => upd('message', e.target.value)}
-                  placeholder="Schrijf hier jouw bemoedigende boodschap of quote..."
+                  placeholder={t('helpwallShare.fieldMessagePlaceholder')}
                   rows={5}
                   className={`${inputCls(errors.message)} resize-none`}
                 />
@@ -483,13 +487,13 @@ export default function HelpWallSharePage() {
               {/* Highlight word */}
               <div>
                 <p className="text-xs font-medium text-white/40 font-body tracking-wide uppercase mb-2">
-                  Highlight woord <span className="text-white/20 normal-case tracking-normal font-normal">(optioneel)</span>
+                  {t('helpwallShare.fieldHighlight')} <span className="text-white/20 normal-case tracking-normal font-normal">({t('common.optional').toLowerCase()})</span>
                 </p>
                 <input
                   type="text"
                   value={form.highlight_word}
                   onChange={e => upd('highlight_word', e.target.value)}
-                  placeholder="Een woord dat oranje oplicht in de preview..."
+                  placeholder={t('helpwallShare.fieldHighlightPlaceholder')}
                   className={inputCls()}
                 />
               </div>
@@ -497,26 +501,26 @@ export default function HelpWallSharePage() {
               {/* Category + Background */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <p className="text-xs font-medium text-white/40 font-body tracking-wide uppercase mb-2">Categorie</p>
+                  <p className="text-xs font-medium text-white/40 font-body tracking-wide uppercase mb-2">{t('helpwallShare.fieldCategory')}</p>
                   <select
                     value={form.category}
                     onChange={e => upd('category', e.target.value)}
                     className={inputCls()}
                   >
                     {CATEGORIES.map(c => (
-                      <option key={c.key} value={c.key} className="bg-[#0c0f18]">{c.icon} {c.label}</option>
+                      <option key={c.key} value={c.key} className="bg-[#0c0f18]">{c.icon} {t(c.labelKey)}</option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-white/40 font-body tracking-wide uppercase mb-2">Achtergrond</p>
+                  <p className="text-xs font-medium text-white/40 font-body tracking-wide uppercase mb-2">{t('helpwallShare.fieldBackground')}</p>
                   <select
                     value={form.background_theme}
                     onChange={e => upd('background_theme', e.target.value as BgTheme)}
                     className={inputCls()}
                   >
-                    {BG_THEMES.map(t => (
-                      <option key={t.key} value={t.key} className="bg-[#0c0f18]">{t.label}</option>
+                    {BG_THEMES.map(bg => (
+                      <option key={bg.key} value={bg.key} className="bg-[#0c0f18]">{bg.label}</option>
                     ))}
                   </select>
                 </div>
@@ -525,7 +529,7 @@ export default function HelpWallSharePage() {
               {/* Image upload */}
               <div>
                 <p className="text-xs font-medium text-white/40 font-body tracking-wide uppercase mb-2">
-                  Afbeelding <span className="text-white/20 normal-case tracking-normal font-normal">(optioneel · max 8 MB)</span>
+                  {t('helpwallShare.fieldImage')} <span className="text-white/20 normal-case tracking-normal font-normal">({t('helpwallShare.fieldImageHint')})</span>
                 </p>
                 <input
                   ref={fileRef}
@@ -547,7 +551,7 @@ export default function HelpWallSharePage() {
                       <img src={form.image_url} alt="" className="w-full h-full object-cover" />
                       <div className="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
                         <button type="button" onClick={() => fileRef.current?.click()} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-body min-h-[40px]">
-                          <Upload className="w-3 h-3" /> Vervangen
+                          <Upload className="w-3 h-3" /> {t('helpwallShare.replaceButton')}
                         </button>
                         <button type="button" onClick={() => { upd('image_url', ''); setUploadError(''); }} className="w-10 h-10 rounded-lg bg-rose-500/20 hover:bg-rose-500/40 flex items-center justify-center text-rose-400">
                           <X className="w-4 h-4" />
@@ -571,13 +575,13 @@ export default function HelpWallSharePage() {
                       } ${uploading ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
                     >
                       {uploading ? (
-                        <><Loader2 className="w-5 h-5 text-help-400 animate-spin" /><span className="text-white/32 text-xs font-body">Uploaden...</span></>
+                        <><Loader2 className="w-5 h-5 text-help-400 animate-spin" /><span className="text-white/32 text-xs font-body">{t('helpwallShare.uploading')}</span></>
                       ) : (
                         <>
                           <ImageIcon className={`w-5 h-5 ${dragOver ? 'text-help-400' : 'text-white/20'}`} />
                           <div className="text-center px-4">
-                            <p className="text-white/38 text-xs font-body font-medium">{dragOver ? 'Loslaten om te uploaden' : 'Klik of sleep een afbeelding'}</p>
-                            <p className="text-white/18 text-[10px] font-body mt-0.5">JPG, PNG, WebP · max 8 MB</p>
+                            <p className="text-white/38 text-xs font-body font-medium">{dragOver ? t('helpwallShare.dropRelease') : t('helpwallShare.dropIdle')}</p>
+                            <p className="text-white/18 text-[10px] font-body mt-0.5">{t('helpwallShare.dropHint')}</p>
                           </div>
                         </>
                       )}
@@ -614,7 +618,7 @@ export default function HelpWallSharePage() {
                     )}
                   </div>
                   <span className="text-xs text-white/38 font-body leading-relaxed pt-0.5">
-                    Ik geef Project HELP toestemming om mijn boodschap te delen op de Help Wall.
+                    {t('helpwallShare.consentLabel')}
                   </span>
                 </label>
                 {errors.consent && <p className="text-red-400/70 text-xs font-body mt-1 ml-8">{errors.consent}</p>}
@@ -627,8 +631,8 @@ export default function HelpWallSharePage() {
                 className="w-full flex items-center justify-center gap-2 px-6 py-4 rounded-xl bg-help-600 hover:bg-help-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-body font-medium text-sm transition-all duration-200 hover:shadow-[0_0_28px_rgba(255,209,0,0.2)] active:scale-[0.99]"
               >
                 {submitting
-                  ? <><Loader2 className="w-4 h-4 animate-spin" /> Verzenden...</>
-                  : <><Send className="w-4 h-4" /> Boodschap versturen</>
+                  ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('helpwallShare.submitLoading')}</>
+                  : <><Send className="w-4 h-4" /> {t('helpwallShare.submit')}</>
                 }
               </button>
             </form>

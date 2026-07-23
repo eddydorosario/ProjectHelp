@@ -4,20 +4,22 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import { ArrowLeft, Shield, Heart, MessageCircle } from 'lucide-react';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
 const TAWK_PROPERTY_ID = '638cc31cb0d6371309d2915d';
 const TAWK_WIDGET_ID   = '1gjetkaco';
 const TAWK_EMBED_URL   = `https://tawk.to/chat/${TAWK_PROPERTY_ID}/${TAWK_WIDGET_ID}`;
 
-const REASSURANCES = [
-  { icon: Shield,        text: 'Anoniem' },
-  { icon: Heart,         text: 'Zonder oordeel' },
-  { icon: MessageCircle, text: 'Echte mensen' },
+const REASSURANCE_KEYS = [
+  { icon: Shield,        textKey: 'common.anonymous' },
+  { icon: Heart,         textKey: 'supportModal.noJudgment' },
+  { icon: MessageCircle, textKey: 'supportModal.realPeople' },
 ];
 
 type LoadState = 'intro' | 'loading' | 'ready';
 
 export default function PraatPage() {
+  const { t } = usePublicLocale();
   const [phase, setPhase] = useState<LoadState>('intro');
   const [iframeMounted, setIframeMounted] = useState(false);
 
@@ -74,8 +76,8 @@ export default function PraatPage() {
           className="flex items-center gap-2 text-white/35 hover:text-white/70 transition-colors duration-200 text-sm font-body"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span className="hidden sm:inline">Terug naar HELP</span>
-          <span className="sm:hidden">Terug</span>
+          <span className="hidden sm:inline">{t('praat.backToHelp')}</span>
+          <span className="sm:hidden">{t('praat.back')}</span>
         </Link>
 
         {/* Centre badge */}
@@ -86,7 +88,7 @@ export default function PraatPage() {
               animate={{ opacity: [1, 0.35, 1] }}
               transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
             />
-            <span className="text-xs font-medium text-white/45 font-body tracking-wide">Veilige ruimte</span>
+            <span className="text-xs font-medium text-white/45 font-body tracking-wide">{t('praat.safeSpace')}</span>
           </div>
         </div>
 
@@ -137,32 +139,32 @@ export default function PraatPage() {
                   className="font-heading font-bold text-white mb-4 leading-tight"
                   style={{ fontSize: 'clamp(1.75rem, 5vw, 2.5rem)', letterSpacing: '-0.025em' }}
                 >
-                  Je bent hier.<br />
+                  {t('praat.headline1')}<br />
                   <span style={{
                     background: 'linear-gradient(135deg, #fb923c 0%, #f97316 45%, #ea580c 100%)',
                     WebkitBackgroundClip: 'text',
                     WebkitTextFillColor: 'transparent',
                     backgroundClip: 'text',
                   }}>
-                    Dat is genoeg.
+                    {t('praat.headline2')}
                   </span>
                 </h1>
 
                 <p className="text-white/45 font-body text-base leading-relaxed mb-10 max-w-sm mx-auto">
-                  Je hoeft het niet groot te maken. Gewoon zeggen wat er is — wij luisteren, zonder oordeel, altijd.
+                  {t('praat.subline')}
                 </p>
 
                 {/* Reassurance row */}
                 <div className="flex items-center justify-center gap-6 sm:gap-8 mb-10">
-                  {REASSURANCES.map(({ icon: Icon, text }) => (
-                    <div key={text} className="flex flex-col items-center gap-1.5">
+                  {REASSURANCE_KEYS.map(({ icon: Icon, textKey }) => (
+                    <div key={textKey} className="flex flex-col items-center gap-1.5">
                       <div
                         className="w-8 h-8 rounded-xl flex items-center justify-center"
                         style={{ background: 'rgba(249,115,22,0.07)', border: '1px solid rgba(249,115,22,0.12)' }}
                       >
                         <Icon className="w-3.5 h-3.5 text-ember-400/70" />
                       </div>
-                      <span className="text-white/32 font-body text-[11px]">{text}</span>
+                      <span className="text-white/32 font-body text-[11px]">{t(textKey)}</span>
                     </div>
                   ))}
                 </div>
@@ -186,12 +188,12 @@ export default function PraatPage() {
                   />
                   <span className="relative flex items-center justify-center gap-2">
                     <MessageCircle className="w-4 h-4" />
-                    Begin het gesprek
+                    {t('praat.cta')}
                   </span>
                 </motion.button>
 
                 <p className="text-white/18 font-body text-[11px] mt-5">
-                  Geen account nodig &middot; Direct contact &middot; Veilig
+                  {t('praat.helper')}
                 </p>
               </motion.div>
             </motion.div>
@@ -231,7 +233,7 @@ export default function PraatPage() {
                 </div>
               </div>
               <p className="text-white/35 font-body text-sm">
-                We verbinden je&hellip;
+                {t('praat.connecting')}
               </p>
             </motion.div>
           )}
@@ -261,7 +263,7 @@ export default function PraatPage() {
                   transition={{ duration: 2, repeat: Infinity }}
                 />
                 <p className="text-white/35 font-body text-xs">
-                  Je bent verbonden &mdash; er luistert iemand
+                  {t('praat.connected')}
                 </p>
               </motion.div>
 
@@ -269,7 +271,7 @@ export default function PraatPage() {
               <div className="flex-1 relative">
                 <iframe
                   src={TAWK_EMBED_URL}
-                  title="Project HELP — Praat met ons"
+                  title={t('praat.iframeTitle')}
                   className="absolute inset-0 w-full h-full"
                   allow="microphone; camera"
                   style={{ border: 'none', background: '#080a0e' }}
@@ -305,7 +307,7 @@ export default function PraatPage() {
             transition={{ duration: 0.4 }}
           >
             <p className="text-white/15 font-body text-[10px]">
-              Project HELP &mdash; Wij oordelen niet maar helpen.
+              {t('praat.footer')}
             </p>
           </motion.div>
         )}

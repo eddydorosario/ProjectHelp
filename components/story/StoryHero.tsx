@@ -6,6 +6,7 @@ import Link from 'next/link';
 import type { Story } from '@/lib/types';
 import { CATEGORY_LABELS, CATEGORY_COLORS } from '@/lib/stories-data';
 import { ArrowLeft, Clock } from 'lucide-react';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 import CinematicReveal from './CinematicReveal';
 import type { RevealPreset } from './CinematicReveal';
 
@@ -15,6 +16,7 @@ interface StoryHeroProps {
 }
 
 export default function StoryHero({ story, revealProgress }: StoryHeroProps) {
+  const { t } = usePublicLocale();
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
 
@@ -51,7 +53,7 @@ export default function StoryHero({ story, revealProgress }: StoryHeroProps) {
           >
             <ArrowLeft className="w-4 h-4" />
           </motion.span>
-          Hidden Battles
+          {t('storyHero.backLabel')}
         </Link>
       </div>
 
@@ -190,15 +192,15 @@ export default function StoryHero({ story, revealProgress }: StoryHeroProps) {
             {story.read_time_minutes && (
               <span className="flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5" />
-                {story.read_time_minutes} min lezen
+                {story.read_time_minutes} {t('storyHero.minRead')}
               </span>
             )}
             {story.read_time_minutes && (
               <span className="w-px h-3 bg-white/15" />
             )}
-            <span>Anoniem gedeeld</span>
+            <span>{t('storyHero.anonymousShared')}</span>
             <span className="hidden sm:inline w-px h-3 bg-white/15" />
-            <span className="hidden sm:inline">Hidden Battles</span>
+            <span className="hidden sm:inline">{t('storyHero.hiddenBattles')}</span>
           </motion.div>
         </div>
       </motion.div>
@@ -221,7 +223,7 @@ export default function StoryHero({ story, revealProgress }: StoryHeroProps) {
         animate={{ opacity: revealProgress > 0.05 ? 0 : 1 }}
         transition={{ duration: 0.6 }}
       >
-        <span className="text-[10px] font-body tracking-[0.3em] uppercase text-white/20">Scroll</span>
+        <span className="text-[10px] font-body tracking-[0.3em] uppercase text-white/20">{t('storyHero.scroll')}</span>
         <motion.div
           className="w-px h-8 bg-gradient-to-b from-white/20 to-transparent"
           animate={{ scaleY: [0.4, 1, 0.4], opacity: [0.3, 0.7, 0.3] }}

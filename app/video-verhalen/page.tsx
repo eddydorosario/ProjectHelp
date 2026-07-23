@@ -18,7 +18,7 @@ function formatDuration(seconds: number): string {
   return s > 0 ? `${m}:${String(s).padStart(2, '0')}` : `${m} min`;
 }
 
-function VideoCard({ story, index }: { story: Story; index: number }) {
+function VideoCard({ story, index, t }: { story: Story; index: number; t: (key: string) => string }) {
   const catColor = story.category ? CATEGORY_COLORS[story.category] : CATEGORY_COLORS['loneliness'];
   const catLabel = story.category ? CATEGORY_LABELS[story.category] : (story.emotional_tag ?? '');
 
@@ -109,7 +109,7 @@ function VideoCard({ story, index }: { story: Story; index: number }) {
               </span>
               <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border backdrop-blur-sm font-body text-ember-300 border-ember-500/28 bg-ember-500/10">
                 <Play className="w-2 h-2 fill-ember-300" strokeWidth={0} />
-                VIDEO
+                {t('videoStories.badge')}
               </span>
             </div>
 
@@ -128,7 +128,7 @@ function VideoCard({ story, index }: { story: Story; index: number }) {
             <div className="flex items-center gap-2 mb-3">
               <div className="h-px flex-1 bg-gradient-to-r from-ember-500/18 to-transparent" />
               <span className="text-[10px] font-medium tracking-[0.18em] uppercase text-ember-400/45 font-body whitespace-nowrap">
-                Succesverhaal
+                {t('videoStories.label')}
               </span>
             </div>
 
@@ -153,10 +153,10 @@ function VideoCard({ story, index }: { story: Story; index: number }) {
                     {formatDuration(story.video_duration_seconds)}
                   </span>
                 ) : null}
-                <span>Anoniem gedeeld</span>
+                <span>{t('videoStories.anonymous')}</span>
               </div>
               <span className="flex items-center gap-1.5 text-xs font-semibold text-ember-400/75 group-hover:text-ember-300 transition-colors duration-300">
-                Bekijk succesverhaal
+                {t('videoStories.watchCta')}
                 <ArrowRight className="w-3.5 h-3.5" />
               </span>
             </div>
@@ -181,7 +181,7 @@ export default function VideoVerhalenPage() {
 
   const [stories, setStories] = useState<Story[]>([]);
   const [loading, setLoading] = useState(true);
-  const { organizationId } = usePublicLocale();
+  const { t, organizationId } = usePublicLocale();
 
   useEffect(() => {
     (async () => {
@@ -240,7 +240,7 @@ export default function VideoVerhalenPage() {
               <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-7">
                 <div className="h-px w-10 bg-gradient-to-r from-ember-500/60 to-transparent" />
                 <span className="text-xs font-medium tracking-[0.25em] uppercase text-ember-400/65 font-body">
-                  Video Verhalen
+                  {t('videoStories.overline')}
                 </span>
               </motion.div>
 
@@ -249,14 +249,14 @@ export default function VideoVerhalenPage() {
                 className="font-heading font-bold text-white mb-6"
                 style={{ fontSize: 'clamp(2.4rem, 8vw, 5.5rem)', lineHeight: 1.04, letterSpacing: '-0.03em' }}
               >
-                Verhalen die je<br />
+                {t('videoStories.heading1')}<br />
                 <span style={{
                   background: 'linear-gradient(135deg, #fb923c 0%, #f97316 45%, #ea580c 100%)',
                   WebkitBackgroundClip: 'text',
                   WebkitTextFillColor: 'transparent',
                   backgroundClip: 'text',
                 }}>
-                  hoort. En ziet.
+                  {t('videoStories.heading2')}
                 </span>
               </motion.h1>
 
@@ -265,8 +265,7 @@ export default function VideoVerhalenPage() {
                 className="text-white/45 font-body leading-relaxed max-w-lg"
                 style={{ fontSize: 'clamp(0.95rem, 2vw, 1.1rem)' }}
               >
-                Succesverhalen van jongeren die hun verhaal delen zoals het is —
-                geen script, geen filter, alleen menselijkheid.
+                {t('videoStories.body')}
               </motion.p>
 
               {!loading && (
@@ -275,9 +274,9 @@ export default function VideoVerhalenPage() {
                   className="flex items-center gap-6 sm:gap-10 mt-10 pt-10 border-t border-white/6"
                 >
                   {[
-                    { num: `${stories.length}`, label: 'succesverhalen' },
-                    { num: '100%', label: 'anoniem' },
-                    { num: 'Echt', label: 'en ongefiltered' },
+                    { num: `${stories.length}`, label: t('videoStories.stat1') },
+                    { num: '100%', label: t('videoStories.stat2') },
+                    { num: t('videoStories.stat3Number'), label: t('videoStories.stat3Label') },
                   ].map((s) => (
                     <div key={s.label}>
                       <div className="font-heading font-bold text-xl sm:text-2xl text-ember-400">{s.num}</div>
@@ -302,7 +301,7 @@ export default function VideoVerhalenPage() {
           >
             <div className="h-px w-6 bg-ember-500/40" />
             <span className="text-xs font-medium tracking-[0.2em] uppercase text-ember-400/55 font-body">
-              Alle succesverhalen
+              {t('videoStories.allStories')}
             </span>
           </motion.div>
 
@@ -324,12 +323,12 @@ export default function VideoVerhalenPage() {
               <div className="w-16 h-16 rounded-full bg-ember-500/8 border border-ember-500/15 flex items-center justify-center mx-auto mb-5">
                 <Play className="w-6 h-6 text-ember-400/50 fill-ember-400/50" strokeWidth={0} />
               </div>
-              <p className="text-white/25 font-body text-sm">Binnenkort meer succesverhalen.</p>
+              <p className="text-white/25 font-body text-sm">{t('videoStories.emptyState')}</p>
             </motion.div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
               {stories.map((story, i) => (
-                <VideoCard key={story.id} story={story} index={i} />
+                <VideoCard key={story.id} story={story} index={i} t={t} />
               ))}
             </div>
           )}
@@ -349,15 +348,15 @@ export default function VideoVerhalenPage() {
             transition={{ duration: 0.8 }}
             className="max-w-lg mx-auto text-center relative z-10"
           >
-            <p className="text-white/30 font-body text-xs tracking-[0.2em] uppercase mb-4">Jouw verhaal telt ook</p>
+            <p className="text-white/30 font-body text-xs tracking-[0.2em] uppercase mb-4">{t('videoStories.ctaOverline')}</p>
             <h2
               className="font-heading font-bold text-white mb-5"
               style={{ fontSize: 'clamp(1.5rem, 4vw, 2.2rem)', letterSpacing: '-0.02em' }}
             >
-              Wil jij jouw verhaal delen?
+              {t('videoStories.ctaHeading')}
             </h2>
             <p className="text-white/40 font-body text-sm leading-relaxed mb-8">
-              Anoniem. Veilig. Op jouw tempo. Jouw succesverhaal kan iemand anders laten voelen dat ze er niet alleen in staan.
+              {t('videoStories.ctaBody')}
             </p>
             <motion.a
               href="/contact"
@@ -365,7 +364,7 @@ export default function VideoVerhalenPage() {
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.98 }}
             >
-              Deel jouw verhaal
+              {t('videoStories.ctaButton')}
             </motion.a>
           </motion.div>
         </section>

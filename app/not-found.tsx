@@ -1,7 +1,11 @@
+'use client';
+
 import Link from 'next/link';
 import { ArrowLeft, CalendarDays, BookOpen, Video } from 'lucide-react';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
 export default function NotFound() {
+  const { t } = usePublicLocale();
   return (
     <div
       className="min-h-screen flex flex-col items-center justify-center bg-[#080a0e] px-5 text-center"
@@ -24,18 +28,18 @@ export default function NotFound() {
       </p>
 
       <h1 className="font-heading font-bold text-white text-2xl mb-3" style={{ letterSpacing: '-0.025em' }}>
-        Pagina niet gevonden
+        {t('notFoundPage.heading')}
       </h1>
       <p className="text-white/40 font-body text-sm leading-relaxed mb-10 max-w-xs">
-        De pagina die je zoekt bestaat niet of is verplaatst.
+        {t('notFoundPage.body')}
       </p>
 
       {/* Quick links */}
       <div className="flex flex-wrap justify-center gap-2 mb-8">
         {[
-          { href: '/verborgen-gevechten', icon: BookOpen, label: 'Verhalen' },
-          { href: '/video-verhalen',      icon: Video,    label: 'Video Verhalen' },
-          { href: '/events',              icon: CalendarDays, label: 'Events' },
+          { href: '/verborgen-gevechten', icon: BookOpen, label: t('notFoundPage.linkStories') },
+          { href: '/video-verhalen',      icon: Video,    label: t('notFoundPage.linkVideos') },
+          { href: '/events',              icon: CalendarDays, label: t('notFoundPage.linkEvents') },
         ].map(({ href, icon: Icon, label }) => (
           <Link
             key={href}
@@ -54,7 +58,7 @@ export default function NotFound() {
         style={{ background: 'linear-gradient(135deg, #c2410c 0%, #f97316 100%)' }}
       >
         <ArrowLeft className="w-4 h-4" />
-        Terug naar home
+        {t('notFoundPage.ctaHome')}
       </Link>
     </div>
   );

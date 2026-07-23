@@ -4,6 +4,7 @@ import { useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, MessageCircle, Heart, Shield } from 'lucide-react';
 import { useTawk } from '@/lib/tawk-context';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
 interface SupportModalProps {
   open: boolean;
@@ -11,14 +12,15 @@ interface SupportModalProps {
   message?: string;
 }
 
-const ASSURANCES = [
-  { icon: Shield,        label: 'Anoniem',        sub: 'Je naam is niet verplicht' },
-  { icon: Heart,         label: 'Zonder oordeel', sub: 'Wij zijn er gewoon voor je' },
-  { icon: MessageCircle, label: 'Echte mensen',   sub: 'Geen bots, geen scripts' },
-];
-
 export default function SupportModal({ open, onClose, message }: SupportModalProps) {
   const { openChat, isOnline } = useTawk();
+  const { t } = usePublicLocale();
+
+  const ASSURANCES = [
+    { icon: Shield,        label: t('common.anonymous'),  sub: t('contact.hero.feat1Desc') },
+    { icon: Heart,         label: t('common.noJudgment'), sub: t('contact.hero.feat2Desc') },
+    { icon: MessageCircle, label: t('common.realPeople'), sub: t('contact.hero.feat3Desc') },
+  ];
 
   // Lock / restore body scroll
   useEffect(() => {
@@ -128,7 +130,7 @@ export default function SupportModal({ open, onClose, message }: SupportModalPro
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="Sluiten"
+                aria-label={t('common.close')}
                 className="absolute top-4 right-4 z-20 w-9 h-9 rounded-full flex items-center justify-center text-white/35 hover:text-white/80 hover:bg-white/8 transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
               >
                 <X className="w-4 h-4" strokeWidth={2.5} />
@@ -159,8 +161,8 @@ export default function SupportModal({ open, onClose, message }: SupportModalPro
                       transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
                     />
                     {isOnline
-                      ? 'Er is nu iemand beschikbaar om te luisteren'
-                      : 'We reageren zo snel mogelijk'}
+                      ? t('supportModal.online')
+                      : t('supportModal.offline')}
                   </div>
                 </motion.div>
 
@@ -175,10 +177,10 @@ export default function SupportModal({ open, onClose, message }: SupportModalPro
                     className="font-heading font-bold text-white mb-3 leading-tight"
                     style={{ fontSize: 'clamp(1.5rem, 4vw, 2rem)', letterSpacing: '-0.02em' }}
                   >
-                    Je hoeft het niet alleen<br />te blijven dragen.
+                    {t('supportModal.headline')}
                   </h2>
                   <p className="text-white/45 font-body text-sm leading-relaxed max-w-sm mx-auto">
-                    {message ?? 'Soms helpt het om gewoon even te praten — zonder dat het groot hoeft te zijn. Wij luisteren.'}
+                    {message ?? t('supportModal.defaultBody')}
                   </p>
                 </motion.div>
 
@@ -233,7 +235,7 @@ export default function SupportModal({ open, onClose, message }: SupportModalPro
                   >
                     <span className="flex items-center justify-center gap-2">
                       <MessageCircle className="w-4 h-4" />
-                      Praat met iemand
+                      {t('supportModal.ctaPrimary')}
                     </span>
                   </motion.button>
 
@@ -246,7 +248,7 @@ export default function SupportModal({ open, onClose, message }: SupportModalPro
                     whileHover={{ scale: 1.008, borderColor: 'rgba(255,255,255,0.16)' }}
                     whileTap={{ scale: 0.988 }}
                   >
-                    Liever anoniem blijven
+                    {t('supportModal.ctaSecondary')}
                   </motion.button>
 
                   {/* Tertiary — also opens Tawk */}
@@ -257,7 +259,7 @@ export default function SupportModal({ open, onClose, message }: SupportModalPro
                     style={{ color: 'rgba(255,255,255,0.28)' }}
                     whileTap={{ scale: 0.99 }}
                   >
-                    Ik wil alleen even iets kwijt
+                    {t('supportModal.ctaTertiary')}
                   </motion.button>
                 </motion.div>
 
@@ -268,7 +270,7 @@ export default function SupportModal({ open, onClose, message }: SupportModalPro
                   animate={{ opacity: 1 }}
                   transition={{ delay: 0.48 }}
                 >
-                  Project HELP &mdash; Wij oordelen niet maar helpen.
+                  Project HELP &mdash; {t('navExtra.tagline')}
                 </motion.p>
               </div>
             </motion.div>

@@ -22,24 +22,24 @@ interface Album {
   media_count?: number;
 }
 
-const CATEGORY_LABELS: Record<string, string> = {
-  workshop:         'Workshop',
-  event:            'Evenement',
-  impact:           'Impact',
-  community:        'Community',
-  sport:            'Sport',
-  school:           'School',
-  behind_the_scenes:'Behind the Scenes',
-  anders:           'Anders',
+const CATEGORY_KEYS: Record<string, string> = {
+  workshop:         'gallery.catWorkshop',
+  event:            'gallery.catEvent',
+  impact:           'gallery.catImpact',
+  community:        'gallery.catCommunity',
+  sport:            'gallery.catSport',
+  school:           'gallery.catSchool',
+  behind_the_scenes:'gallery.catBehind',
+  anders:           'gallery.catOther',
 };
 
-const ALL_CATS = ['all', ...Object.keys(CATEGORY_LABELS)];
+const ALL_CATS = ['all', ...Object.keys(CATEGORY_KEYS)];
 
 export default function GalerijenPage() {
   const [albums, setAlbums] = useState<Album[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState('all');
-  const { organizationId } = usePublicLocale();
+  const { t, organizationId } = usePublicLocale();
 
   useEffect(() => {
     (async () => {
@@ -99,17 +99,17 @@ export default function GalerijenPage() {
           <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="max-w-2xl">
             <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-5">
               <div className="h-px w-8 bg-teal-500/40" />
-              <span className="text-xs font-medium tracking-[0.22em] uppercase text-teal-400/60 font-body">Fotogalerijen</span>
+              <span className="text-xs font-medium tracking-[0.22em] uppercase text-teal-400/60 font-body">{t('gallery.overline')}</span>
             </motion.div>
             <motion.h1
               variants={fadeInUp}
               className="font-heading font-bold text-white mb-5"
               style={{ fontSize: 'clamp(2.2rem, 5.5vw, 4rem)', lineHeight: 1.05, letterSpacing: '-0.03em' }}
             >
-              Momenten die er toe doen
+              {t('gallery.heading')}
             </motion.h1>
             <motion.p variants={fadeInUp} className="text-white/45 font-body leading-[1.85]" style={{ fontSize: 'clamp(0.95rem, 2vw, 1.05rem)' }}>
-              Beelden van workshops, evenementen en community momenten. Echte jongeren, echte impact.
+              {t('gallery.body')}
             </motion.p>
           </motion.div>
         </div>
@@ -121,7 +121,7 @@ export default function GalerijenPage() {
           <div className="max-w-6xl mx-auto px-5 sm:px-8">
             <div className="flex items-center gap-3 mb-8">
               <Star className="w-4 h-4 text-amber-400" />
-              <span className="text-xs font-medium tracking-[0.2em] uppercase text-white/35 font-body">Uitgelicht</span>
+              <span className="text-xs font-medium tracking-[0.2em] uppercase text-white/35 font-body">{t('gallery.featuredHeading')}</span>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {featured.slice(0, 2).map((album, i) => (
@@ -149,11 +149,11 @@ export default function GalerijenPage() {
                       <div className="flex items-center gap-2 mb-2">
                         <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/20 font-body">
                           <Star className="w-2.5 h-2.5 fill-amber-400" strokeWidth={0} />
-                          Uitgelicht
+                          {t('gallery.featuredBadge')}
                         </span>
                         {album.category && (
                           <span className="text-[10px] font-medium px-2.5 py-1 rounded-lg bg-white/8 text-white/55 border border-white/10 font-body">
-                            {CATEGORY_LABELS[album.category] ?? album.category}
+                            {t(CATEGORY_KEYS[album.category] ?? 'gallery.catOther')}
                           </span>
                         )}
                       </div>
@@ -161,7 +161,7 @@ export default function GalerijenPage() {
                         {album.title}
                       </h2>
                       {album.media_count !== undefined && album.media_count > 0 && (
-                        <p className="text-white/30 font-body text-xs mt-1">{album.media_count} foto's &amp; video's</p>
+                        <p className="text-white/30 font-body text-xs mt-1">{album.media_count} {t('gallery.mediaCount')}</p>
                       )}
                     </div>
                   </Link>
@@ -191,7 +191,7 @@ export default function GalerijenPage() {
                       : 'bg-white/[0.03] text-white/40 border-white/8 hover:text-white/70 hover:bg-white/[0.06]'
                   }`}
                 >
-                  {cat === 'all' ? 'Alle galerijen' : (CATEGORY_LABELS[cat] ?? cat)}
+                  {cat === 'all' ? t('gallery.allGalleries') : t(CATEGORY_KEYS[cat] ?? 'gallery.catOther')}
                 </button>
               ))}
             </div>
@@ -208,7 +208,7 @@ export default function GalerijenPage() {
               <div className="w-14 h-14 rounded-2xl bg-white/[0.04] border border-white/8 flex items-center justify-center mb-4">
                 <Images className="w-6 h-6 text-white/20" />
               </div>
-              <p className="text-white/25 font-body text-sm">Geen galerijen gevonden.</p>
+              <p className="text-white/25 font-body text-sm">{t('gallery.emptyState')}</p>
             </div>
           ) : (
             <AnimatePresence mode="popLayout">
@@ -243,14 +243,14 @@ export default function GalerijenPage() {
                       <div className="absolute bottom-0 left-0 right-0 p-4">
                         {album.category && (
                           <span className="inline-block text-[10px] font-medium px-2 py-0.5 rounded-lg bg-white/8 text-white/50 border border-white/8 font-body mb-2">
-                            {CATEGORY_LABELS[album.category] ?? album.category}
+                            {t(CATEGORY_KEYS[album.category] ?? 'gallery.catOther')}
                           </span>
                         )}
                         <h3 className="font-heading font-semibold text-white text-sm group-hover:text-teal-100 transition-colors line-clamp-2" style={{ lineHeight: 1.3 }}>
                           {album.title}
                         </h3>
                         {album.media_count !== undefined && album.media_count > 0 && (
-                          <p className="text-white/28 font-body text-[11px] mt-1">{album.media_count} items</p>
+                          <p className="text-white/28 font-body text-[11px] mt-1">{album.media_count} {t('gallery.itemsSuffix')}</p>
                         )}
                       </div>
                       {album.is_featured && (

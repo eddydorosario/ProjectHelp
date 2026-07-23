@@ -7,6 +7,7 @@ import Link from 'next/link';
 import AppLayout from '@/components/layout/AppLayout';
 import PageWrapper from '@/components/layout/PageWrapper';
 import { supabase } from '@/lib/supabase';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 import { fadeInUp, staggerContainer, viewportOnce } from '@/lib/animations';
 import {
   Calendar, MapPin, Clock, Users, ArrowLeft, ExternalLink,
@@ -121,6 +122,7 @@ function GalleryLightbox({ images, initial, onClose }: { images: string[]; initi
 
 export default function WorkshopDetailPage() {
   const { slug } = useParams<{ slug: string }>();
+  const { t, organizationId } = usePublicLocale();
   const [workshop, setWorkshop]         = useState<Workshop | null>(null);
   const [related, setRelated]           = useState<Workshop[]>([]);
   const [loading, setLoading]           = useState(true);
@@ -139,6 +141,7 @@ export default function WorkshopDetailPage() {
         .select('*')
         .eq('slug', slug)
         .eq('published', true)
+        .eq('organization_id', organizationId)
         .maybeSingle();
       if (error || !data) { setNotFound(true); setLoading(false); return; }
       setWorkshop(data as Workshop);
@@ -149,6 +152,7 @@ export default function WorkshopDetailPage() {
         const { data: rel } = await (supabase.from('workshops') as any)
           .select('id,title,slug,short_description,cover_image,category,workshop_type,city,workshop_date')
           .eq('published', true)
+          .eq('organization_id', organizationId)
           .eq('category', data.category)
           .neq('slug', slug)
           .limit(3);
@@ -156,7 +160,7 @@ export default function WorkshopDetailPage() {
       }
       setLoading(false);
     })();
-  }, [slug]);
+  }, [slug, organizationId]);
 
   if (loading) {
     return (
@@ -176,9 +180,9 @@ export default function WorkshopDetailPage() {
         <PageWrapper>
           <div className="min-h-[80vh] flex items-center justify-center px-5">
             <div className="text-center max-w-sm">
-              <p className="text-white/30 font-body text-sm mb-6">Workshop niet gevonden.</p>
+              <p className="text-white/30 font-body text-sm mb-6">{t('workshopDetail.notFound')}</p>
               <Link href="/groei" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-white/10 text-white/50 text-sm hover:text-white hover:border-white/20 transition-all">
-                <ArrowLeft className="w-4 h-4" />Terug naar workshops
+                <ArrowLeft className="w-4 h-4" />{t('workshopDetail.backToWorkshops')}
               </Link>
             </div>
           </div>
@@ -228,7 +232,7 @@ export default function WorkshopDetailPage() {
               <motion.div variants={fadeInUp}>
                 <Link href="/groei" className="inline-flex items-center gap-1.5 text-xs text-white/38 hover:text-white/70 font-body mb-6 transition-colors group">
                   <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-                  Alle workshops
+                  {t('workshopDetail.allWorkshops')}
                 </Link>
               </motion.div>
 
@@ -273,7 +277,7 @@ export default function WorkshopDetailPage() {
                 )}
                 {workshop.duration_minutes && (
                   <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.06] border border-white/10 text-xs text-white/55 font-body">
-                    <Clock className="w-3 h-3" />{workshop.duration_minutes} min
+                    <Clock className="w-3 h-3" />{workshop.duration_minutes} {t('workshopDetail.min')}
                   </span>
                 )}
                 {(workshop.age_group || workshop.target_audience) && (
@@ -283,7 +287,7 @@ export default function WorkshopDetailPage() {
                 )}
                 {workshop.participants_count != null && (
                   <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-500/[0.07] border border-teal-500/15 text-xs text-teal-400/80 font-body">
-                    <Users className="w-3 h-3" />{workshop.participants_count} deelnemers
+                    <Users className="w-3 h-3" />{workshop.participants_count} {t('workshopDetail.participants')}
                   </span>
                 )}
               </motion.div>
@@ -333,7 +337,7 @@ export default function WorkshopDetailPage() {
                 <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportOnce}>
                   <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-6">
                     <div className="h-px w-8 bg-teal-500/40" />
-                    <span className="text-xs font-medium tracking-[0.2em] uppercase text-teal-400/70 font-body">Over deze workshop</span>
+                    <span className="text-xs font-medium tracking-[0.2em] uppercase text-teal-400/70 font-body">{t('workshopDetail.aboutHeading')}</span>
                   </motion.div>
                   <motion.div variants={fadeInUp} className="font-body text-white/65 leading-[1.8] space-y-4" style={{ fontSize: 'clamp(0.95rem, 2vw, 1.05rem)' }}>
                     {bodyText.split('\n\n').map((para, i) => <p key={i}>{para}</p>)}
@@ -346,7 +350,7 @@ export default function WorkshopDetailPage() {
                 <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportOnce}>
                   <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-6">
                     <div className="h-px w-8 bg-teal-500/40" />
-                    <span className="text-xs font-medium tracking-[0.2em] uppercase text-teal-400/70 font-body">Fotogalerij</span>
+                    <span className="text-xs font-medium tracking-[0.2em] uppercase text-teal-400/70 font-body">{t('workshopDetail.galleryHeading')}</span>
                   </motion.div>
                   <motion.div variants={fadeInUp} className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                     {gallery.map((src, i) => (
@@ -393,7 +397,7 @@ export default function WorkshopDetailPage() {
                   <motion.div variants={fadeInUp}>
                     <div className="flex items-center gap-3 mb-4">
                       <div className="h-px w-8 bg-teal-500/40" />
-                      <span className="text-xs font-medium tracking-[0.2em] uppercase text-teal-400/70 font-body">Resultaat</span>
+                      <span className="text-xs font-medium tracking-[0.2em] uppercase text-teal-400/70 font-body">{t('workshopDetail.resultHeading')}</span>
                     </div>
                     <p className="font-body text-white/60 leading-relaxed" style={{ fontSize: 'clamp(0.95rem, 2vw, 1.05rem)' }}>
                       {workshop.impact_result}
@@ -407,7 +411,7 @@ export default function WorkshopDetailPage() {
                 <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportOnce}>
                   <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-5">
                     <div className="h-px w-8 bg-teal-500/40" />
-                    <span className="text-xs font-medium tracking-[0.2em] uppercase text-teal-400/70 font-body">Video</span>
+                    <span className="text-xs font-medium tracking-[0.2em] uppercase text-teal-400/70 font-body">{t('workshopDetail.videoHeading')}</span>
                   </motion.div>
                   <motion.div variants={fadeInUp} className="rounded-2xl overflow-hidden border border-white/8 aspect-video">
                     <iframe
@@ -427,7 +431,7 @@ export default function WorkshopDetailPage() {
                   <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-6">
                     <div className="h-px w-8 bg-teal-500/40" />
                     <span className="text-xs font-medium tracking-[0.2em] uppercase text-teal-400/70 font-body">
-                      {allPartners.length === 1 ? 'Partner' : 'Partners'}
+                      {allPartners.length === 1 ? t('workshopDetail.partnerSingle') : t('workshopDetail.partnerPlural')}
                     </span>
                   </motion.div>
                   <motion.div variants={fadeInUp} className="flex flex-wrap gap-3">
@@ -459,12 +463,12 @@ export default function WorkshopDetailPage() {
                 className="rounded-2xl border border-teal-500/15 p-5 space-y-4"
                 style={{ background: 'linear-gradient(160deg, rgba(10,20,18,0.98) 0%, rgba(8,14,12,1) 100%)' }}
               >
-                <p className="text-xs font-medium tracking-[0.15em] uppercase text-teal-400/50 font-body">Workshop info</p>
+                <p className="text-xs font-medium tracking-[0.15em] uppercase text-teal-400/50 font-body">{t('workshopDetail.infoHeading')}</p>
                 {formattedDate && (
                   <div className="flex items-start gap-3">
                     <Calendar className="w-4 h-4 text-teal-400/50 mt-0.5 flex-shrink-0" />
                     <div>
-                      <p className="text-[10px] text-white/28 font-body uppercase tracking-wider mb-0.5">Datum</p>
+                      <p className="text-[10px] text-white/28 font-body uppercase tracking-wider mb-0.5">{t('workshopDetail.dateLabel')}</p>
                       <p className="text-white/75 font-body text-sm">{formattedDate}</p>
                     </div>
                   </div>
@@ -473,7 +477,7 @@ export default function WorkshopDetailPage() {
                   <div className="flex items-start gap-3">
                     <MapPin className="w-4 h-4 text-teal-400/50 mt-0.5 flex-shrink-0" />
                     <div>
-                      <p className="text-[10px] text-white/28 font-body uppercase tracking-wider mb-0.5">Locatie</p>
+                      <p className="text-[10px] text-white/28 font-body uppercase tracking-wider mb-0.5">{t('workshopDetail.locationLabel')}</p>
                       <p className="text-white/75 font-body text-sm">{[workshop.city, workshop.location].filter(Boolean).join(' · ')}</p>
                     </div>
                   </div>
@@ -482,8 +486,8 @@ export default function WorkshopDetailPage() {
                   <div className="flex items-start gap-3">
                     <Clock className="w-4 h-4 text-teal-400/50 mt-0.5 flex-shrink-0" />
                     <div>
-                      <p className="text-[10px] text-white/28 font-body uppercase tracking-wider mb-0.5">Duur</p>
-                      <p className="text-white/75 font-body text-sm">{workshop.duration_minutes} minuten</p>
+                      <p className="text-[10px] text-white/28 font-body uppercase tracking-wider mb-0.5">{t('workshopDetail.durationLabel')}</p>
+                      <p className="text-white/75 font-body text-sm">{workshop.duration_minutes} {t('workshopDetail.minutes')}</p>
                     </div>
                   </div>
                 )}
@@ -491,7 +495,7 @@ export default function WorkshopDetailPage() {
                   <div className="flex items-start gap-3">
                     <Users className="w-4 h-4 text-teal-400/50 mt-0.5 flex-shrink-0" />
                     <div>
-                      <p className="text-[10px] text-white/28 font-body uppercase tracking-wider mb-0.5">Doelgroep</p>
+                      <p className="text-[10px] text-white/28 font-body uppercase tracking-wider mb-0.5">{t('workshopDetail.targetGroup')}</p>
                       <p className="text-white/75 font-body text-sm">{workshop.age_group || workshop.target_audience}</p>
                     </div>
                   </div>
@@ -500,7 +504,7 @@ export default function WorkshopDetailPage() {
                   <div className="flex items-start gap-3">
                     <Users className="w-4 h-4 text-teal-400/50 mt-0.5 flex-shrink-0" />
                     <div>
-                      <p className="text-[10px] text-white/28 font-body uppercase tracking-wider mb-0.5">Deelnemers</p>
+                      <p className="text-[10px] text-white/28 font-body uppercase tracking-wider mb-0.5">{t('workshopDetail.participantsLabel')}</p>
                       <p className="text-white/75 font-body text-sm">{workshop.participants_count}</p>
                     </div>
                   </div>
@@ -517,7 +521,7 @@ export default function WorkshopDetailPage() {
                 }}
               >
                 <p className="text-white/50 font-body text-sm leading-relaxed">
-                  Interesse in deze workshop voor jouw school of organisatie?
+                  {t('workshopDetail.ctaBody')}
                 </p>
                 {workshop.cta_link ? (
                   <a
@@ -526,7 +530,7 @@ export default function WorkshopDetailPage() {
                     rel="noopener noreferrer"
                     className="flex items-center justify-center gap-2 w-full py-3 px-5 rounded-xl bg-gradient-to-r from-teal-700 to-teal-600 hover:from-teal-600 hover:to-teal-500 text-white text-sm font-semibold transition-all"
                   >
-                    {workshop.cta_text || 'Workshop aanvragen'}
+                    {workshop.cta_text || t('workshopDetail.ctaButton')}
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 ) : (
@@ -534,7 +538,7 @@ export default function WorkshopDetailPage() {
                     href="/contact"
                     className="flex items-center justify-center gap-2 w-full py-3 px-5 rounded-xl bg-gradient-to-r from-teal-700 to-teal-600 hover:from-teal-600 hover:to-teal-500 text-white text-sm font-semibold transition-all"
                   >
-                    {workshop.cta_text || 'Workshop aanvragen'}
+                    {workshop.cta_text || t('workshopDetail.ctaButton')}
                   </Link>
                 )}
               </motion.div>
@@ -546,7 +550,7 @@ export default function WorkshopDetailPage() {
             <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportOnce} className="border-t border-white/6 pt-16">
               <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-10">
                 <div className="h-px w-8 bg-teal-500/40" />
-                <span className="text-xs font-medium tracking-[0.2em] uppercase text-teal-400/70 font-body">Gerelateerde workshops</span>
+                <span className="text-xs font-medium tracking-[0.2em] uppercase text-teal-400/70 font-body">{t('workshopDetail.relatedHeading')}</span>
               </motion.div>
               <motion.div variants={staggerContainer} className="grid grid-cols-1 sm:grid-cols-3 gap-5">
                 {related.map((w) => (
@@ -571,7 +575,7 @@ export default function WorkshopDetailPage() {
                         <h3 className="font-heading font-semibold text-white text-sm mt-1 mb-1 group-hover:text-teal-100 transition-colors line-clamp-2">{w.title}</h3>
                         {w.city && <p className="text-xs text-white/28 font-body flex items-center gap-1"><MapPin className="w-3 h-3" />{w.city}</p>}
                         <div className="flex items-center gap-1 mt-3 text-xs font-semibold text-teal-400/65 group-hover:text-teal-300 transition-colors">
-                          Bekijk workshop <ArrowRight className="w-3 h-3" />
+                          {t('workshopDetail.viewWorkshop')} <ArrowRight className="w-3 h-3" />
                         </div>
                       </div>
                     </Link>
@@ -601,10 +605,10 @@ export default function WorkshopDetailPage() {
               />
               <div className="relative z-10 text-center max-w-xl mx-auto">
                 <motion.h2 variants={fadeInUp} className="font-heading font-bold text-white mb-4" style={{ fontSize: 'clamp(1.5rem, 4vw, 2.4rem)', letterSpacing: '-0.02em' }}>
-                  Workshop aanvragen?
+                  {t('workshopDetail.bottomCtaHeading')}
                 </motion.h2>
                 <motion.p variants={fadeInUp} className="text-white/45 font-body text-sm leading-relaxed mb-8">
-                  Bent u een school, organisatie of gemeente? Neem contact op en ontdek wat Project HELP voor uw jongeren kan betekenen.
+                  {t('workshopDetail.bottomCtaBody')}
                 </motion.p>
                 <motion.div variants={fadeInUp} className="flex flex-col sm:flex-row items-center justify-center gap-3">
                   <Link
@@ -612,13 +616,13 @@ export default function WorkshopDetailPage() {
                     className="flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-teal-700 to-teal-600 hover:from-teal-600 hover:to-teal-500 text-white text-sm font-semibold transition-all"
                   >
                     <MessageCircle className="w-4 h-4" />
-                    Neem contact op
+                    {t('workshopDetail.bottomCtaPrimary')}
                   </Link>
                   <Link
                     href="/groei"
                     className="flex items-center gap-2 px-6 py-3 rounded-xl border border-white/10 text-white/55 text-sm hover:text-white hover:border-white/20 transition-all"
                   >
-                    Alle workshops
+                    {t('workshopDetail.bottomCtaSecondary')}
                     <ArrowRight className="w-4 h-4" />
                   </Link>
                 </motion.div>
@@ -630,7 +634,7 @@ export default function WorkshopDetailPage() {
           <motion.div variants={fadeInUp} initial="hidden" whileInView="visible" viewport={viewportOnce}>
             <Link href="/groei" className="inline-flex items-center gap-2 text-sm text-white/30 hover:text-white/65 font-body transition-colors group">
               <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
-              Terug naar alle workshops
+              {t('workshopDetail.backToAll')}
             </Link>
           </motion.div>
         </div>

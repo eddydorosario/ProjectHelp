@@ -8,8 +8,10 @@ import GlassCard from '@/components/ui/GlassCard';
 import GlowButton from '@/components/ui/GlowButton';
 import { fadeInUp, staggerContainer, viewportOnce } from '@/lib/animations';
 import { Radio, Clock, ArrowRight } from 'lucide-react';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
 export default function LivePreview() {
+  const { t } = usePublicLocale();
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, viewportOnce);
 
@@ -31,19 +33,19 @@ export default function LivePreview() {
           <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-4">
             <div className="h-px w-8 bg-purple-500/50" />
             <span className="text-xs font-medium tracking-[0.2em] uppercase text-purple-400/70 font-body">
-              Live
+              {t('livePreview.overline')}
             </span>
           </motion.div>
 
           <motion.h2 variants={fadeInUp} className="font-heading font-bold text-display-xl text-white mb-4">
-            Live gesprekken.<br />
+            {t('livePreview.heading1')}<br />
             <span style={{ background: 'linear-gradient(135deg, #a78bfa 0%, #8b5cf6 50%, #c4b5fd 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
-              Echte mensen.
+              {t('livePreview.heading2')}
             </span>
           </motion.h2>
 
           <motion.p variants={fadeInUp} className="text-white/50 font-body text-base mb-10 max-w-lg leading-relaxed">
-            Regelmatig organiseren we live sessies waar je anoniem vragen kunt stellen, verhalen kunt delen of gewoon kunt luisteren.
+            {t('livePreview.body')}
           </motion.p>
 
           <motion.div variants={fadeInUp}>
@@ -61,20 +63,20 @@ export default function LivePreview() {
                   </div>
                   <div>
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="text-xs font-medium text-purple-400 font-body tracking-wide uppercase">Volgende sessie</span>
+                      <span className="text-xs font-medium text-purple-400 font-body tracking-wide uppercase">{t('livePreview.nextSession')}</span>
                     </div>
                     <h3 className="font-heading font-bold text-white text-base mb-1">
-                      Praten over pesten — de stille pijn
+                      {t('livePreview.sessionTitle')}
                     </h3>
                     <div className="flex items-center gap-2 text-xs text-white/35 font-body">
                       <Clock className="w-3 h-3" />
-                      <span>Donderdag 19 juni · 20:00</span>
+                      <span>{t('livePreview.sessionDate')}</span>
                     </div>
                   </div>
                 </div>
 
                 <GlowButton href="/live" variant="ghost" size="sm">
-                  Aanmelden
+                  {t('livePreview.cta')}
                   <ArrowRight className="w-4 h-4" />
                 </GlowButton>
               </div>

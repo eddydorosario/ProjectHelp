@@ -7,6 +7,7 @@ import Image from 'next/image';
 import type { Story } from '@/lib/types';
 import { CATEGORY_LABELS, CATEGORY_COLORS } from '@/lib/stories-data';
 import { Clock, ArrowRight, Play } from 'lucide-react';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
 interface StoryCardProps {
   story: Story;
@@ -50,27 +51,29 @@ function TiltCard({ children, className }: { children: React.ReactNode; classNam
 }
 
 export default function StoryCard({ story, featured = false, index = 0 }: StoryCardProps) {
+  const { t } = usePublicLocale();
   const isVideo   = story.format === 'video';
   const catLabel  = story.category ? CATEGORY_LABELS[story.category] : (story.emotional_tag ?? '');
   const catColor  = story.category ? CATEGORY_COLORS[story.category] : CATEGORY_COLORS['loneliness'];
   const quoteLine = story.story_sections?.find((s) => s.section_type === 'quote')?.content;
 
-  if (featured) return <FeaturedCard story={story} isVideo={isVideo} catLabel={catLabel} catColor={catColor} quoteLine={quoteLine} />;
-  if (isVideo)  return <VideoCard    story={story} index={index} catLabel={catLabel} catColor={catColor} />;
-  return             <WrittenCard   story={story} index={index} catLabel={catLabel} catColor={catColor} quoteLine={quoteLine} />;
+  if (featured) return <FeaturedCard story={story} isVideo={isVideo} catLabel={catLabel} catColor={catColor} quoteLine={quoteLine} t={t} />;
+  if (isVideo)  return <VideoCard    story={story} index={index} catLabel={catLabel} catColor={catColor} t={t} />;
+  return             <WrittenCard   story={story} index={index} catLabel={catLabel} catColor={catColor} quoteLine={quoteLine} t={t} />;
 }
 
 // ════════════════════════════════════════════════════════════════════════════
 // FEATURED CARD (works for both written and video)
 // ════════════════════════════════════════════════════════════════════════════
 function FeaturedCard({
-  story, isVideo, catLabel, catColor, quoteLine,
+  story, isVideo, catLabel, catColor, quoteLine, t,
 }: {
   story: Story;
   isVideo: boolean;
   catLabel: string;
   catColor: { text: string; border: string; bg: string };
   quoteLine?: string;
+  t: (key: string) => string;
 }) {
   return (
     <motion.div
@@ -111,12 +114,12 @@ function FeaturedCard({
                 {isVideo && (
                   <span className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border backdrop-blur-sm font-body text-ember-400 border-ember-500/25 bg-ember-500/8">
                     <Play className="w-2.5 h-2.5 fill-ember-400" strokeWidth={0} />
-                    Video verhaal
+                    {t('storyCard.videoBadge')}
                   </span>
                 )}
               </div>
               <span className="text-xs font-medium px-3 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white/50 font-body backdrop-blur-sm">
-                Uitgelicht
+                {t('storyCard.featuredBadge')}
               </span>
             </div>
 
@@ -167,10 +170,10 @@ function FeaturedCard({
                     {story.read_time_minutes} min
                   </span>
                 ) : null}
-                <span>Anoniem gedeeld</span>
+                <span>{t('storyCard.anonymousShared')}</span>
               </div>
               <div className="flex items-center gap-2 text-sm font-semibold text-ember-400 group-hover:text-ember-300 transition-all duration-300">
-                <span>{isVideo ? 'Bekijk succesverhaal' : 'Lees verhaal'}</span>
+                <span>{isVideo ? t('storyCard.watchSuccess') : t('storyCard.readStory')}</span>
                 <motion.span animate={{ x: 0 }} whileHover={{ x: 4 }}>
                   <ArrowRight className="w-4 h-4" />
                 </motion.span>
@@ -187,12 +190,13 @@ function FeaturedCard({
 // VIDEO CARD — cinematic, visually distinct from written cards
 // ════════════════════════════════════════════════════════════════════════════
 function VideoCard({
-  story, index, catLabel, catColor,
+  story, index, catLabel, catColor, t,
 }: {
   story: Story;
   index: number;
   catLabel: string;
   catColor: { text: string; border: string; bg: string };
+  t: (key: string) => string;
 }) {
   return (
     <motion.div
@@ -305,7 +309,7 @@ function VideoCard({
               </span>
               <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border backdrop-blur-sm font-body text-ember-300 border-ember-500/30 bg-ember-500/12">
                 <Play className="w-2 h-2 fill-ember-300" strokeWidth={0} />
-                VIDEO VERHAAL
+                {t('storyCard.videoBadgeCaps')}
               </span>
             </div>
 
@@ -325,7 +329,7 @@ function VideoCard({
             <div className="flex items-center gap-2 mb-3">
               <div className="h-px flex-1 bg-gradient-to-r from-ember-500/20 to-transparent" />
               <span className="text-[10px] font-medium tracking-[0.18em] uppercase text-ember-400/50 font-body whitespace-nowrap">
-                Succesverhaal
+                {t('storyCard.successLabel')}
               </span>
             </div>
 
@@ -346,10 +350,10 @@ function VideoCard({
             {/* Footer */}
             <div className="flex items-center justify-between mt-auto pt-4 border-t border-ember-500/10">
               <div className="text-[11px] text-white/22 font-body">
-                Anoniem gedeeld
+                {t('storyCard.anonymousShared')}
               </div>
               <span className="flex items-center gap-1 text-[11px] font-semibold text-ember-400/70 group-hover:text-ember-300 transition-colors duration-300">
-                Bekijk
+                {t('storyCard.watch')}
                 <ArrowRight className="w-3 h-3" />
               </span>
             </div>
@@ -370,13 +374,14 @@ function VideoCard({
 // WRITTEN CARD — unchanged from original design
 // ════════════════════════════════════════════════════════════════════════════
 function WrittenCard({
-  story, index, catLabel, catColor, quoteLine,
+  story, index, catLabel, catColor, quoteLine, t,
 }: {
   story: Story;
   index: number;
   catLabel: string;
   catColor: { text: string; border: string; bg: string };
   quoteLine?: string;
+  t: (key: string) => string;
 }) {
   return (
     <motion.div
@@ -451,7 +456,7 @@ function WrittenCard({
                   )}
                 </div>
                 <span className="flex items-center gap-1 text-[11px] font-medium text-ember-500/60 group-hover:text-ember-400 transition-colors duration-300">
-                  Lees verhaal
+                  {t('storyCard.readStory')}
                   <ArrowRight className="w-3 h-3" />
                 </span>
               </div>

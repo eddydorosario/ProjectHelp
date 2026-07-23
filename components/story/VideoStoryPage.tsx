@@ -12,6 +12,7 @@ import ReflectionBlock from './ReflectionBlock';
 import SupportCTA from './SupportCTA';
 import SupportTrigger from '@/components/support/SupportTrigger';
 import { staggerContainer, fadeInUp, viewportOnce } from '@/lib/animations';
+import { usePublicLocale } from '@/hooks/usePublicLocale';
 
 interface VideoStoryPageProps {
   story: Story;
@@ -24,6 +25,7 @@ function formatDuration(seconds: number): string {
 }
 
 export default function VideoStoryPage({ story }: VideoStoryPageProps) {
+  const { t } = usePublicLocale();
   const heroRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
   const heroY       = useTransform(scrollYProgress, [0, 1], ['0%', '25%']);
@@ -88,7 +90,7 @@ export default function VideoStoryPage({ story }: VideoStoryPageProps) {
             <motion.span className="inline-flex" whileHover={{ x: -3 }} transition={{ duration: 0.2 }}>
               <ArrowLeft className="w-4 h-4" />
             </motion.span>
-            Video Verhalen
+            {t('videoStoryPage.backLabel')}
           </Link>
         </div>
 
@@ -101,7 +103,7 @@ export default function VideoStoryPage({ story }: VideoStoryPageProps) {
             <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-3 sm:mb-5">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-lg border backdrop-blur-sm font-body text-ember-400 border-ember-500/25 bg-ember-500/8">
                 <Play className="w-2.5 h-2.5 fill-ember-400" strokeWidth={0} />
-                Succesverhaal
+                {t('videoStoryPage.successBadge')}
               </span>
               {catLabel && (
                 <span className={`text-[11px] font-medium px-3 py-1.5 rounded-lg border backdrop-blur-sm font-body ${catColor.text} ${catColor.border} ${catColor.bg}`}>
@@ -131,16 +133,16 @@ export default function VideoStoryPage({ story }: VideoStoryPageProps) {
                 </span>
               )}
               <span className="w-px h-3 bg-white/12" />
-              <span>Anoniem gedeeld</span>
+              <span>{t('videoStoryPage.anonymousShared')}</span>
               <span className="hidden sm:inline w-px h-3 bg-white/12" />
-              <span className="hidden sm:inline">Hidden Battles</span>
+              <span className="hidden sm:inline">{t('videoStoryPage.hiddenBattles')}</span>
             </motion.div>
           </motion.div>
         </motion.div>
 
         {/* Scroll cue */}
         <motion.div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.5 }}>
-          <span className="text-[10px] font-body tracking-[0.3em] uppercase text-white/18">Scroll</span>
+          <span className="text-[10px] font-body tracking-[0.3em] uppercase text-white/18">{t('videoStoryPage.scroll')}</span>
           <motion.div className="w-px h-8 bg-gradient-to-b from-white/18 to-transparent" animate={{ scaleY: [0.4, 1, 0.4], opacity: [0.3, 0.6, 0.3] }} transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }} />
         </motion.div>
 
@@ -165,7 +167,7 @@ export default function VideoStoryPage({ story }: VideoStoryPageProps) {
               >
                 <div className="flex items-center gap-3 mb-6">
                   <div className="h-px w-8 bg-gradient-to-r from-ember-500/40 to-transparent" />
-                  <span className="text-xs font-medium tracking-[0.22em] uppercase text-ember-400/45 font-body">Introductie</span>
+                  <span className="text-xs font-medium tracking-[0.22em] uppercase text-ember-400/45 font-body">{t('videoStoryPage.introLabel')}</span>
                 </div>
                 <p className="font-body text-white/60 leading-[1.9]" style={{ fontSize: 'clamp(0.95rem, 2vw, 1.05rem)' }}>
                   {story.video_intro}
@@ -188,7 +190,7 @@ export default function VideoStoryPage({ story }: VideoStoryPageProps) {
             >
               <div className="flex items-center gap-3">
                 <div className="h-px w-8 bg-ember-500/35" />
-                <span className="text-xs font-medium tracking-[0.22em] uppercase text-ember-400/45 font-body">Getuigenis</span>
+                <span className="text-xs font-medium tracking-[0.22em] uppercase text-ember-400/45 font-body">{t('videoStoryPage.testimonyLabel')}</span>
               </div>
             </motion.div>
 
@@ -218,7 +220,7 @@ export default function VideoStoryPage({ story }: VideoStoryPageProps) {
                 className="max-w-4xl mx-auto px-5 sm:px-8 mt-5 flex items-center gap-2 text-xs text-white/22 font-body"
               >
                 <Clock className="w-3 h-3" />
-                {formatDuration(story.video_duration_seconds)} · Anoniem gedeeld · Hidden Battles
+                {formatDuration(story.video_duration_seconds)} · {t('videoStoryPage.metadataFooter')}
               </motion.div>
             )}
           </section>
@@ -232,7 +234,7 @@ export default function VideoStoryPage({ story }: VideoStoryPageProps) {
               <div className="w-14 h-14 rounded-2xl bg-ember-500/8 border border-ember-500/12 flex items-center justify-center mb-4">
                 <Play className="w-6 h-6 text-ember-400/40 fill-ember-400/40" strokeWidth={0} />
               </div>
-              <p className="text-white/25 font-body text-sm">Video wordt binnenkort beschikbaar.</p>
+              <p className="text-white/25 font-body text-sm">{t('videoStoryPage.emptyVideo')}</p>
             </div>
           </section>
         )}
@@ -263,8 +265,8 @@ export default function VideoStoryPage({ story }: VideoStoryPageProps) {
       <div className="max-w-4xl mx-auto px-5 sm:px-8 pb-8">
         <SupportTrigger
           variant="card"
-          label="Herkende je iets in dit verhaal?"
-          message="Soms raakt een succesverhaal iets wat je al lang met je meedraagt. Je hoeft er niet alleen mee te blijven. Wij luisteren."
+          label={t('videoStoryPage.supportLabel')}
+          message={t('videoStoryPage.supportMessage')}
         />
       </div>
 
