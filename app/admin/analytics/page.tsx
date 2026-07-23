@@ -10,12 +10,16 @@ import AdminShell from '@/components/admin/AdminShell';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import AdminAuthGuard from '@/components/admin/AdminAuthGuard';
 import { supabase } from '@/lib/supabase';
-import { Users, Eye, Video, BookOpen, CalendarDays, Mail, Globe, Smartphone, Monitor, Tablet, TrendingUp, RefreshCw, CircleAlert as AlertCircle } from 'lucide-react';
+import { useOrgFilter } from '@/hooks/useOrgFilter';
+import { useAdminAuth } from '@/hooks/useAdminAuth';
+import { Users, Eye, Video, BookOpen, CalendarDays, Mail, Globe, Smartphone, Monitor, Tablet, TrendingUp, RefreshCw, CircleAlert as AlertCircle, Building2 } from 'lucide-react';
 
 // ─── Types ────────────────────────────────────────────────────
 
 interface DailyRow {
   date: string;
+  organization_id?: string;
+  country?: string;
   page_views: number;
   unique_sessions: number;
   video_views: number;
@@ -34,6 +38,26 @@ interface EventRow {
   slug: string | null;
   language: string;
   device_type: string;
+  organization_id?: string;
+}
+
+interface OrgInfo {
+  id: string;
+  name: string;
+  country: string;
+  language: string;
+}
+
+interface OrgDailyTotal {
+  orgId: string;
+  orgName: string;
+  country: string;
+  sessions: number;
+  pageViews: number;
+  videoViews: number;
+  storyViews: number;
+  workshopRequests: number;
+  contactSubmits: number;
 }
 
 interface AnalyticsData {
@@ -45,6 +69,7 @@ interface AnalyticsData {
   topWorkshops: { slug: string; views: number }[];
   deviceBreakdown: { name: string; value: number; color: string }[];
   langBreakdown: { name: string; value: number; color: string }[];
+  orgBreakdown: OrgDailyTotal[];
   totals: {
     pageViews: number;
     sessions: number;
@@ -88,6 +113,14 @@ function fmt(d: string) {
 function slugLabel(slug: string) {
   return slug.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).slice(0, 32);
 }
+
+const COUNTRY_FLAGS: Record<string, string> = {
+  NL: '🇳🇱', FR: '🇫🇷', PT: '🇵🇹', ES: '🇪🇸', BE: '🇧🇪', EN: '🇬🇧',
+};
+
+const COUNTRY_NAMES: Record<string, string> = {
+  NL: 'Netherlands', FR: 'France', PT: 'Portugal', ES: 'Spain', BE: 'Belgium', EN: 'English',
+};
 
 // ─── Custom tooltip ───────────────────────────────────────────
 
@@ -193,10 +226,36 @@ const CHART_COLORS = {
   muted: 'rgba(255,255,255,0.12)',
 };
 
-export default function AnalyticsAdmin() {
+const ORG_CHART_COLORS = ['#f97316', '#38bdf8', '#34d399', '#fbbf24', '#a78bfa', '#f472b6'];
+
+function AnalyticsAdminInner() {
+  const { profile, isSuperAdmin } = useAdminAuth();
+  const { orgId: ownOrgId, isGlobal } = useOrgFilter();
+
+  // Super admin can override the org filter; non-super-admins are locked to their own org.
+  const [selectedOrg, setSelectedOrg] = useState<string | null>(null);
+  const [orgs, setOrgs] = useState<OrgInfo[]>([]);
   const [range, setRange] = useState<RangeKey>('30d');
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<AnalyticsData | null>(null);
+
+  // Load organization list for super admin switcher
+  useEffect(() => {
+    if (!isSuperAdmin) return;
+    (async () => {
+      const { data: orgRows } = await supabase
+        .from('organizations')
+        .select('id,name,country,language')
+        .eq('is_active', true)
+        .order('name');
+      if (orgRows) setOrgs(orgRows as unknown as OrgInfo[]);
+    })();
+  }, [isSuperAdmin]);
+
+  // Resolve the effective org filter
+  const effectiveOrgId = isSuperAdmin
+    ? selectedOrg // null = global, or a specific org id
+    : ownOrgId; // non-super-admin: locked to own org
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -208,14 +267,20 @@ export default function AnalyticsAdmin() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const sb = supabase as any;
 
-    const [dailyRes, eventsRes] = await Promise.all([
-      sb.from('analytics_daily').select('*').gte('date', since).order('date'),
-      sb.from('analytics_events')
-        .select('created_at,event_type,page,slug,language,device_type')
-        .gte('created_at', since + 'T00:00:00Z')
-        .order('created_at', { ascending: false })
-        .limit(2000),
-    ]);
+    // Build queries — org-scoped or global
+    let dailyQuery = sb.from('analytics_daily').select('*').gte('date', since).order('date');
+    let eventsQuery = sb.from('analytics_events')
+      .select('created_at,event_type,page,slug,language,device_type,organization_id')
+      .gte('created_at', since + 'T00:00:00Z')
+      .order('created_at', { ascending: false })
+      .limit(2000);
+
+    if (effectiveOrgId) {
+      dailyQuery = dailyQuery.eq('organization_id', effectiveOrgId);
+      eventsQuery = eventsQuery.eq('organization_id', effectiveOrgId);
+    }
+
+    const [dailyRes, eventsRes] = await Promise.all([dailyQuery, eventsQuery]);
 
     const daily: DailyRow[] = dailyRes.data ?? [];
     const events: EventRow[] = eventsRes.data ?? [];
@@ -276,10 +341,37 @@ export default function AnalyticsAdmin() {
     for (const e of events.filter(e => e.event_type === 'page_view')) {
       langCounts[e.language] = (langCounts[e.language] ?? 0) + 1;
     }
-    const langColors: Record<string, string> = { nl: '#34d399', en: '#38bdf8', pt: '#f97316' };
+    const langColors: Record<string, string> = { nl: '#34d399', en: '#38bdf8', pt: '#f97316', fr: '#fbbf24', es: '#a78bfa' };
     const langBreakdown = Object.entries(langCounts)
       .map(([name, value]) => ({ name: name.toUpperCase(), value, color: langColors[name] ?? '#94a3b8' }))
       .sort((a, b) => b.value - a.value);
+
+    // Org breakdown (only when viewing global)
+    let orgBreakdown: OrgDailyTotal[] = [];
+    if (!effectiveOrgId && orgs.length > 0) {
+      const orgMap = new Map(orgs.map(o => [o.id, o]));
+      const byOrg: Record<string, DailyRow[]> = {};
+      for (const r of daily) {
+        const oid = r.organization_id ?? 'project-help-nl';
+        if (!byOrg[oid]) byOrg[oid] = [];
+        byOrg[oid].push(r);
+      }
+      orgBreakdown = Object.entries(byOrg).map(([oid, rows]) => {
+        const s = sumRows(rows);
+        const info = orgMap.get(oid);
+        return {
+          orgId: oid,
+          orgName: info?.name ?? oid,
+          country: info?.country ?? 'NL',
+          sessions: s.unique_sessions,
+          pageViews: s.page_views,
+          videoViews: s.video_views,
+          storyViews: s.story_views,
+          workshopRequests: s.workshop_requests,
+          contactSubmits: s.contact_submits,
+        };
+      }).sort((a, b) => b.sessions - a.sessions);
+    }
 
     setData({
       daily,
@@ -290,12 +382,13 @@ export default function AnalyticsAdmin() {
       topWorkshops,
       deviceBreakdown,
       langBreakdown,
+      orgBreakdown,
       totals,
       today: todaySums,
       thisWeek: weekSums,
     });
     setLoading(false);
-  }, [range]);
+  }, [range, effectiveOrgId, orgs.length]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -312,157 +405,297 @@ export default function AnalyticsAdmin() {
     { name: 'PT', value: data?.totals.langPtInterest ?? 0, fill: '#f97316' },
   ];
 
+  const viewLabel = effectiveOrgId
+    ? (orgs.find(o => o.id === effectiveOrgId)?.name ?? effectiveOrgId)
+    : 'Globaal';
+
   return (
-    <AdminShell>
-      <AdminAuthGuard>
-      <div className="px-5 sm:px-8 lg:px-10 py-8 max-w-5xl">
-        {/* Header */}
-        <div className="flex flex-wrap items-start justify-between gap-4 mb-8">
-          <AdminPageHeader
-            title="Analytics"
-            description="Bezoekersstatistieken, content prestaties en taalinteresse."
-          />
-          <div className="flex items-center gap-2 flex-shrink-0">
-            {/* Range selector */}
+    <div className="px-5 sm:px-8 lg:px-10 py-8 max-w-5xl">
+      {/* Header */}
+      <div className="flex flex-wrap items-start justify-between gap-4 mb-8">
+        <AdminPageHeader
+          title="Analytics"
+          description="Bezoekersstatistieken, content prestaties en taalinteresse."
+        />
+        <div className="flex items-center gap-2 flex-shrink-0">
+          {/* Org switcher — super admin only */}
+          {isSuperAdmin && (
             <div className="flex gap-1 p-1 rounded-xl bg-white/[0.04] border border-white/8">
-              {(Object.keys(RANGE_DAYS) as RangeKey[]).map(r => (
+              <button
+                onClick={() => setSelectedOrg(null)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium font-body transition-all duration-200 ${
+                  selectedOrg === null ? 'bg-white/10 text-white' : 'text-white/35 hover:text-white/60'
+                }`}
+              >
+                Globaal
+              </button>
+              {orgs.map(o => (
                 <button
-                  key={r}
-                  onClick={() => setRange(r)}
+                  key={o.id}
+                  onClick={() => setSelectedOrg(o.id)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium font-body transition-all duration-200 ${
-                    range === r ? 'bg-white/10 text-white' : 'text-white/35 hover:text-white/60'
+                    selectedOrg === o.id ? 'bg-white/10 text-white' : 'text-white/35 hover:text-white/60'
                   }`}
                 >
-                  {RANGE_LABELS[r]}
+                  {COUNTRY_FLAGS[o.country] ?? ''} {o.country}
                 </button>
               ))}
             </div>
-            <button
-              onClick={load}
-              className="w-8 h-8 rounded-xl border border-white/8 flex items-center justify-center text-white/30 hover:text-white/70 hover:border-white/18 transition-all"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            </button>
+          )}
+          {/* Range selector */}
+          <div className="flex gap-1 p-1 rounded-xl bg-white/[0.04] border border-white/8">
+            {(Object.keys(RANGE_DAYS) as RangeKey[]).map(r => (
+              <button
+                key={r}
+                onClick={() => setRange(r)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium font-body transition-all duration-200 ${
+                  range === r ? 'bg-white/10 text-white' : 'text-white/35 hover:text-white/60'
+                }`}
+              >
+                {RANGE_LABELS[r]}
+              </button>
+            ))}
           </div>
+          <button
+            onClick={load}
+            className="w-8 h-8 rounded-xl border border-white/8 flex items-center justify-center text-white/30 hover:text-white/70 hover:border-white/18 transition-all"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+          </button>
         </div>
+      </div>
 
-        {loading && !data ? (
-          <div className="flex items-center justify-center h-48 text-white/20">
-            <RefreshCw className="w-5 h-5 animate-spin mr-2" />
-            <span className="text-sm font-body">Laden…</span>
-          </div>
-        ) : !data ? (
-          <div className="flex items-center gap-2 text-rose-400 text-sm font-body">
-            <AlertCircle className="w-4 h-4" />
-            Kon analytics niet laden.
-          </div>
+      {/* View badge */}
+      <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/8 mb-6">
+        {effectiveOrgId ? (
+          <Building2 className="w-3.5 h-3.5 text-ocean-400" />
         ) : (
-          <div className="space-y-8">
+          <Globe className="w-3.5 h-3.5 text-ember-400" />
+        )}
+        <span className="text-xs font-body text-white/50">
+          {effectiveOrgId ? 'Organisatie' : 'Bereik'}: <span className="text-white/75">{viewLabel}</span>
+        </span>
+      </div>
 
-            {/* ── TODAY / THIS WEEK summary ── */}
+      {loading && !data ? (
+        <div className="flex items-center justify-center h-48 text-white/20">
+          <RefreshCw className="w-5 h-5 animate-spin mr-2" />
+          <span className="text-sm font-body">Laden…</span>
+        </div>
+      ) : !data ? (
+        <div className="flex items-center gap-2 text-rose-400 text-sm font-body">
+          <AlertCircle className="w-4 h-4" />
+          Kon analytics niet laden.
+        </div>
+      ) : (
+        <div className="space-y-8">
+
+          {/* ── TODAY / THIS WEEK summary ── */}
+          <div>
+            <SectionHeader title="Vandaag & deze week" icon={TrendingUp} />
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
+              <StatCard icon={Users}       label="Bezoekers vandaag"  value={data.today.unique_sessions}  color="text-white"       delay={0} />
+              <StatCard icon={Eye}         label="Paginaweergaven"     value={data.today.page_views}       color="text-sky-300"     delay={0.05} />
+              <StatCard icon={Users}       label="Bezoekers week"      value={data.thisWeek.unique_sessions} color="text-white"     delay={0.1} />
+              <StatCard icon={Eye}         label="Weergaven week"      value={data.thisWeek.page_views}    color="text-sky-300"     delay={0.15} />
+            </div>
+          </div>
+
+          {/* ── TOTALS ── */}
+          <div>
+            <SectionHeader title={`Totalen — afgelopen ${RANGE_LABELS[range]}`} icon={TrendingUp} />
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <StatCard icon={Users}       label="Unieke sessies"     value={data.totals.sessions}          color="text-white"       delay={0} />
+              <StatCard icon={Eye}         label="Paginaweergaven"     value={data.totals.pageViews}         color="text-sky-300"     delay={0.04} />
+              <StatCard icon={Video}       label="Video views"         value={data.totals.videoViews}        color="text-ember-400"   delay={0.08} />
+              <StatCard icon={BookOpen}    label="Verhaal views"       value={data.totals.storyViews}        color="text-amber-300"   delay={0.12} />
+              <StatCard icon={CalendarDays} label="Workshop aanvragen" value={data.totals.workshopRequests}  color="text-teal-300"    delay={0.16} />
+              <StatCard icon={Mail}        label="Contact aanvragen"   value={data.totals.contactSubmits}    color="text-emerald-300" delay={0.20} />
+              <StatCard icon={Globe}       label="EN interesse"        value={data.totals.langEnInterest}    color="text-sky-300"     delay={0.24} sub="language_interest clicks" />
+              <StatCard icon={Globe}       label="PT interesse"        value={data.totals.langPtInterest}    color="text-orange-300"  delay={0.28} sub="language_interest clicks" />
+            </div>
+          </div>
+
+          {/* ── COUNTRY BREAKDOWN (global view only) ── */}
+          {!effectiveOrgId && data.orgBreakdown.length > 0 && (
             <div>
-              <SectionHeader title="Vandaag & deze week" icon={TrendingUp} />
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
-                <StatCard icon={Users}       label="Bezoekers vandaag"  value={data.today.unique_sessions}  color="text-white"       delay={0} />
-                <StatCard icon={Eye}         label="Paginaweergaven"     value={data.today.page_views}       color="text-sky-300"     delay={0.05} />
-                <StatCard icon={Users}       label="Bezoekers week"      value={data.thisWeek.unique_sessions} color="text-white"     delay={0.1} />
-                <StatCard icon={Eye}         label="Weergaven week"      value={data.thisWeek.page_views}    color="text-sky-300"     delay={0.15} />
+              <SectionHeader title="Landen overzicht" icon={Globe} />
+              <div className="space-y-3">
+                {data.orgBreakdown.map((org, i) => (
+                  <motion.div
+                    key={org.orgId}
+                    initial={{ opacity: 0, x: -8 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: i * 0.06, duration: 0.35 }}
+                    className="p-4 rounded-2xl border border-white/6 bg-white/[0.02] flex items-center gap-4"
+                  >
+                    <div className="text-2xl flex-shrink-0">{COUNTRY_FLAGS[org.country] ?? '🏳️'}</div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-heading font-semibold text-white truncate">{COUNTRY_NAMES[org.country] ?? org.orgName}</p>
+                      <p className="text-xs text-white/30 font-body truncate">{org.orgName}</p>
+                    </div>
+                    <div className="flex gap-4 flex-shrink-0">
+                      <div className="text-center">
+                        <p className="text-sm font-bold text-white">{org.sessions}</p>
+                        <p className="text-[10px] text-white/30 font-body">Sessies</p>
+                      </div>
+                      <div className="text-center">
+                        <p className="text-sm font-bold text-sky-300">{org.pageViews}</p>
+                        <p className="text-[10px] text-white/30 font-body">Weergaven</p>
+                      </div>
+                      <div className="text-center">
+                        <p className="text-sm font-bold text-ember-400">{org.videoViews}</p>
+                        <p className="text-[10px] text-white/30 font-body">Video</p>
+                      </div>
+                      <div className="text-center">
+                        <p className="text-sm font-bold text-amber-300">{org.storyViews}</p>
+                        <p className="text-[10px] text-white/30 font-body">Verhalen</p>
+                      </div>
+                    </div>
+                  </motion.div>
+                ))}
               </div>
             </div>
+          )}
 
-            {/* ── TOTALS ── */}
+          {/* ── VISITORS OVER TIME ── */}
+          {chartData.length > 0 && (
             <div>
-              <SectionHeader title={`Totalen — afgelopen ${RANGE_LABELS[range]}`} icon={TrendingUp} />
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <StatCard icon={Users}       label="Unieke sessies"     value={data.totals.sessions}          color="text-white"       delay={0} />
-                <StatCard icon={Eye}         label="Paginaweergaven"     value={data.totals.pageViews}         color="text-sky-300"     delay={0.04} />
-                <StatCard icon={Video}       label="Video views"         value={data.totals.videoViews}        color="text-ember-400"   delay={0.08} />
-                <StatCard icon={BookOpen}    label="Verhaal views"       value={data.totals.storyViews}        color="text-amber-300"   delay={0.12} />
-                <StatCard icon={CalendarDays} label="Workshop aanvragen" value={data.totals.workshopRequests}  color="text-teal-300"    delay={0.16} />
-                <StatCard icon={Mail}        label="Contact aanvragen"   value={data.totals.contactSubmits}    color="text-emerald-300" delay={0.20} />
-                <StatCard icon={Globe}       label="EN interesse"        value={data.totals.langEnInterest}    color="text-sky-300"     delay={0.24} sub="language_interest clicks" />
-                <StatCard icon={Globe}       label="PT interesse"        value={data.totals.langPtInterest}    color="text-orange-300"  delay={0.28} sub="language_interest clicks" />
-              </div>
-            </div>
-
-            {/* ── VISITORS OVER TIME ── */}
-            {chartData.length > 0 && (
-              <div>
-                <SectionHeader title="Bezoekers over tijd" icon={TrendingUp} />
-                <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
-                  <ResponsiveContainer width="100%" height={200}>
-                    <AreaChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
-                      <defs>
-                        <linearGradient id="gradVisitors" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#f97316" stopOpacity={0.25} />
-                          <stop offset="100%" stopColor="#f97316" stopOpacity={0} />
-                        </linearGradient>
-                        <linearGradient id="gradPages" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#38bdf8" stopOpacity={0.2} />
-                          <stop offset="100%" stopColor="#38bdf8" stopOpacity={0} />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
-                      <XAxis
-                        dataKey="date"
-                        tick={{ fill: 'rgba(255,255,255,0.2)', fontSize: 10, fontFamily: 'var(--font-inter)' }}
-                        tickLine={false} axisLine={false}
-                        interval={Math.floor(chartData.length / 6)}
-                      />
-                      <YAxis tick={{ fill: 'rgba(255,255,255,0.2)', fontSize: 10 }} tickLine={false} axisLine={false} />
-                      <Tooltip content={<ChartTooltip />} />
-                      <Area type="monotone" dataKey="Bezoekers" stroke={CHART_COLORS.primary} fill="url(#gradVisitors)" strokeWidth={2} dot={false} />
-                      <Area type="monotone" dataKey="Paginaweergaven" stroke={CHART_COLORS.secondary} fill="url(#gradPages)" strokeWidth={1.5} dot={false} />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-            )}
-
-            {/* ── CONTENT PERFORMANCE ── */}
-            {chartData.length > 0 && (
-              <div>
-                <SectionHeader title="Content performance" icon={Eye} />
-                <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
-                  <ResponsiveContainer width="100%" height={160}>
-                    <BarChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
-                      <XAxis dataKey="date" tick={{ fill: 'rgba(255,255,255,0.2)', fontSize: 10 }} tickLine={false} axisLine={false} interval={Math.floor(chartData.length / 6)} />
-                      <YAxis tick={{ fill: 'rgba(255,255,255,0.2)', fontSize: 10 }} tickLine={false} axisLine={false} />
-                      <Tooltip content={<ChartTooltip />} />
-                      <Bar dataKey="Video" fill="#f97316" radius={[3, 3, 0, 0]} opacity={0.85} />
-                      <Bar dataKey="Verhalen" fill="#fbbf24" radius={[3, 3, 0, 0]} opacity={0.85} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-            )}
-
-            {/* ── TOP CONTENT + DEVICE ── */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-
-              {/* Top pages */}
+              <SectionHeader title="Bezoekers over tijd" icon={TrendingUp} />
               <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
-                <SectionHeader title="Populairste pagina's" icon={Eye} />
-                {data.topPages.length === 0 ? (
-                  <p className="text-white/20 text-xs font-body text-center py-4">Geen data</p>
+                <ResponsiveContainer width="100%" height={200}>
+                  <AreaChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
+                    <defs>
+                      <linearGradient id="gradVisitors" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#f97316" stopOpacity={0.25} />
+                        <stop offset="100%" stopColor="#f97316" stopOpacity={0} />
+                      </linearGradient>
+                      <linearGradient id="gradPages" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#38bdf8" stopOpacity={0.2} />
+                        <stop offset="100%" stopColor="#38bdf8" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
+                    <XAxis
+                      dataKey="date"
+                      tick={{ fill: 'rgba(255,255,255,0.2)', fontSize: 10, fontFamily: 'var(--font-inter)' }}
+                      tickLine={false} axisLine={false}
+                      interval={Math.floor(chartData.length / 6)}
+                    />
+                    <YAxis tick={{ fill: 'rgba(255,255,255,0.2)', fontSize: 10 }} tickLine={false} axisLine={false} />
+                    <Tooltip content={<ChartTooltip />} />
+                    <Area type="monotone" dataKey="Bezoekers" stroke={CHART_COLORS.primary} fill="url(#gradVisitors)" strokeWidth={2} dot={false} />
+                    <Area type="monotone" dataKey="Paginaweergaven" stroke={CHART_COLORS.secondary} fill="url(#gradPages)" strokeWidth={1.5} dot={false} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
+
+          {/* ── CONTENT PERFORMANCE ── */}
+          {chartData.length > 0 && (
+            <div>
+              <SectionHeader title="Content performance" icon={Eye} />
+              <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
+                <ResponsiveContainer width="100%" height={160}>
+                  <BarChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
+                    <XAxis dataKey="date" tick={{ fill: 'rgba(255,255,255,0.2)', fontSize: 10 }} tickLine={false} axisLine={false} interval={Math.floor(chartData.length / 6)} />
+                    <YAxis tick={{ fill: 'rgba(255,255,255,0.2)', fontSize: 10 }} tickLine={false} axisLine={false} />
+                    <Tooltip content={<ChartTooltip />} />
+                    <Bar dataKey="Video" fill="#f97316" radius={[3, 3, 0, 0]} opacity={0.85} />
+                    <Bar dataKey="Verhalen" fill="#fbbf24" radius={[3, 3, 0, 0]} opacity={0.85} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
+
+          {/* ── TOP CONTENT + DEVICE ── */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+            {/* Top pages */}
+            <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
+              <SectionHeader title="Populairste pagina's" icon={Eye} />
+              {data.topPages.length === 0 ? (
+                <p className="text-white/20 text-xs font-body text-center py-4">Geen data</p>
+              ) : (
+                <div className="space-y-2">
+                  {data.topPages.map((p, i) => {
+                    const max = data.topPages[0].views;
+                    return (
+                      <div key={p.page} className="flex items-center gap-3">
+                        <span className="text-[10px] text-white/15 font-body w-4 flex-shrink-0">{i + 1}</span>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex justify-between mb-1">
+                            <span className="text-xs text-white/55 font-body truncate max-w-[180px]">{p.page || '/'}</span>
+                            <span className="text-xs text-white/30 font-body ml-2">{p.views}</span>
+                          </div>
+                          <div className="h-1 rounded-full bg-white/5 overflow-hidden">
+                            <motion.div className="h-full rounded-full" style={{ background: 'linear-gradient(90deg,#ea580c,#f97316)' }}
+                              initial={{ width: 0 }} animate={{ width: `${Math.round((p.views / max) * 100)}%` }}
+                              transition={{ duration: 0.5, delay: i * 0.06 }} />
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Device + Language breakdown */}
+            <div className="space-y-4">
+              {/* Device pie */}
+              <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
+                <SectionHeader title="Apparaat gebruik" icon={Monitor} />
+                {data.deviceBreakdown.length === 0 ? (
+                  <p className="text-white/20 text-xs font-body text-center py-3">Geen data</p>
                 ) : (
-                  <div className="space-y-2">
-                    {data.topPages.map((p, i) => {
-                      const max = data.topPages[0].views;
+                  <div className="flex items-center gap-4">
+                    <PieChart width={80} height={80}>
+                      <Pie data={data.deviceBreakdown} cx={35} cy={35} innerRadius={22} outerRadius={35} dataKey="value" strokeWidth={0}>
+                        {data.deviceBreakdown.map((d, i) => <Cell key={i} fill={d.color} />)}
+                      </Pie>
+                    </PieChart>
+                    <div className="space-y-2 flex-1">
+                      {data.deviceBreakdown.map(d => {
+                        const total = data.deviceBreakdown.reduce((a, b) => a + b.value, 0);
+                        const DevIcon = d.name === 'Mobile' ? Smartphone : d.name === 'Tablet' ? Tablet : Monitor;
+                        return (
+                          <div key={d.name} className="flex items-center gap-2">
+                            <DevIcon className="w-3 h-3 flex-shrink-0" style={{ color: d.color }} />
+                            <span className="text-xs text-white/50 font-body flex-1">{d.name}</span>
+                            <span className="text-xs font-semibold font-body" style={{ color: d.color }}>
+                              {total ? Math.round((d.value / total) * 100) : 0}%
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Language interest */}
+              <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
+                <SectionHeader title="Taalinteresse (clicks)" icon={Globe} />
+                {langInterestData.every(d => d.value === 0) ? (
+                  <p className="text-white/20 text-xs font-body text-center py-2">Nog geen taalinteresse</p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {langInterestData.map(d => {
+                      const total = langInterestData.reduce((a, b) => a + b.value, 0);
                       return (
-                        <div key={p.page} className="flex items-center gap-3">
-                          <span className="text-[10px] text-white/15 font-body w-4 flex-shrink-0">{i + 1}</span>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex justify-between mb-1">
-                              <span className="text-xs text-white/55 font-body truncate max-w-[180px]">{p.page || '/'}</span>
-                              <span className="text-xs text-white/30 font-body ml-2">{p.views}</span>
-                            </div>
-                            <div className="h-1 rounded-full bg-white/5 overflow-hidden">
-                              <motion.div className="h-full rounded-full" style={{ background: 'linear-gradient(90deg,#ea580c,#f97316)' }}
-                                initial={{ width: 0 }} animate={{ width: `${Math.round((p.views / max) * 100)}%` }}
-                                transition={{ duration: 0.5, delay: i * 0.06 }} />
-                            </div>
+                        <div key={d.name}>
+                          <div className="flex justify-between mb-1">
+                            <span className="text-xs text-white/50 font-body">{d.name}</span>
+                            <span className="text-xs font-body" style={{ color: d.fill }}>{d.value}</span>
+                          </div>
+                          <div className="h-1.5 rounded-full bg-white/5 overflow-hidden">
+                            <motion.div className="h-full rounded-full" style={{ background: d.fill }}
+                              initial={{ width: 0 }} animate={{ width: total ? `${Math.round((d.value / total) * 100)}%` : '0%' }}
+                              transition={{ duration: 0.6 }} />
                           </div>
                         </div>
                       );
@@ -470,135 +703,83 @@ export default function AnalyticsAdmin() {
                   </div>
                 )}
               </div>
-
-              {/* Device + Language breakdown */}
-              <div className="space-y-4">
-                {/* Device pie */}
-                <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
-                  <SectionHeader title="Apparaat gebruik" icon={Monitor} />
-                  {data.deviceBreakdown.length === 0 ? (
-                    <p className="text-white/20 text-xs font-body text-center py-3">Geen data</p>
-                  ) : (
-                    <div className="flex items-center gap-4">
-                      <PieChart width={80} height={80}>
-                        <Pie data={data.deviceBreakdown} cx={35} cy={35} innerRadius={22} outerRadius={35} dataKey="value" strokeWidth={0}>
-                          {data.deviceBreakdown.map((d, i) => <Cell key={i} fill={d.color} />)}
-                        </Pie>
-                      </PieChart>
-                      <div className="space-y-2 flex-1">
-                        {data.deviceBreakdown.map(d => {
-                          const total = data.deviceBreakdown.reduce((a, b) => a + b.value, 0);
-                          const DevIcon = d.name === 'Mobile' ? Smartphone : d.name === 'Tablet' ? Tablet : Monitor;
-                          return (
-                            <div key={d.name} className="flex items-center gap-2">
-                              <DevIcon className="w-3 h-3 flex-shrink-0" style={{ color: d.color }} />
-                              <span className="text-xs text-white/50 font-body flex-1">{d.name}</span>
-                              <span className="text-xs font-semibold font-body" style={{ color: d.color }}>
-                                {total ? Math.round((d.value / total) * 100) : 0}%
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Language interest */}
-                <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
-                  <SectionHeader title="Taalinteresse (clicks)" icon={Globe} />
-                  {langInterestData.every(d => d.value === 0) ? (
-                    <p className="text-white/20 text-xs font-body text-center py-2">Nog geen taalinteresse</p>
-                  ) : (
-                    <div className="space-y-2.5">
-                      {langInterestData.map(d => {
-                        const total = langInterestData.reduce((a, b) => a + b.value, 0);
-                        return (
-                          <div key={d.name}>
-                            <div className="flex justify-between mb-1">
-                              <span className="text-xs text-white/50 font-body">{d.name}</span>
-                              <span className="text-xs font-body" style={{ color: d.fill }}>{d.value}</span>
-                            </div>
-                            <div className="h-1.5 rounded-full bg-white/5 overflow-hidden">
-                              <motion.div className="h-full rounded-full" style={{ background: d.fill }}
-                                initial={{ width: 0 }} animate={{ width: total ? `${Math.round((d.value / total) * 100)}%` : '0%' }}
-                                transition={{ duration: 0.6 }} />
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              </div>
             </div>
+          </div>
 
-            {/* ── TOP CONTENT TABLES ── */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
-                <SectionHeader title="Top verhalen" icon={BookOpen} />
-                <TopList items={data.topStories} emptyMsg="Nog geen story views" />
-              </div>
-              <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
-                <SectionHeader title="Top video's" icon={Video} />
-                <TopList items={data.topVideos} emptyMsg="Nog geen video views" />
-              </div>
-              <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
-                <SectionHeader title="Top workshops" icon={CalendarDays} />
-                <TopList items={data.topWorkshops} emptyMsg="Nog geen workshop views" />
-              </div>
+          {/* ── TOP CONTENT TABLES ── */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
+              <SectionHeader title="Top verhalen" icon={BookOpen} />
+              <TopList items={data.topStories} emptyMsg="Nog geen story views" />
             </div>
+            <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
+              <SectionHeader title="Top video's" icon={Video} />
+              <TopList items={data.topVideos} emptyMsg="Nog geen video views" />
+            </div>
+            <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
+              <SectionHeader title="Top workshops" icon={CalendarDays} />
+              <TopList items={data.topWorkshops} emptyMsg="Nog geen workshop views" />
+            </div>
+          </div>
 
-            {/* ── LANGUAGE BREAKDOWN CHART ── */}
-            {data.langBreakdown.length > 0 && (
-              <div>
-                <SectionHeader title="Taal van bezoekers" icon={Globe} />
-                <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
-                  <div className="flex items-center gap-6">
-                    <PieChart width={120} height={120}>
-                      <Pie data={data.langBreakdown} cx={55} cy={55} innerRadius={32} outerRadius={52} dataKey="value" strokeWidth={0}>
-                        {data.langBreakdown.map((d, i) => <Cell key={i} fill={d.color} />)}
-                      </Pie>
-                    </PieChart>
-                    <div className="space-y-3 flex-1">
-                      {data.langBreakdown.map(d => {
-                        const total = data.langBreakdown.reduce((a, b) => a + b.value, 0);
-                        const pct = total ? Math.round((d.value / total) * 100) : 0;
-                        return (
-                          <div key={d.name}>
-                            <div className="flex justify-between mb-1">
-                              <span className="text-xs text-white/55 font-body">{d.name}</span>
-                              <span className="text-xs font-semibold font-body" style={{ color: d.color }}>{pct}% · {d.value}</span>
-                            </div>
-                            <div className="h-1.5 rounded-full bg-white/5 overflow-hidden">
-                              <motion.div className="h-full rounded-full" style={{ background: d.color }}
-                                initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.5 }} />
-                            </div>
+          {/* ── LANGUAGE BREAKDOWN CHART ── */}
+          {data.langBreakdown.length > 0 && (
+            <div>
+              <SectionHeader title="Taal van bezoekers" icon={Globe} />
+              <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
+                <div className="flex items-center gap-6">
+                  <PieChart width={120} height={120}>
+                    <Pie data={data.langBreakdown} cx={55} cy={55} innerRadius={32} outerRadius={52} dataKey="value" strokeWidth={0}>
+                      {data.langBreakdown.map((d, i) => <Cell key={i} fill={d.color} />)}
+                    </Pie>
+                  </PieChart>
+                  <div className="space-y-3 flex-1">
+                    {data.langBreakdown.map(d => {
+                      const total = data.langBreakdown.reduce((a, b) => a + b.value, 0);
+                      const pct = total ? Math.round((d.value / total) * 100) : 0;
+                      return (
+                        <div key={d.name}>
+                          <div className="flex justify-between mb-1">
+                            <span className="text-xs text-white/55 font-body">{d.name}</span>
+                            <span className="text-xs font-semibold font-body" style={{ color: d.color }}>{pct}% · {d.value}</span>
                           </div>
-                        );
-                      })}
-                    </div>
+                          <div className="h-1.5 rounded-full bg-white/5 overflow-hidden">
+                            <motion.div className="h-full rounded-full" style={{ background: d.color }}
+                              initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.5 }} />
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
-            )}
+            </div>
+          )}
 
-            {/* Empty state when no events yet */}
-            {data.totals.pageViews === 0 && (
-              <div className="flex flex-col items-center py-16 text-center">
-                <div className="w-14 h-14 rounded-2xl bg-white/[0.03] border border-white/6 flex items-center justify-center mb-4">
-                  <TrendingUp className="w-6 h-6 text-white/15" />
-                </div>
-                <p className="text-white/30 font-heading font-semibold text-base mb-1">Nog geen analytics data</p>
-                <p className="text-white/18 font-body text-sm max-w-xs">
-                  Zodra bezoekers de website bezoeken worden events automatisch bijgehouden.
-                </p>
+          {/* Empty state when no events yet */}
+          {data.totals.pageViews === 0 && (
+            <div className="flex flex-col items-center py-16 text-center">
+              <div className="w-14 h-14 rounded-2xl bg-white/[0.03] border border-white/6 flex items-center justify-center mb-4">
+                <TrendingUp className="w-6 h-6 text-white/15" />
               </div>
-            )}
+              <p className="text-white/30 font-heading font-semibold text-base mb-1">Nog geen analytics data</p>
+              <p className="text-white/18 font-body text-sm max-w-xs">
+                Zodra bezoekers de website bezoeken worden events automatisch bijgehouden.
+              </p>
+            </div>
+          )}
 
-          </div>
-        )}
-      </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function AnalyticsAdmin() {
+  return (
+    <AdminShell>
+      <AdminAuthGuard>
+        <AnalyticsAdminInner />
       </AdminAuthGuard>
     </AdminShell>
   );

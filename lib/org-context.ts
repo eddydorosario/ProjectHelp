@@ -52,6 +52,24 @@ const ORG_TO_LOCALE: Record<string, Locale> = {
   'project-help-es': 'es',
 };
 
+/** Map: organization_id → ISO country code */
+const ORG_TO_COUNTRY: Record<string, string> = {
+  'project-help-nl': 'NL',
+  'project-help-fr': 'FR',
+  'project-help-en': 'EN',
+  'project-help-pt': 'PT',
+  'project-help-es': 'ES',
+  'project-help-be': 'BE',
+};
+
+/**
+ * Returns the ISO country code for a given organization_id.
+ * Falls back to 'NL' for unknown orgs.
+ */
+export function getOrgCountry(orgId: string): string {
+  return ORG_TO_COUNTRY[orgId] ?? 'NL';
+}
+
 /**
  * Returns the organization_id for public website queries.
  *

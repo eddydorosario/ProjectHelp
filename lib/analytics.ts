@@ -50,6 +50,9 @@ export interface TrackOptions {
   page?: string;
   slug?: string;
   language?: string;
+  organizationId?: string;
+  country?: string;
+  locale?: string;
   metadata?: Record<string, unknown>;
 }
 
@@ -80,6 +83,9 @@ async function flush() {
     device_type: device,
     referrer,
     metadata: e.metadata ?? null,
+    organization_id: e.organizationId ?? 'project-help-nl',
+    country: e.country ?? 'NL',
+    locale: e.locale ?? e.language ?? 'nl',
   }));
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -87,30 +93,38 @@ async function flush() {
 
   // Also bump daily summary
   const today = new Date().toISOString().slice(0, 10);
-  const counts: Record<string, number> = {};
+
+  // Group counts by organization so each org gets its own daily row.
+  const orgGroups: Record<string, { counts: Record<string, number>; country: string }> = {};
   for (const e of batch) {
+    const orgId = e.organizationId ?? 'project-help-nl';
+    const country = e.country ?? 'NL';
+    if (!orgGroups[orgId]) orgGroups[orgId] = { counts: {}, country };
     const col = eventToColumn(e.eventType, e.language);
-    if (col) counts[col] = (counts[col] ?? 0) + 1;
-    if (e.eventType === 'page_view') counts['page_views'] = (counts['page_views'] ?? 0) + 1;
+    if (col) orgGroups[orgId].counts[col] = (orgGroups[orgId].counts[col] ?? 0) + 1;
+    if (e.eventType === 'page_view') orgGroups[orgId].counts['page_views'] = (orgGroups[orgId].counts['page_views'] ?? 0) + 1;
   }
 
-  if (Object.keys(counts).length) {
-    // Atomic increment via SECURITY DEFINER RPC — eliminates the SELECT→INSERT/UPDATE
-    // race condition that caused 409 PRIMARY KEY violations when two tabs flushed
-    // simultaneously at the start of a new day.
-    await (supabase as any).rpc('increment_analytics_daily', {
-      p_date:              today,
-      p_page_views:        counts['page_views']        ?? 0,
-      p_video_views:       counts['video_views']       ?? 0,
-      p_story_views:       counts['story_views']       ?? 0,
-      p_workshop_views:    counts['workshop_views']    ?? 0,
-      p_contact_submits:   counts['contact_submits']   ?? 0,
-      p_workshop_requests: counts['workshop_requests'] ?? 0,
-      p_lang_en_interest:  counts['lang_en_interest']  ?? 0,
-      p_lang_pt_interest:  counts['lang_pt_interest']  ?? 0,
-    });
-    // Refresh unique_sessions count from raw events (exact distinct session_ids).
-    await (supabase as any).rpc('refresh_daily_unique_sessions', { p_date: today });
+  if (Object.keys(orgGroups).length) {
+    for (const [orgId, { counts: c, country }] of Object.entries(orgGroups)) {
+      await (supabase as any).rpc('increment_analytics_daily', {
+        p_date:              today,
+        p_organization_id:   orgId,
+        p_country:           country,
+        p_page_views:        c['page_views']        ?? 0,
+        p_video_views:       c['video_views']       ?? 0,
+        p_story_views:       c['story_views']       ?? 0,
+        p_workshop_views:    c['workshop_views']    ?? 0,
+        p_contact_submits:   c['contact_submits']   ?? 0,
+        p_workshop_requests: c['workshop_requests'] ?? 0,
+        p_lang_en_interest:  c['lang_en_interest']  ?? 0,
+        p_lang_pt_interest:  c['lang_pt_interest']  ?? 0,
+      });
+      await (supabase as any).rpc('refresh_daily_unique_sessions', {
+        p_date: today,
+        p_organization_id: orgId,
+      });
+    }
   }
 }
 

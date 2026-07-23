@@ -16,7 +16,7 @@ interface PageProps {
 
 export default function VideoStoryDetailPage({ params }: PageProps) {
   const [story, setStory] = useState<Story | null | 'loading'>('loading');
-  const { organizationId } = usePublicLocale();
+  const { organizationId, locale } = usePublicLocale();
 
   useEffect(() => {
     (async () => {
@@ -47,7 +47,7 @@ export default function VideoStoryDetailPage({ params }: PageProps) {
     story && story !== 'loading'
     ? story.slug
         : undefined,
-      'nl'
+      locale
         );
 
   if (story === 'loading') {
