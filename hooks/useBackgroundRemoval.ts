@@ -41,12 +41,14 @@ const STAGE_PROGRESS: Record<BgRemovalStage, number> = {
 
 // ─── Hook ─────────────────────────────────────────────────────────────────────
 
+export type BgRemovalSource = File | Blob | string;
+
 export interface UseBgRemovalReturn {
   state: BgRemovalState;
   removedUrl: string | null;
-  startRemoval: (photoUrl: string) => Promise<void>;
+  startRemoval: (source: BgRemovalSource) => Promise<void>;
   cancelRemoval: () => void;
-  reprocess: (photoUrl: string) => Promise<void>;
+  reprocess: (source: BgRemovalSource) => Promise<void>;
   applyEdges: (url: string, settings: EdgeRefinementSettings) => Promise<string | null>;
   reset: () => void;
 }
@@ -103,7 +105,28 @@ export function useBackgroundRemoval(): UseBgRemovalReturn {
     });
   }, []);
 
-  const startRemoval = useCallback(async (photoUrl: string) => {
+  /**
+   * Map a raw error message to a structured BgRemovalError code.
+   */
+  function mapError(msg: string): BgRemovalError {
+    if (msg === 'timeout' || msg.startsWith('timeout')) return 'timeout';
+    if (msg === 'unsupported' || msg.startsWith('unsupported')) return 'unsupported';
+    if (msg.startsWith('model-load') || msg.includes('model') || msg.includes('load')) return 'model-load';
+    if (msg.startsWith('inference-failed')) return 'inference-failed';
+    if (msg.startsWith('output-invalid')) return 'output-invalid';
+    if (msg.startsWith('canvas-unavailable')) return 'canvas-unavailable';
+    if (msg.startsWith('canvas-read-failed')) return 'canvas-read-failed';
+    if (msg.startsWith('decode-failed')) return 'decode-failed';
+    if (msg.startsWith('invalid-dimensions')) return 'invalid-dimensions';
+    if (msg.startsWith('unsupported-format')) return 'unsupported-format';
+    if (msg.startsWith('no-source-file')) return 'no-source-file';
+    if (msg.startsWith('memory-error') || msg.includes('memory')) return 'memory-error';
+    if (msg.startsWith('worker-start-failed') || msg.includes('worker')) return 'worker';
+    if (msg.startsWith('image')) return 'image';
+    return 'generic';
+  }
+
+  const startRemoval = useCallback(async (source: BgRemovalSource) => {
     if (processingRef.current) return;
 
     // Check capabilities
@@ -118,15 +141,15 @@ export function useBackgroundRemoval(): UseBgRemovalReturn {
     revokeOldResult();
 
     try {
-      // Stage 1: Prepare
+      // Stage 1: Prepare image
       setStage('preparing');
       await yieldToUI();
       if (cancelledRef.current) return;
 
-      const prepared = await prepareImage(photoUrl, caps.maxDimension);
+      const prepared = await prepareImage(source, caps.maxDimension);
       if (cancelledRef.current) return;
 
-      // Stage 2: Load worker
+      // Stage 2: Load worker + run model
       setStage('loading-model');
       await yieldToUI();
       if (cancelledRef.current) return;
@@ -143,7 +166,7 @@ export function useBackgroundRemoval(): UseBgRemovalReturn {
           worker = new Worker(new URL('../lib/cover-studio/background-removal-worker.ts', import.meta.url));
         } catch (wErr) {
           console.error('[Cover Studio] Worker creation failed:', wErr);
-          reject(new Error('worker-init'));
+          reject(new Error('worker-start-failed: ' + (wErr instanceof Error ? wErr.message : 'unknown')));
           return;
         }
         workerRef.current = worker;
@@ -180,7 +203,7 @@ export function useBackgroundRemoval(): UseBgRemovalReturn {
               console.error('[Cover Studio] Invalid result blob from worker');
               worker.terminate();
               workerRef.current = null;
-              reject(new Error('image: invalid result blob'))
+              reject(new Error('output-invalid: empty blob from worker'));
               return;
             }
             const objectUrl = URL.createObjectURL(blob);
@@ -193,7 +216,7 @@ export function useBackgroundRemoval(): UseBgRemovalReturn {
             clearTimeout(timeoutId);
             worker.terminate();
             workerRef.current = null;
-            reject(new Error(msg.error));
+            reject(new Error(msg.error + ': ' + (msg.message || 'no detail')));
           }
         };
 
@@ -205,7 +228,7 @@ export function useBackgroundRemoval(): UseBgRemovalReturn {
           reject(new Error('worker: ' + e.message));
         };
 
-        // Send prepared image to worker
+        // Send prepared image to worker — transfer the ArrayBuffer for efficiency
         worker.postMessage(
           { type: 'process', imageData: prepared.imageData, maxDimension: caps.maxDimension },
           [prepared.imageData.data.buffer],
@@ -219,12 +242,7 @@ export function useBackgroundRemoval(): UseBgRemovalReturn {
       }
       const msg = err instanceof Error ? err.message : 'generic';
       console.error('[Cover Studio] Background removal failed:', msg);
-      if (msg === 'timeout') setError('timeout');
-      else if (msg === 'unsupported') setError('unsupported');
-      else if (msg.includes('model') || msg.includes('load')) setError('model-load');
-      else if (msg.includes('worker')) setError('worker');
-      else if (msg.includes('image')) setError('image');
-      else setError('generic');
+      setError(mapError(msg));
     } finally {
       processingRef.current = false;
     }
@@ -237,10 +255,10 @@ export function useBackgroundRemoval(): UseBgRemovalReturn {
     setState(prev => ({ ...prev, stage: 'idle', progress: 0, error: null, canCancel: false }));
   }, []);
 
-  const reprocess = useCallback(async (photoUrl: string) => {
+  const reprocess = useCallback(async (source: BgRemovalSource) => {
     revokeOldResult();
     cancelledRef.current = false;
-    await startRemoval(photoUrl);
+    await startRemoval(source);
   }, [startRemoval, revokeOldResult]);
 
   const applyEdges = useCallback(async (url: string, settings: EdgeRefinementSettings): Promise<string | null> => {

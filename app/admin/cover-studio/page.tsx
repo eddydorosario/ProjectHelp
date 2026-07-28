@@ -146,6 +146,9 @@ export default function CoverStudioPage() {
   const [activeLayer, setActiveLayer] = useState<LayerId | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const transparentInputRef = useRef<HTMLInputElement>(null);
+  // Keep the original uploaded File so we can pass it directly to the worker
+  // instead of re-fetching a blob URL string.
+  const originalImageFile = useRef<File | Blob | null>(null);
   const { state: bgRemovalState, removedUrl, startRemoval, cancelRemoval, reprocess, reset: resetBgRemoval } = useBackgroundRemoval();
   const { t } = useLanguage();
   const isProcessing = bgRemovalState.stage !== 'idle' && bgRemovalState.stage !== 'complete' && bgRemovalState.stage !== 'error';
@@ -168,6 +171,7 @@ export default function CoverStudioPage() {
   const handleFile = useCallback((file: File | undefined) => {
     if (!file || !file.type.startsWith('image/')) return;
     const url = URL.createObjectURL(file);
+    originalImageFile.current = file;
     setData(prev => {
       if (prev.photo) URL.revokeObjectURL(prev.photo);
       return { ...prev, photo: url, subjectMode: 'original', isModified: true };
@@ -194,6 +198,7 @@ export default function CoverStudioPage() {
     if (data.photo) URL.revokeObjectURL(data.photo);
     if (data.transparentUploadUrl) URL.revokeObjectURL(data.transparentUploadUrl);
     if (data.backgroundRemovedUrl) URL.revokeObjectURL(data.backgroundRemovedUrl);
+    originalImageFile.current = null;
     resetBgRemoval();
     setData(prev => ({ ...prev, photo: '', transparentUploadUrl: '', backgroundRemovedUrl: '', subjectMode: 'original', isModified: true }));
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -217,6 +222,7 @@ export default function CoverStudioPage() {
     if (data.photo) URL.revokeObjectURL(data.photo);
     if (data.transparentUploadUrl) URL.revokeObjectURL(data.transparentUploadUrl);
     if (data.backgroundRemovedUrl) URL.revokeObjectURL(data.backgroundRemovedUrl);
+    originalImageFile.current = null;
     resetBgRemoval();
     prevRemovedUrl.current = null;
     setData(EMPTY);
@@ -404,11 +410,21 @@ export default function CoverStudioPage() {
                         {bgRemovalState.error === 'worker' && t('coverStudio.errorWorker')}
                         {bgRemovalState.error === 'timeout' && t('coverStudio.errorTimeout')}
                         {bgRemovalState.error === 'image' && t('coverStudio.errorImage')}
+                        {bgRemovalState.error === 'no-source-file' && t('coverStudio.errorNoSource')}
+                        {bgRemovalState.error === 'unsupported-format' && t('coverStudio.errorUnsupportedFormat')}
+                        {bgRemovalState.error === 'decode-failed' && t('coverStudio.errorDecodeFailed')}
+                        {bgRemovalState.error === 'invalid-dimensions' && t('coverStudio.errorInvalidDimensions')}
+                        {bgRemovalState.error === 'canvas-unavailable' && t('coverStudio.errorCanvasUnavailable')}
+                        {bgRemovalState.error === 'canvas-read-failed' && t('coverStudio.errorCanvasReadFailed')}
+                        {bgRemovalState.error === 'worker-start-failed' && t('coverStudio.errorWorkerStartFailed')}
+                        {bgRemovalState.error === 'inference-failed' && t('coverStudio.errorInferenceFailed')}
+                        {bgRemovalState.error === 'output-invalid' && t('coverStudio.errorOutputInvalid')}
+                        {bgRemovalState.error === 'memory-error' && t('coverStudio.errorMemory')}
                         {bgRemovalState.error === 'generic' && t('coverStudio.errorGeneric')}
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      <button type="button" onClick={() => startRemoval(data.photo)}
+                      <button type="button" onClick={() => startRemoval(originalImageFile.current ?? data.photo)}
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ember-500/20 bg-ember-500/8 text-ember-300 hover:bg-ember-500/12 text-[10px] font-body font-medium transition-all">
                         <RefreshCw className="w-3 h-3" /> {t('coverStudio.tryAgain')}
                       </button>
@@ -427,7 +443,7 @@ export default function CoverStudioPage() {
                 {/* Remove background button — idle state */}
                 {bgRemovalState.stage === 'idle' && !data.backgroundRemovedUrl && (
                   <button type="button" disabled={locked || !data.photo}
-                    onClick={() => startRemoval(data.photo)}
+                    onClick={() => startRemoval(originalImageFile.current ?? data.photo)}
                     className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg border border-ember-500/20 bg-ember-500/8 text-ember-300 hover:bg-ember-500/12 text-xs font-body font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed">
                     <Scissors className="w-3.5 h-3.5" /> {t('coverStudio.removeBg')}
                   </button>
@@ -441,7 +457,7 @@ export default function CoverStudioPage() {
                       <span className="text-[10px] font-body text-emerald-300/70">{t('coverStudio.bgRemoved')}</span>
                     </div>
                     <button type="button" disabled={locked}
-                      onClick={() => reprocess(data.photo)}
+                      onClick={() => reprocess(originalImageFile.current ?? data.photo)}
                       className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg border border-white/10 text-white/40 hover:text-white/70 hover:border-white/20 text-xs font-body font-medium transition-all disabled:opacity-40">
                       <RefreshCw className="w-3.5 h-3.5" /> {t('coverStudio.reprocess')}
                     </button>
