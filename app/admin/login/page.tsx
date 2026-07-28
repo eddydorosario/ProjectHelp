@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
+import { supabase } from '@/lib/supabase';
 import { Eye, EyeOff, LogIn, ArrowRight, Shield, Globe } from 'lucide-react';
 
 export default function AdminLoginPage() {
@@ -29,6 +30,39 @@ export default function AdminLoginPage() {
       setLoading(false);
       return;
     }
+
+    // Check if this is the user's first login
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const uid = session?.user?.id;
+      if (uid) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const { data: profile } = await (supabase.from('user_profiles') as any)
+          .select('first_login_at')
+          .eq('id', uid)
+          .maybeSingle();
+
+        const isFirstLogin = !profile?.first_login_at;
+
+        if (isFirstLogin) {
+          // Mark first login timestamp
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          await (supabase.from('user_profiles') as any)
+            .update({ first_login_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+            .eq('id', uid);
+
+          // Mark any matching access request as accepted
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          await (supabase as any).rpc('mark_access_request_accepted', { p_email: email.trim().toLowerCase() });
+
+          router.push('/admin/start');
+          return;
+        }
+      }
+    } catch {
+      // If profile check fails, default to /admin
+    }
+
     router.push('/admin');
   };
 

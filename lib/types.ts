@@ -102,6 +102,7 @@ export interface UserProfile {
   auth_role: string;
   permissions: Json;
   can_access_all_countries: boolean;
+  first_login_at: string | null;
 }
 
 // ─── Database schema ─────────────────────────────────────────────────────────

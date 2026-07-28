@@ -12,6 +12,7 @@ import AdminAuthGuard from '@/components/admin/AdminAuthGuard';
 import { supabase } from '@/lib/supabase';
 import { useOrgFilter } from '@/hooks/useOrgFilter';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
+import { useLanguage } from '@/hooks/useLanguage';
 import { Users, Eye, Video, BookOpen, CalendarDays, Mail, Globe, Smartphone, Monitor, Tablet, TrendingUp, RefreshCw, CircleAlert as AlertCircle, Building2 } from 'lucide-react';
 
 // ─── Types ────────────────────────────────────────────────────
@@ -238,6 +239,9 @@ function AnalyticsAdminInner() {
   const [range, setRange] = useState<RangeKey>('30d');
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<AnalyticsData | null>(null);
+  const [lastUpdate, setLastUpdate] = useState<string | null>(null);
+  const [fetchError, setFetchError] = useState(false);
+  const { t } = useLanguage();
 
   // Load organization list for super admin switcher
   useEffect(() => {
@@ -259,6 +263,7 @@ function AnalyticsAdminInner() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setFetchError(false);
     const days = RANGE_DAYS[range];
     const since = new Date(Date.now() - days * 86400_000).toISOString().slice(0, 10);
     const today = new Date().toISOString().slice(0, 10);
@@ -281,6 +286,12 @@ function AnalyticsAdminInner() {
     }
 
     const [dailyRes, eventsRes] = await Promise.all([dailyQuery, eventsQuery]);
+
+    if (dailyRes.error || eventsRes.error) {
+      setFetchError(true);
+      setLoading(false);
+      return;
+    }
 
     const daily: DailyRow[] = dailyRes.data ?? [];
     const events: EventRow[] = eventsRes.data ?? [];
@@ -388,6 +399,7 @@ function AnalyticsAdminInner() {
       thisWeek: weekSums,
     });
     setLoading(false);
+    setLastUpdate(new Date().toLocaleTimeString('nl-NL', { hour12: false }));
   }, [range, effectiveOrgId, orgs.length]);
 
   useEffect(() => { load(); }, [load]);
@@ -465,16 +477,45 @@ function AnalyticsAdminInner() {
         </div>
       </div>
 
-      {/* View badge */}
-      <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/8 mb-6">
-        {effectiveOrgId ? (
-          <Building2 className="w-3.5 h-3.5 text-ocean-400" />
-        ) : (
-          <Globe className="w-3.5 h-3.5 text-ember-400" />
-        )}
-        <span className="text-xs font-body text-white/50">
-          {effectiveOrgId ? 'Organisatie' : 'Bereik'}: <span className="text-white/75">{viewLabel}</span>
-        </span>
+      {/* View badge + live status */}
+      <div className="flex flex-wrap items-center gap-3 mb-6">
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/8">
+          {effectiveOrgId ? (
+            <Building2 className="w-3.5 h-3.5 text-ocean-400" />
+          ) : (
+            <Globe className="w-3.5 h-3.5 text-ember-400" />
+          )}
+          <span className="text-xs font-body text-white/50">
+            {effectiveOrgId ? 'Organisatie' : 'Bereik'}: <span className="text-white/75">{viewLabel}</span>
+          </span>
+        </div>
+
+        {/* Realtime status block */}
+        <div className="inline-flex items-center gap-3 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/8">
+          <div className="flex items-center gap-1.5">
+            <span className="text-[10px] uppercase tracking-wider text-white/30 font-body">{t('analyticsStatus.lastUpdate')}</span>
+            <span className="text-xs font-body text-white/70 tabular-nums">{lastUpdate ?? '--:--:--'}</span>
+          </div>
+          <div className="w-px h-3 bg-white/8" />
+          <div className="flex items-center gap-1.5">
+            {fetchError ? (
+              <>
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
+                <span className="text-[10px] font-body text-rose-400">{t('analyticsStatus.syncFailed')}</span>
+              </>
+            ) : loading ? (
+              <>
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                <span className="text-[10px] font-body text-amber-400">{t('analyticsStatus.refreshing')}</span>
+              </>
+            ) : (
+              <>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                <span className="text-[10px] font-body text-emerald-400">{t('analyticsStatus.realtime')}</span>
+              </>
+            )}
+          </div>
+        </div>
       </div>
 
       {loading && !data ? (

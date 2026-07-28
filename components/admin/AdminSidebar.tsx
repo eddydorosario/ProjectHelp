@@ -99,10 +99,10 @@ export default function AdminSidebar() {
     return SIDEBAR_LABELS[locale]?.[key] ?? SIDEBAR_LABELS['nl'][key] ?? key;
   }
 
-  const SidebarContent = () => (
+  const SidebarContent = ({ mobile = false }: { mobile?: boolean }) => (
     <div className="flex flex-col h-full">
       {/* Logo + title */}
-      <div className="px-5 py-6 border-b border-white/6">
+      <div className="flex-shrink-0 px-5 py-6 border-b border-white/6">
         <Link href="/" className="flex items-center gap-2 group mb-1">
           <Image
             src="/HELP_LOGO_geel.png"
@@ -117,8 +117,11 @@ export default function AdminSidebar() {
         </p>
       </div>
 
-      {/* Nav */}
-      <nav className="flex-1 px-3 py-4 space-y-0.5">
+      {/* Nav — scrollable on mobile */}
+      <nav
+        className={`flex-1 min-h-0 px-3 py-4 space-y-0.5 ${mobile ? 'overflow-y-auto overscroll-contain' : ''}`}
+        style={mobile ? { WebkitOverflowScrolling: 'touch' } : undefined}
+      >
         {NAV_KEYS.map(({ href, tKey, icon: Icon }) => {
           const isActive = pathname === href || (href !== '/admin' && pathname.startsWith(href));
           return (
@@ -149,21 +152,19 @@ export default function AdminSidebar() {
         })}
       </nav>
 
-      {/* Language switcher */}
-      <AdminLanguageSwitcher />
-
-      {/* Auth mode badge */}
-      <AdminAuthBadge />
-
-      {/* Back to site */}
-      <div className="px-3 pb-5 border-t border-white/6 pt-4">
-        <Link
-          href="/"
-          className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs text-white/30 hover:text-white/60 font-body transition-colors"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          {tl('nav.backToSite')}
-        </Link>
+      {/* Footer: language, auth, back to site */}
+      <div className="flex-shrink-0" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 16px)' }}>
+        <AdminLanguageSwitcher />
+        <AdminAuthBadge />
+        <div className="px-3 pb-4 border-t border-white/6 pt-4">
+          <Link
+            href="/"
+            className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs text-white/30 hover:text-white/60 font-body transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            {tl('nav.backToSite')}
+          </Link>
+        </div>
       </div>
     </div>
   );
@@ -198,17 +199,20 @@ export default function AdminSidebar() {
               onClick={() => setMobileOpen(false)}
             />
             <motion.div
-              className="fixed top-0 left-0 bottom-0 z-50 w-64 bg-[#060810] border-r border-white/8"
+              className="fixed top-0 left-0 z-50 w-64 bg-[#060810] border-r border-white/8 flex flex-col"
+              style={{ height: '100dvh', maxHeight: '100dvh', overflow: 'hidden' }}
               initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }}
               transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
             >
-              <div className="flex items-center justify-between px-4 py-4 border-b border-white/6">
+              <div className="flex-shrink-0 flex items-center justify-between px-4 py-4 border-b border-white/6">
                 <span className="text-xs font-medium text-white/30 font-body tracking-widest uppercase">Menu</span>
                 <button onClick={() => setMobileOpen(false)} className="w-7 h-7 flex items-center justify-center rounded-lg border border-white/10 text-white/50">
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
-              <SidebarContent />
+              <div className="flex-1 min-h-0 overflow-hidden">
+                <SidebarContent mobile />
+              </div>
             </motion.div>
           </>
         )}

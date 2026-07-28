@@ -954,4 +954,10 @@ export const es: TranslationDict = {
     label:           'Idioma:',
     selectAria:      'Seleccionar idioma',
   },
+  analyticsStatus: {
+    lastUpdate:    'Última actualización',
+    realtime:      'Tiempo real',
+    refreshing:    'Actualizando',
+    syncFailed:    'Error de sincronización',
+  },
 };

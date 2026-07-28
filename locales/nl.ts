@@ -952,6 +952,12 @@ export const nl = {
     label:           'Taal:',
     selectAria:      'Select language',
   },
+  analyticsStatus: {
+    lastUpdate:    'Laatste update',
+    realtime:      'Realtime',
+    refreshing:    'Bezig met vernieuwen',
+    syncFailed:    'Synchronisatie mislukt',
+  },
 } as const;
 
 type Stringify<T> = { [K in keyof T]: T[K] extends Record<string, unknown> ? Stringify<T[K]> : string };
