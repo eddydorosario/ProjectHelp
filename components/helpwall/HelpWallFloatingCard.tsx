@@ -13,6 +13,7 @@ export interface FloatingCardConfig {
   drift: number;
   size: 'sm' | 'md' | 'lg';
   depth: number;
+  startY: number;
 }
 
 const SIZE_CLASSES: Record<FloatingCardConfig['size'], string> = {
@@ -40,16 +41,16 @@ export function HelpWallFloatingCard({
   onOpen: () => void;
   isPaused: boolean;
 }) {
-  const { post, x, rotation, duration, delay, drift, size, depth } = config;
+  const { post, x, rotation, duration, delay, drift, size, depth, startY } = config;
   const opacity = DEPTH_OPACITY[depth] ?? 0.7;
 
   return (
     <motion.div
       className={`absolute ${SIZE_CLASSES[size]} cursor-pointer select-none`}
-      style={{ left: `${x}%`, top: '-15%', opacity }}
-      initial={{ y: '-20vh' }}
+      style={{ left: `${x}%`, top: `${startY}%`, opacity }}
+      initial={{ y: 0 }}
       animate={{
-        y: '120vh',
+        y: ['0%', '110vh'],
         x: [0, drift, 0],
       }}
       transition={{

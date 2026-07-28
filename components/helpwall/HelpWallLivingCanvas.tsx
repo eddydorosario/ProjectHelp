@@ -15,15 +15,18 @@ function buildConfigs(posts: HelpWallPost[], maxCards: number): FloatingCardConf
     const post = posts[i % posts.length];
     const size = SIZES[i % SIZES.length];
     const depth = i % 3;
+    const duration = 28 + Math.random() * 14 + (size === 'lg' ? 6 : 0);
+    const phaseFraction = i / maxCards;
     configs.push({
       post,
-      x: 5 + Math.random() * 80,
+      x: 4 + (i * (88 / maxCards)) + (Math.random() * 4 - 2),
       rotation: -3 + Math.random() * 6,
-      duration: 22 + Math.random() * 18 + (size === 'lg' ? 5 : 0),
-      delay: i * (2.5 + Math.random() * 2),
-      drift: -25 + Math.random() * 50,
+      duration,
+      delay: -(duration * phaseFraction),
+      drift: -20 + Math.random() * 40,
       size,
       depth,
+      startY: 5 + (i * (70 / maxCards)) + (Math.random() * 6 - 3),
     });
   }
   return configs;
@@ -56,7 +59,7 @@ export function HelpWallLivingCanvas({
   if (!configs.length) return null;
 
   return (
-    <div className="relative w-full h-screen overflow-hidden pointer-events-none">
+    <div className="relative w-full min-h-[70vh] lg:min-h-[75vh] overflow-hidden pointer-events-none">
       {configs.map((cfg, i) => (
         <HelpWallFloatingCard
           key={`${cfg.post.id}-${i}`}
@@ -88,12 +91,12 @@ export function HelpWallLivingCanvasStatic({
   if (!configs.length) return null;
 
   return (
-    <div className="relative w-full h-screen overflow-hidden pointer-events-none">
+    <div className="relative w-full min-h-[70vh] lg:min-h-[75vh] overflow-hidden pointer-events-none">
       {configs.map((cfg, i) => (
         <motion.div
           key={`${cfg.post.id}-${i}`}
           className={`absolute ${cfg.size === 'sm' ? 'w-[200px]' : cfg.size === 'md' ? 'w-[260px]' : 'w-[320px]'}`}
-          style={{ left: `${cfg.x}%`, top: `${15 + i * 12}%`, opacity: 0.85 }}
+          style={{ left: `${cfg.x}%`, top: `${cfg.startY}%`, opacity: 0.85 }}
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 0.85, y: 0 }}
           transition={{ duration: 0.6, delay: i * 0.1 }}
@@ -137,3 +140,6 @@ export function HelpWallLivingCanvasStatic({
     </div>
   );
 }
+
+
+export { HelpWallLivingCanvas }
