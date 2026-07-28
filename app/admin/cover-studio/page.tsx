@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import AdminShell from '@/components/admin/AdminShell';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import { AdminField, AdminInput, AdminTextarea } from '@/components/admin/AdminField';
-import { Upload, X, Image as ImageIcon, Frame, AlignLeft, AlignCenter, AlignRight, Palette, Type, Focus, RotateCcw, Maximize2, FileSliders as SlidersIcon, ChevronDown, Layers as LayersIcon, Sun, Sparkles, Wand as Wand2, Check, Lock, Eye, EyeOff, User, Tag, Minus, Quote, Loader2, AlertTriangle, ShieldCheck, RefreshCw, Scissors } from 'lucide-react';
+import { Upload, X, Image as ImageIcon, Frame, AlignLeft, AlignCenter, AlignRight, Palette, Type, Focus, RotateCcw, Maximize2, FileSliders as SlidersIcon, ChevronDown, Layers as LayersIcon, Sun, Sparkles, Wand as Wand2, Check, Lock, Eye, EyeOff, User, Tag, Minus, Quote, Loader as Loader2, TriangleAlert as AlertTriangle, ShieldCheck, RefreshCw, Scissors } from 'lucide-react';
 import { useBackgroundRemoval } from '@/hooks/useBackgroundRemoval';
 import { useLanguage } from '@/hooks/useLanguage';
 import {
