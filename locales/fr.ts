@@ -464,6 +464,28 @@ export const fr: TranslationDict = {
     emptyAll:      'Il n\'y a encore aucun message. Sois le premier !',
     cta:           'Ajoute ton message',
     paginationEnd: 'C\'est tout !',
+    living: {
+      heading:    'L\'Europe partage l\'espoir aujourd\'hui',
+      tagline:    'Peut-être qu\'aujourd\'hui passe le message dont tu as besoin.',
+      viewLiving: 'Mur vivant',
+      viewCalm:   'Vue calme',
+    },
+    overlay: {
+      gaveHope:         'Ça m\'a donné de l\'espoir',
+      save:             'Sauvegarder',
+      unsave:           'Retirer',
+      share:            'Partager',
+      close:            'Fermer',
+      hopeConfirm:      'Ce message t\'a donné de l\'espoir.',
+      originalLanguage: 'Langue d\'origine',
+    },
+    saved: {
+      title:      'Mes lueurs d\'espoir',
+      empty:      'Pas encore de messages sauvegardés.',
+      openDrawer: 'Mes lueurs d\'espoir',
+      remove:     'Retirer',
+    },
+    shareCopied: 'Copié !',
   },
   story: {
     support: {

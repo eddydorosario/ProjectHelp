@@ -464,6 +464,28 @@ export const en: TranslationDict = {
     emptyAll:      'No messages yet. Be the first!',
     cta:           'Add your message',
     paginationEnd: 'That\'s all!',
+    living: {
+      heading:    'Europe shares hope today',
+      tagline:    'Maybe exactly today the message will pass by that you need.',
+      viewLiving: 'Living wall',
+      viewCalm:   'Calm view',
+    },
+    overlay: {
+      gaveHope:         'This gave me hope',
+      save:             'Save',
+      unsave:           'Remove',
+      share:            'Share',
+      close:            'Close',
+      hopeConfirm:      'This message gave you hope.',
+      originalLanguage: 'Original language',
+    },
+    saved: {
+      title:      'My highlights',
+      empty:      'No saved messages yet.',
+      openDrawer: 'My highlights',
+      remove:     'Remove',
+    },
+    shareCopied: 'Copied!',
   },
   story: {
     support: {

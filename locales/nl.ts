@@ -462,6 +462,28 @@ export const nl = {
     emptyAll:      'Er zijn nog geen boodschappen. Wees de eerste!',
     cta:           'Voeg jouw boodschap toe',
     paginationEnd: 'Dat is alles!',
+    living: {
+      heading:    'Europa deelt vandaag hoop',
+      tagline:    'Misschien komt precies vandaag de boodschap voorbij die jij nodig hebt.',
+      viewLiving: 'Levende muur',
+      viewCalm:   'Rustige weergave',
+    },
+    overlay: {
+      gaveHope:         'Dit gaf mij hoop',
+      save:             'Bewaren',
+      unsave:           'Verwijderen',
+      share:            'Delen',
+      close:            'Sluiten',
+      hopeConfirm:      'Deze boodschap gaf jou hoop.',
+      originalLanguage: 'Oorspronkelijke taal',
+    },
+    saved: {
+      title:      'Mijn lichtpuntjes',
+      empty:      'Nog geen bewaarde boodschappen.',
+      openDrawer: 'Mijn lichtpuntjes',
+      remove:     'Verwijderen',
+    },
+    shareCopied: 'Gekopieerd!',
   },
   story: {
     support: {

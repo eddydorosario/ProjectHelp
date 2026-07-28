@@ -464,6 +464,28 @@ export const pt: TranslationDict = {
     emptyAll:      'Ainda não há mensagens. Seja o primeiro!',
     cta:           'Adicione a sua mensagem',
     paginationEnd: 'É tudo!',
+    living: {
+      heading:    'A Europa partilha esperança hoje',
+      tagline:    'Talvez hoje passe a mensagem de que precisa.',
+      viewLiving: 'Mural vivo',
+      viewCalm:   'Vista calma',
+    },
+    overlay: {
+      gaveHope:         'Isto deu-me esperança',
+      save:             'Guardar',
+      unsave:           'Remover',
+      share:            'Partilhar',
+      close:            'Fechar',
+      hopeConfirm:      'Esta mensagem deu-te esperança.',
+      originalLanguage: 'Idioma original',
+    },
+    saved: {
+      title:      'Meus momentos de luz',
+      empty:      'Ainda não há mensagens guardadas.',
+      openDrawer: 'Meus momentos de luz',
+      remove:     'Remover',
+    },
+    shareCopied: 'Copiado!',
   },
   story: {
     support: {
