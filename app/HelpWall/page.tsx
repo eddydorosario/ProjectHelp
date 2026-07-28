@@ -107,11 +107,26 @@ export default function HelpWallPage() {
     if (verrasPost?.id === postId) setVerrasPost(v => v ? update(v) : v);
     setTotalLikes(t => Math.max(0, t + delta));
 
+    const revert = () => {
+      const prev = new Set(likedIds);
+      alreadyLiked ? prev.add(postId) : prev.delete(postId);
+      setLikedIds(prev);
+      localStorage.setItem('hw_liked', JSON.stringify(Array.from(prev)));
+      const rev = (p: HelpWallPost) => p.id === postId ? { ...p, likes_count: Math.max(0, p.likes_count - delta) } : p;
+      setPosts(p => p.map(rev));
+      setAllApproved(p => p.map(rev));
+      if (featured?.id === postId) setFeatured(f => f ? rev(f) : f);
+      if (verrasPost?.id === postId) setVerrasPost(v => v ? rev(v) : v);
+      setTotalLikes(t => Math.max(0, t - delta));
+    };
+
     if (alreadyLiked) {
-      await supabase.from('help_wall_likes').delete().eq('post_id', postId).eq('visitor_id', vid);
+      const { error: delErr } = await supabase.from('help_wall_likes').delete().eq('post_id', postId).eq('visitor_id', vid);
+      if (delErr) { revert(); return; }
       await supabase.rpc('decrement_help_wall_likes', { post_id: postId } as never);
     } else {
-      await supabase.from('help_wall_likes').insert({ post_id: postId, visitor_id: vid } as never);
+      const { error: insErr } = await supabase.from('help_wall_likes').insert({ post_id: postId, visitor_id: vid } as never);
+      if (insErr) { revert(); return; }
       await supabase.rpc('increment_help_wall_likes', { post_id: postId } as never);
     }
   }

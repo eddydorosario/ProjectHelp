@@ -16,7 +16,7 @@ export function getVisitorId(): string {
   return id;
 }
 
-const POST_SELECT = 'id, author_name, organization, message, image_url, likes_count, is_featured, source_type, category, created_at';
+const POST_SELECT = 'id, author_name, organization, message, image_url, likes_count, is_featured, source_type, category, original_language, country_code, city, created_at';
 
 export function useHelpWallData() {
   const [posts, setPosts] = useState<HelpWallPost[]>([]);
