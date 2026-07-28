@@ -1,13 +1,15 @@
 'use client';
 
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import AdminShell from '@/components/admin/AdminShell';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import { AdminField, AdminInput, AdminTextarea } from '@/components/admin/AdminField';
-import { Upload, X, Image as ImageIcon, Frame, AlignLeft, AlignCenter, AlignRight, Palette, Type, Focus, RotateCcw, Maximize2, FileSliders as SlidersIcon, ChevronDown, Layers as LayersIcon, Sun, Sparkles, Wand as Wand2, Check, Lock, Eye, EyeOff, User, Tag, Minus, Quote, Loader as Loader2, TriangleAlert as AlertTriangle, ShieldCheck, RefreshCw, Scissors } from 'lucide-react';
+import { Upload, X, Image as ImageIcon, Frame, AlignLeft, AlignCenter, AlignRight, Palette, Type, Focus, RotateCcw, Maximize2, FileSliders as SlidersIcon, ChevronDown, Layers as LayersIcon, Sun, Sparkles, Wand as Wand2, Check, Lock, Eye, EyeOff, User, Tag, Minus, Quote, Loader as Loader2, TriangleAlert as AlertTriangle, ShieldCheck, RefreshCw, Scissors, Download, Save, FolderOpen, FileImage, CheckCircle2, ExternalLink } from 'lucide-react';
 import { useBackgroundRemoval } from '@/hooks/useBackgroundRemoval';
 import { useLanguage } from '@/hooks/useLanguage';
+import { useRouter } from 'next/navigation';
+import { renderCover, canvasToBlob, downloadBlob, uploadToMediaLibrary, attachCoverToStory, type ExportStage } from '@/lib/cover-studio/cover-export';
 import {
   type CoverData, type LayoutPreset, type GradientDir, type AccentColor,
   type TitleSize, type BadgeStyle, type PreviewZoom, type SubjectMode,
@@ -89,7 +91,7 @@ function LayoutThumb({ id, active }: { id: LayoutPreset; active: boolean }) {
 
 // ─── Accordion section ────────────────────────────────────────────────────────
 
-type SectionId = 'content' | 'layers' | 'photo' | 'style' | 'typography' | 'background' | 'subject' | 'guides' | 'templates';
+type SectionId = 'content' | 'layers' | 'photo' | 'style' | 'typography' | 'background' | 'subject' | 'guides' | 'templates' | 'finish';
 
 function AccordionSection({
   id, icon: Icon, label, isOpen, onToggle, children, badge,
@@ -149,6 +151,18 @@ export default function CoverStudioPage() {
   const { state: bgRemovalState, removedUrl, startRemoval, cancelRemoval, reprocess, reset: resetBgRemoval } = useBackgroundRemoval();
   const { t } = useLanguage();
   const isProcessing = bgRemovalState.stage !== 'idle' && bgRemovalState.stage !== 'complete' && bgRemovalState.stage !== 'error';
+  const [exportStage, setExportStage] = useState<ExportStage>('idle');
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [uploadedUrl, setUploadedUrl] = useState<string | null>(null);
+  const [lastRenderedBlob, setLastRenderedBlob] = useState<Blob | null>(null);
+  const [storyId, setStoryId] = useState<string | null>(null);
+  const exportRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setStoryId(params.get('story'));
+  }, []);
 
   const set = <K extends keyof CoverData>(key: K, value: CoverData[K]) => {
     setData(prev => {
@@ -240,6 +254,93 @@ export default function CoverStudioPage() {
     if (!data.templateId) return;
     applyPreset(data.templateId);
   };
+
+  // ─── Export & Finish handlers ──────────────────────────────────────────────
+
+  const handleSaveToMedia = useCallback(async () => {
+    if (!exportRef.current) return;
+    if (exportStage === 'rendering' || exportStage === 'uploading') return;
+    setExportStage('preparing');
+    setExportError(null);
+    try {
+      await new Promise(r => setTimeout(r, 50));
+      setExportStage('rendering');
+      const canvas = await renderCover(exportRef.current);
+      const blob = await canvasToBlob(canvas, 'png');
+      setLastRenderedBlob(blob);
+      setExportStage('uploading');
+      const title = data.titleLine1 || data.name || t('coverFinish.coverTitle');
+      const result = await uploadToMediaLibrary(blob, title);
+      setUploadedUrl(result.url);
+      setExportStage('completed');
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : t('coverFinish.errorUpload'));
+      setExportStage('error');
+    }
+  }, [exportStage, data, t]);
+
+  const handleDownloadPng = useCallback(async () => {
+    if (!exportRef.current) return;
+    if (exportStage === 'rendering') return;
+    setExportStage('preparing');
+    setExportError(null);
+    try {
+      setExportStage('rendering');
+      const canvas = await renderCover(exportRef.current);
+      const blob = await canvasToBlob(canvas, 'png');
+      downloadBlob(blob, `cover-${Date.now()}.png`);
+      setExportStage('idle');
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : 'Download failed');
+      setExportStage('error');
+    }
+  }, [exportStage]);
+
+  const handleDownloadJpg = useCallback(async () => {
+    if (!exportRef.current) return;
+    if (exportStage === 'rendering') return;
+    setExportStage('preparing');
+    setExportError(null);
+    try {
+      setExportStage('rendering');
+      const canvas = await renderCover(exportRef.current);
+      const blob = await canvasToBlob(canvas, 'jpg');
+      downloadBlob(blob, `cover-${Date.now()}.jpg`);
+      setExportStage('idle');
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : 'Download failed');
+      setExportStage('error');
+    }
+  }, [exportStage]);
+
+  const handleRetryUpload = useCallback(async () => {
+    if (lastRenderedBlob) {
+      setExportStage('uploading');
+      setExportError(null);
+      try {
+        const title = data.titleLine1 || data.name || t('coverFinish.coverTitle');
+        const result = await uploadToMediaLibrary(lastRenderedBlob, title);
+        setUploadedUrl(result.url);
+        setExportStage('completed');
+      } catch (err) {
+        setExportError(err instanceof Error ? err.message : t('coverFinish.errorUpload'));
+        setExportStage('error');
+      }
+    } else {
+      await handleSaveToMedia();
+    }
+  }, [lastRenderedBlob, data, t, handleSaveToMedia]);
+
+  const handleUseInStory = useCallback(async () => {
+    if (!storyId || !uploadedUrl) return;
+    try {
+      await attachCoverToStory(storyId, uploadedUrl);
+      router.push('/admin/stories');
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : 'Failed to attach to story');
+      setExportStage('error');
+    }
+  }, [storyId, uploadedUrl, router]);
 
   const toggleSection = (id: SectionId) => setActiveSection(id);
 
@@ -790,6 +891,97 @@ export default function CoverStudioPage() {
         </>
       ),
     },
+    {
+      id: 'finish',
+      icon: CheckCircle2,
+      label: t('coverFinish.sectionLabel'),
+      content: (
+        <>
+          <p className="text-white/30 text-[10px] font-body">{t('coverFinish.sectionHint')}</p>
+
+          {/* Three production actions */}
+          <div className="space-y-2">
+            <button type="button" onClick={handleSaveToMedia} disabled={exportStage === 'rendering' || exportStage === 'uploading'}
+              className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-ember-500/20 bg-ember-500/8 text-ember-300 hover:bg-ember-500/12 text-xs font-body font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+              <Save className="w-4 h-4" /> {t('coverFinish.saveToMedia')}
+            </button>
+            <button type="button" onClick={handleDownloadPng} disabled={exportStage === 'rendering'}
+              className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-white/10 text-white/60 hover:text-white/90 hover:border-white/20 text-xs font-body font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+              <FileImage className="w-4 h-4" /> {t('coverFinish.downloadPng')}
+            </button>
+            <button type="button" onClick={handleDownloadJpg} disabled={exportStage === 'rendering'}
+              className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-white/10 text-white/60 hover:text-white/90 hover:border-white/20 text-xs font-body font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+              <Download className="w-4 h-4" /> {t('coverFinish.downloadJpg')}
+            </button>
+          </div>
+
+          {/* Processing status */}
+          {(exportStage === 'preparing' || exportStage === 'rendering' || exportStage === 'uploading') && (
+            <div className="space-y-2 p-3 rounded-lg border border-white/8 bg-white/[0.02]">
+              <div className="flex items-center gap-2">
+                <Loader2 className="w-3.5 h-3.5 text-ember-400 animate-spin" />
+                <span className="text-[10px] font-body text-white/60">
+                  {exportStage === 'preparing' && t('coverFinish.stagePreparing')}
+                  {exportStage === 'rendering' && t('coverFinish.stageRendering')}
+                  {exportStage === 'uploading' && t('coverFinish.stageUploading')}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Success state */}
+          {exportStage === 'completed' && uploadedUrl && (
+            <div className="space-y-3 p-3 rounded-lg border border-emerald-500/20 bg-emerald-500/8">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <span className="text-xs font-body font-medium text-emerald-300">{t('coverFinish.successMessage')}</span>
+              </div>
+              <div className="flex flex-col gap-2">
+                <button type="button" onClick={() => router.push('/admin/media')}
+                  className="flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-white/10 text-white/60 hover:text-white/90 hover:border-white/20 text-[10px] font-body font-medium transition-all">
+                  <FolderOpen className="w-3.5 h-3.5" /> {t('coverFinish.openMediaLibrary')}
+                </button>
+                <button type="button" onClick={() => { setExportStage('idle'); setUploadedUrl(null); }}
+                  className="flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-white/10 text-white/60 hover:text-white/90 hover:border-white/20 text-[10px] font-body font-medium transition-all">
+                  {t('coverFinish.continueEditing')}
+                </button>
+                {storyId ? (
+                  <button type="button" onClick={handleUseInStory}
+                    className="flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-ember-500/20 bg-ember-500/8 text-ember-300 hover:bg-ember-500/12 text-[10px] font-body font-medium transition-all">
+                    <ExternalLink className="w-3.5 h-3.5" /> {t('coverFinish.useInStory')}
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => router.push('/admin/stories')}
+                    className="flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-white/10 text-white/40 hover:text-white/70 text-[10px] font-body font-medium transition-all">
+                    <ExternalLink className="w-3.5 h-3.5" /> {t('coverFinish.openStoryEditor')}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Error state */}
+          {exportStage === 'error' && (
+            <div className="space-y-3 p-3 rounded-lg border border-rose-500/15 bg-rose-500/8">
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="w-3.5 h-3.5 text-rose-400 flex-shrink-0 mt-0.5" />
+                <p className="text-[10px] font-body text-rose-300/70 leading-relaxed">{exportError || t('coverFinish.errorUpload')}</p>
+              </div>
+              <div className="flex gap-2">
+                <button type="button" onClick={handleRetryUpload}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ember-500/20 bg-ember-500/8 text-ember-300 hover:bg-ember-500/12 text-[10px] font-body font-medium transition-all">
+                  <RefreshCw className="w-3 h-3" /> {t('coverFinish.retryUpload')}
+                </button>
+                <button type="button" onClick={handleDownloadPng}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 text-white/40 hover:text-white/70 text-[10px] font-body font-medium transition-all">
+                  <FileImage className="w-3 h-3" /> {t('coverFinish.downloadInstead')}
+                </button>
+              </div>
+            </div>
+          )}
+        </>
+      ),
+    },
   ];
 
   // ─── Preview section ───────────────────────────────────────────────────────
@@ -831,17 +1023,23 @@ export default function CoverStudioPage() {
             </button>
           ))}
         </div>
-        <p className="text-white/20 text-[10px] font-body mt-2 text-center">16:9 · 10 lagen · live preview · fase 5</p>
+        <p className="text-white/20 text-[10px] font-body mt-2 text-center">16:9 · 10 lagen · live preview · fase 6.1</p>
       </div>
     </div>
   );
 
   return (
     <AdminShell>
+      {/* Hidden export node — 1920x1080, no safe guides, never visible */}
+      <div style={{ position: 'fixed', left: '-9999px', top: 0, pointerEvents: 'none' }} aria-hidden>
+        <div ref={exportRef}>
+          <CoverPreview data={data} showSafeGuides={false} onPhotoDrag={() => {}} />
+        </div>
+      </div>
       <div className="px-5 sm:px-8 lg:px-10 py-8 max-w-6xl">
         <AdminPageHeader
           title="Cover Studio"
-          description="Ontwerp met onafhankelijke lagen, templates en een slimme tekst-engine. Fase 5 — lokaal alleen."
+          description="Ontwerp met onafhankelijke lagen, templates en een slimme tekst-engine. Fase 6.1 — exporteer naar Media Bibliotheek."
           action={
             <button onClick={resetAll} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-white/10 text-white/40 hover:text-white/70 hover:border-white/20 text-xs font-body font-medium transition-all">
               <X className="w-3.5 h-3.5" /> Alles wissen

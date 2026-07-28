@@ -1001,6 +1001,26 @@ export const nl = {
     modelCached:        'Model in cache opgeslagen',
     cancelProcessing:  'Verwerking annuleren',
   },
+  coverFinish: {
+    sectionLabel:       'Afronden',
+    sectionHint:        'Exporteer je cover naar de Media Bibliotheek of download hem.',
+    saveToMedia:        'Opslaan in Media Bibliotheek',
+    downloadPng:        'Download PNG',
+    downloadJpg:        'Download JPG',
+    stagePreparing:    'Cover voorbereiden...',
+    stageRendering:    'Renderen...',
+    stageUploading:    'Uploaden...',
+    stageCompleted:    'Voltooid.',
+    successMessage:    'Cover succesvol opgeslagen',
+    openMediaLibrary:  'Open Media Bibliotheek',
+    continueEditing:   'Verder bewerken',
+    useInStory:        'Gebruik in verhaal',
+    openStoryEditor:   'Open verhaal editor',
+    errorUpload:       'Upload mislukt. Probeer opnieuw of download de cover.',
+    retryUpload:       'Upload opnieuw proberen',
+    downloadInstead:   'Download PNG',
+    coverTitle:        'Cover Studio export',
+  },
 } as const;
 
 type Stringify<T> = { [K in keyof T]: T[K] extends Record<string, unknown> ? Stringify<T[K]> : string };
