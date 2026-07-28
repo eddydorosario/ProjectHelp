@@ -105,6 +105,58 @@ export interface UserProfile {
   first_login_at: string | null;
 }
 
+// ─── HelpWall domain ──────────────────────────────────────────────────────────
+
+export type HelpWallCategory = 'hoop' | 'motivatie' | 'rust' | 'doorzetten' | 'partners';
+
+export type HelpWallTemplate = 'quote_only' | 'image_quote' | 'partner' | 'quote_of_week';
+
+export type HelpWallBackgroundTheme = 'space' | 'city_lights' | 'mountains' | 'warm_glow' | 'calm_blue';
+
+export type HelpWallStatus = 'pending' | 'approved' | 'rejected';
+
+export type HelpWallSourceType = 'external' | 'internal';
+
+export interface HelpWallPost {
+  id: string;
+  author_name: string;
+  organization: string | null;
+  message: string;
+  image_url: string | null;
+  status: HelpWallStatus;
+  likes_count: number;
+  source_type: HelpWallSourceType;
+  is_featured: boolean;
+  category: HelpWallCategory | string;
+  template: HelpWallTemplate | string | null;
+  highlight_word: string | null;
+  background_theme: HelpWallBackgroundTheme | string | null;
+  text_position: string | null;
+  text_color: string | null;
+  accent_color: string | null;
+  original_language: string | null;
+  country_code: string | null;
+  city: string | null;
+  created_at: string;
+}
+
+export interface HelpWallTranslation {
+  id: string;
+  post_id: string;
+  language_code: string;
+  translated_message: string;
+  provider: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface HelpWallReaction {
+  id: string;
+  post_id: string;
+  visitor_id: string;
+  created_at: string;
+}
+
 // ─── Database schema ─────────────────────────────────────────────────────────
 
 export interface Database {
@@ -210,9 +262,52 @@ export interface Database {
         Insert: Omit<UserProfile, 'created_at' | 'updated_at'>;
         Update: Partial<Database['public']['Tables']['user_profiles']['Insert']>;
       };
+      help_wall_posts: {
+        Row: HelpWallPost;
+        Insert: {
+          author_name: string;
+          organization: string | null;
+          message: string;
+          image_url: string | null;
+          status: HelpWallStatus;
+          likes_count?: number;
+          source_type: HelpWallSourceType;
+          is_featured?: boolean;
+          category?: HelpWallCategory | string;
+          template?: HelpWallTemplate | string | null;
+          highlight_word?: string | null;
+          background_theme?: HelpWallBackgroundTheme | string | null;
+          text_position?: string | null;
+          text_color?: string | null;
+          accent_color?: string | null;
+          original_language?: string | null;
+          country_code?: string | null;
+          city?: string | null;
+        };
+        Update: Partial<Database['public']['Tables']['help_wall_posts']['Insert']>;
+      };
+      help_wall_likes: {
+        Row: HelpWallReaction;
+        Insert: { post_id: string; visitor_id: string };
+        Update: Partial<Database['public']['Tables']['help_wall_likes']['Insert']>;
+      };
+      help_wall_translations: {
+        Row: HelpWallTranslation;
+        Insert: { post_id: string; language_code: string; translated_message: string; provider?: string | null };
+        Update: Partial<Database['public']['Tables']['help_wall_translations']['Insert']>;
+      };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      increment_help_wall_likes: {
+        Args: { post_id: string };
+        Returns: void;
+      };
+      decrement_help_wall_likes: {
+        Args: { post_id: string };
+        Returns: void;
+      };
+    };
     Enums: Record<string, never>;
   };
 }

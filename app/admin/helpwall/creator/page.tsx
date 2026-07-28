@@ -7,13 +7,8 @@ import { ArrowLeft, Save, Star, Upload, X, Image as ImageIcon, Sparkles, Loader 
 import AdminShell from '@/components/admin/AdminShell';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import { AdminField } from '@/components/admin/AdminField';
-import { createClient } from '@supabase/supabase-js';
+import { supabase } from '@/lib/supabase';
 import { exportHelpWallCard, EXPORT_SPECS, type ExportFormat } from '@/lib/helpwall-export';
-
-const db = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-);
 
 // ─── Types ────────────────────────────────────────────────────
 
@@ -88,7 +83,7 @@ function useStorageBackgrounds() {
     let cancelled = false;
     async function load() {
       try {
-        const { data, error } = await db.storage.from('helpwall').list('helpwall-backgrounds', { limit: 200, sortBy: { column: 'name', order: 'asc' } });
+        const { data, error } = await supabase.storage.from('helpwall').list('helpwall-backgrounds', { limit: 200, sortBy: { column: 'name', order: 'asc' } });
         if (error || !data || cancelled) { setLoading(false); return; }
 
         // Also try sub-folders per category
@@ -96,16 +91,16 @@ function useStorageBackgrounds() {
         for (const item of data) {
           if (item.metadata) {
             // It's a file at root of helpwall-backgrounds/
-            const { data: pub } = db.storage.from('helpwall').getPublicUrl(`helpwall-backgrounds/${item.name}`);
+            const { data: pub } = supabase.storage.from('helpwall').getPublicUrl(`helpwall-backgrounds/${item.name}`);
             const name = item.name.replace(/\.[^.]+$/, '').replace(/[-_]/g, ' ');
             allFiles.push({ name, url: pub.publicUrl, category: 'abstract' });
           } else {
             // It's a sub-folder — list its contents
-            const { data: sub } = await db.storage.from('helpwall').list(`helpwall-backgrounds/${item.name}`, { limit: 100 });
+            const { data: sub } = await supabase.storage.from('helpwall').list(`helpwall-backgrounds/${item.name}`, { limit: 100 });
             if (sub && !cancelled) {
               for (const f of sub) {
                 if (!f.metadata) continue;
-                const { data: pub } = db.storage.from('helpwall').getPublicUrl(`helpwall-backgrounds/${item.name}/${f.name}`);
+                const { data: pub } = supabase.storage.from('helpwall').getPublicUrl(`helpwall-backgrounds/${item.name}/${f.name}`);
                 const displayName = f.name.replace(/\.[^.]+$/, '').replace(/[-_]/g, ' ');
                 allFiles.push({ name: displayName, url: pub.publicUrl, category: item.name });
               }
@@ -542,6 +537,7 @@ export default function HelpWallCreatorPage() {
   const [form, setForm] = useState<CreatorForm>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [errors, setErrors] = useState<Partial<Record<keyof CreatorForm, string>>>({});
@@ -559,9 +555,9 @@ export default function HelpWallCreatorPage() {
     setUploading(true);
     const ext = file.name.split('.').pop() ?? 'jpg';
     const filename = `creator/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-    const { error } = await db.storage.from('helpwall').upload(filename, file, { upsert: false, contentType: file.type });
+    const { error } = await supabase.storage.from('helpwall').upload(filename, file, { upsert: false, contentType: file.type });
     if (error) { setUploadError('Upload mislukt.'); setUploading(false); return; }
-    const { data } = db.storage.from('helpwall').getPublicUrl(filename);
+    const { data } = supabase.storage.from('helpwall').getPublicUrl(filename);
     upd('image_url', data.publicUrl);
     setUploading(false);
   }
@@ -577,10 +573,11 @@ export default function HelpWallCreatorPage() {
   async function handleSave() {
     if (!validate()) return;
     setSaving(true);
+    setSaveError('');
     if (form.is_featured) {
-      await db.from('help_wall_posts').update({ is_featured: false }).eq('is_featured', true);
+      await supabase.from('help_wall_posts').update({ is_featured: false } as never).eq('is_featured', true);
     }
-    const { error } = await db.from('help_wall_posts').insert({
+    const { error } = await supabase.from('help_wall_posts').insert({
       author_name:      form.author_name.trim(),
       organization:     form.organization.trim() || null,
       message:          form.message.trim(),
@@ -595,9 +592,11 @@ export default function HelpWallCreatorPage() {
       text_position:    'bottom',
       text_color:       'white',
       accent_color:     'orange',
-    });
+    } as never);
     setSaving(false);
-    if (!error) {
+    if (error) {
+      setSaveError(error.message || 'Opslaan mislukt.');
+    } else {
       setSaved(true);
       setTimeout(() => setSaved(false), 3500);
     }
@@ -632,6 +631,22 @@ export default function HelpWallCreatorPage() {
             >
               <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
               Boodschap opgeslagen in Help Wall.
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Error banner */}
+        <AnimatePresence>
+          {saveError && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.3 }}
+              className="flex items-center gap-3 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 font-body text-sm mb-6"
+            >
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              {saveError}
             </motion.div>
           )}
         </AnimatePresence>

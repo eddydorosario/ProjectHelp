@@ -9,13 +9,8 @@ import {
   Heart, Sparkles, Eye,
 } from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
-import { createClient } from '@supabase/supabase-js';
+import { supabase } from '@/lib/supabase';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
-
-const db = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-);
 
 // ─── Types ─────────────────────────────────────────────────────
 
@@ -281,9 +276,9 @@ export default function HelpWallSharePage() {
     setUploading(true);
     const ext = file.name.split('.').pop() ?? 'jpg';
     const filename = `uploads/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-    const { error } = await db.storage.from('helpwall').upload(filename, file, { upsert: false, contentType: file.type });
+    const { error } = await supabase.storage.from('helpwall').upload(filename, file, { upsert: false, contentType: file.type });
     if (error) { setUploadError(t('helpwallShare.errorUpload')); setUploading(false); return; }
-    const { data } = db.storage.from('helpwall').getPublicUrl(filename);
+    const { data } = supabase.storage.from('helpwall').getPublicUrl(filename);
     upd('image_url', data.publicUrl);
     setUploading(false);
   }
@@ -292,7 +287,7 @@ export default function HelpWallSharePage() {
     e.preventDefault();
     if (!validate()) return;
     setSubmitting(true);
-    const { error } = await db.from('help_wall_posts').insert({
+    const { error } = await supabase.from('help_wall_posts').insert({
       author_name:      form.author_name.trim(),
       organization:     form.organization.trim() || null,
       message:          form.message.trim(),
@@ -306,7 +301,7 @@ export default function HelpWallSharePage() {
       text_position:    'bottom',
       text_color:       'white',
       accent_color:     'orange',
-    });
+    } as never);
     setSubmitting(false);
     if (!error) setSubmitted(true);
   }

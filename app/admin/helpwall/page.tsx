@@ -11,14 +11,8 @@ import {
 import AdminShell from '@/components/admin/AdminShell';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import { AdminInput, AdminField } from '@/components/admin/AdminField';
-import { createClient } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
-
-const db = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-);
 
 // ─── Types ─────────────────────────────────────────────────────
 
@@ -295,7 +289,7 @@ export default function HelpWallAdminPage() {
 
   const fetchPosts = useCallback(async () => {
     setLoading(true);
-    const { data } = await db
+    const { data } = await supabase
       .from('help_wall_posts')
       .select('*')
       .order('created_at', { ascending: false });
@@ -308,24 +302,24 @@ export default function HelpWallAdminPage() {
   const byStatus = (s: Status) => posts.filter(p => p.status === s);
 
   async function setStatus(id: string, status: Status) {
-    await db.from('help_wall_posts').update({ status }).eq('id', id);
+    await supabase.from('help_wall_posts').update({ status } as never).eq('id', id);
     setPosts(prev => prev.map(p => p.id === id ? { ...p, status } : p));
   }
 
   async function toggleFeatured(post: Post) {
     if (!post.is_featured) {
-      await db.from('help_wall_posts').update({ is_featured: false }).neq('id', post.id);
-      await db.from('help_wall_posts').update({ is_featured: true }).eq('id', post.id);
+      await supabase.from('help_wall_posts').update({ is_featured: false } as never).neq('id', post.id);
+      await supabase.from('help_wall_posts').update({ is_featured: true } as never).eq('id', post.id);
       setPosts(prev => prev.map(p => ({ ...p, is_featured: p.id === post.id })));
     } else {
-      await db.from('help_wall_posts').update({ is_featured: false }).eq('id', post.id);
+      await supabase.from('help_wall_posts').update({ is_featured: false } as never).eq('id', post.id);
       setPosts(prev => prev.map(p => p.id === post.id ? { ...p, is_featured: false } : p));
     }
   }
 
   async function doDelete() {
     if (!deleteId) return;
-    await db.from('help_wall_posts').delete().eq('id', deleteId);
+    await supabase.from('help_wall_posts').delete().eq('id', deleteId);
     setPosts(prev => prev.filter(p => p.id !== deleteId));
     setDeleteId(null);
   }
@@ -371,9 +365,9 @@ export default function HelpWallAdminPage() {
       category:     draft.category,
     };
     if (draft.is_featured) {
-      await db.from('help_wall_posts').update({ is_featured: false }).neq('id', modalPost.id);
+      await supabase.from('help_wall_posts').update({ is_featured: false } as never).neq('id', modalPost.id);
     }
-    await db.from('help_wall_posts').update(payload).eq('id', modalPost.id);
+    await supabase.from('help_wall_posts').update(payload as never).eq('id', modalPost.id);
     setSaving(false);
     setModalPost(null);
     fetchPosts();
@@ -383,9 +377,9 @@ export default function HelpWallAdminPage() {
     if (!draft.author_name.trim() || !draft.message.trim()) return;
     setSaving(true);
     if (draft.is_featured) {
-      await db.from('help_wall_posts').update({ is_featured: false }).eq('is_featured', true);
+      await supabase.from('help_wall_posts').update({ is_featured: false } as never).eq('is_featured', true);
     }
-    await db.from('help_wall_posts').insert({
+    await supabase.from('help_wall_posts').insert({
       author_name:  draft.author_name.trim(),
       organization: draft.organization.trim() || null,
       message:      draft.message.trim(),
@@ -394,7 +388,7 @@ export default function HelpWallAdminPage() {
       is_featured:  draft.is_featured,
       source_type:  'internal',
       category:     draft.category,
-    });
+    } as never);
     setSaving(false);
     setNewModal(false);
     fetchPosts();
