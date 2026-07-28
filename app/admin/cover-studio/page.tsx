@@ -5,7 +5,9 @@ import { AnimatePresence, motion } from 'framer-motion';
 import AdminShell from '@/components/admin/AdminShell';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import { AdminField, AdminInput, AdminTextarea } from '@/components/admin/AdminField';
-import { Upload, X, Image as ImageIcon, Frame, AlignLeft, AlignCenter, AlignRight, Palette, Type, Focus, RotateCcw, Maximize2, FileSliders as SlidersIcon, ChevronDown, Layers as LayersIcon, Sun, Sparkles, Wand as Wand2, Check, Lock, Eye, EyeOff, User, Tag, Minus, Quote } from 'lucide-react';
+import { Upload, X, Image as ImageIcon, Frame, AlignLeft, AlignCenter, AlignRight, Palette, Type, Focus, RotateCcw, Maximize2, FileSliders as SlidersIcon, ChevronDown, Layers as LayersIcon, Sun, Sparkles, Wand as Wand2, Check, Lock, Eye, EyeOff, User, Tag, Minus, Quote, Loader2, AlertTriangle, ShieldCheck, RefreshCw, Scissors } from 'lucide-react';
+import { useBackgroundRemoval } from '@/hooks/useBackgroundRemoval';
+import { useLanguage } from '@/hooks/useLanguage';
 import {
   type CoverData, type LayoutPreset, type GradientDir, type AccentColor,
   type TitleSize, type BadgeStyle, type PreviewZoom, type SubjectMode,
@@ -143,6 +145,10 @@ export default function CoverStudioPage() {
   const [activeSection, setActiveSection] = useState<SectionId>('content');
   const [activeLayer, setActiveLayer] = useState<LayerId | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const transparentInputRef = useRef<HTMLInputElement>(null);
+  const { state: bgRemovalState, removedUrl, startRemoval, cancelRemoval, reprocess, reset: resetBgRemoval } = useBackgroundRemoval();
+  const { t } = useLanguage();
+  const isProcessing = bgRemovalState.stage !== 'idle' && bgRemovalState.stage !== 'complete' && bgRemovalState.stage !== 'error';
 
   const set = <K extends keyof CoverData>(key: K, value: CoverData[K]) => {
     setData(prev => {
@@ -164,24 +170,55 @@ export default function CoverStudioPage() {
     const url = URL.createObjectURL(file);
     setData(prev => {
       if (prev.photo) URL.revokeObjectURL(prev.photo);
-      return { ...prev, photo: url };
+      return { ...prev, photo: url, subjectMode: 'original' };
     });
-  }, []);
+    resetBgRemoval();
+  }, [resetBgRemoval]);
+
+  const handleTransparentFile = useCallback((file: File | undefined) => {
+    if (!file || file.type !== 'image/png') return;
+    const url = URL.createObjectURL(file);
+    setData(prev => {
+      if (prev.photo) URL.revokeObjectURL(prev.photo);
+      return { ...prev, photo: url, subjectMode: 'transparent' };
+    });
+    resetBgRemoval();
+  }, [resetBgRemoval]);
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault(); setDragOver(false); handleFile(e.dataTransfer.files?.[0]);
   }, [handleFile]);
 
   const removePhoto = () => {
+    if (isProcessing) return;
     if (data.photo) URL.revokeObjectURL(data.photo);
+    resetBgRemoval();
     set('photo', '');
+    set('subjectMode', 'original');
     if (fileInputRef.current) fileInputRef.current.value = '';
+    if (transparentInputRef.current) transparentInputRef.current.value = '';
   };
+
+  // When background removal completes, switch subject mode and use the removed URL as photo
+  const prevRemovedUrl = useRef<string | null>(null);
+  if (removedUrl && removedUrl !== prevRemovedUrl.current) {
+    prevRemovedUrl.current = removedUrl;
+    setData(prev => {
+      if (prev.photo && prev.subjectMode === 'removed') URL.revokeObjectURL(prev.photo);
+      return { ...prev, photo: removedUrl, subjectMode: 'removed', isModified: true };
+    });
+  }
+  if (!removedUrl && prevRemovedUrl.current) {
+    prevRemovedUrl.current = null;
+  }
 
   const resetAll = () => {
     if (data.photo) URL.revokeObjectURL(data.photo);
+    resetBgRemoval();
+    prevRemovedUrl.current = null;
     setData(EMPTY);
     if (fileInputRef.current) fileInputRef.current.value = '';
+    if (transparentInputRef.current) transparentInputRef.current.value = '';
   };
 
   const resetDesign = () => {
@@ -255,26 +292,150 @@ export default function CoverStudioPage() {
       case 'subject':
         return (
           <>
-            <AdminField label="Onderwerp modus">
+            <AdminField label={t('coverStudio.subjectModeOriginal') ? t('coverStudio.subjectModeOriginal') : 'Onderwerp modus'}>
               <div className="space-y-2">
                 {([
-                  { v: 'original' as SubjectMode, l: 'Originele foto', d: 'Volledige afbeelding als achtergrond' },
-                  { v: 'transparent' as SubjectMode, l: 'Transparante PNG', d: 'Alpha behouden, achtergrond zichtbaar' },
-                  { v: 'remove' as SubjectMode, l: 'Achtergrond verwijderen — binnenkort', d: 'Lokale browser-side verwijdering (coming soon)' },
+                  { v: 'original' as SubjectMode, l: t('coverStudio.subjectModeOriginal'), d: t('coverStudio.subjectModeOriginalDesc') },
+                  { v: 'transparent' as SubjectMode, l: t('coverStudio.subjectModeTransparent'), d: t('coverStudio.subjectModeTransparentDesc') },
+                  { v: 'removed' as SubjectMode, l: t('coverStudio.subjectModeRemoved'), d: t('coverStudio.subjectModeRemovedDesc') },
                 ]).map(o => (
-                  <button key={o.v} type="button" disabled={o.v === 'remove' || locked}
-                    onClick={() => o.v !== 'remove' && set('subjectMode', o.v)}
-                    className={`w-full text-left p-3 rounded-lg border transition-all ${o.v === 'remove' ? 'border-white/5 opacity-40 cursor-not-allowed' : data.subjectMode === o.v ? 'border-ember-500/30 bg-ember-500/8' : 'border-white/8 hover:border-white/15'}`}>
+                  <button key={o.v} type="button" disabled={locked || (o.v === 'removed' && !removedUrl)}
+                    onClick={() => {
+                      if (o.v === 'original' && prevRemovedUrl.current) {
+                        // Switching back to original — restore original photo
+                        setData(prev => ({ ...prev, subjectMode: 'original', photo: prev.photo, isModified: true }));
+                      } else {
+                        set('subjectMode', o.v);
+                      }
+                    }}
+                    className={`w-full text-left p-3 rounded-lg border transition-all ${o.v === 'removed' && !removedUrl ? 'border-white/5 opacity-40 cursor-not-allowed' : data.subjectMode === o.v ? 'border-ember-500/30 bg-ember-500/8' : 'border-white/8 hover:border-white/15'}`}>
                     <div className="flex items-center gap-2">
-                      {o.v === 'remove' && <Lock className="w-3 h-3 text-white/30" />}
+                      {o.v === 'removed' && !removedUrl && <Lock className="w-3 h-3 text-white/30" />}
                       <span className="text-xs font-body font-medium text-white/70">{o.l}</span>
-                      {data.subjectMode === o.v && o.v !== 'remove' && <Check className="w-3.5 h-3.5 text-ember-400 ml-auto" />}
+                      {data.subjectMode === o.v && <Check className="w-3.5 h-3.5 text-ember-400 ml-auto" />}
                     </div>
                     <p className="text-[10px] font-body text-white/30 mt-1">{o.d}</p>
                   </button>
                 ))}
               </div>
             </AdminField>
+
+            {/* Background removal controls */}
+            {data.photo && data.subjectMode !== 'transparent' && (
+              <div className="space-y-3 p-3 rounded-lg border border-white/8 bg-white/[0.02]">
+                {/* Privacy notice */}
+                <div className="flex items-start gap-2">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0 mt-0.5" />
+                  <p className="text-[10px] font-body text-white/40 leading-relaxed">{t('coverStudio.privacy')}</p>
+                </div>
+
+                {/* First-use notice */}
+                {bgRemovalState.caps && !bgRemovalState.modelCached && bgRemovalState.stage === 'idle' && (
+                  <div className="flex items-start gap-2 p-2 rounded-lg bg-yellow-500/8 border border-yellow-500/15">
+                    <AlertTriangle className="w-3.5 h-3.5 text-yellow-400 flex-shrink-0 mt-0.5" />
+                    <p className="text-[10px] font-body text-yellow-300/70 leading-relaxed">{t('coverStudio.firstUseNotice')}</p>
+                  </div>
+                )}
+
+                {/* Processing progress */}
+                {isProcessing && (
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <Loader2 className="w-3.5 h-3.5 text-ember-400 animate-spin" />
+                      <span className="text-[10px] font-body text-white/60">
+                        {bgRemovalState.stage === 'preparing' && t('coverStudio.stagePreparing')}
+                        {bgRemovalState.stage === 'loading-model' && t('coverStudio.stageLoadingModel')}
+                        {bgRemovalState.stage === 'processing' && t('coverStudio.stageProcessing')}
+                        {bgRemovalState.stage === 'refining' && t('coverStudio.stageRefining')}
+                        {bgRemovalState.stage === 'creating' && t('coverStudio.stageCreating')}
+                      </span>
+                      <span className="text-[10px] font-body text-white/30 ml-auto">{bgRemovalState.progress}%</span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-white/8 overflow-hidden">
+                      <div className="h-full bg-ember-500 rounded-full transition-all duration-300" style={{ width: `${bgRemovalState.progress}%` }} />
+                    </div>
+                    {bgRemovalState.canCancel && (
+                      <button type="button" onClick={cancelRemoval}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 text-white/40 hover:text-white/70 text-[10px] font-body font-medium transition-all">
+                        <X className="w-3 h-3" /> {t('coverStudio.cancel')}
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {/* Error state */}
+                {bgRemovalState.stage === 'error' && (
+                  <div className="space-y-2">
+                    <div className="flex items-start gap-2 p-2 rounded-lg bg-rose-500/8 border border-rose-500/15">
+                      <AlertTriangle className="w-3.5 h-3.5 text-rose-400 flex-shrink-0 mt-0.5" />
+                      <p className="text-[10px] font-body text-rose-300/70 leading-relaxed">
+                        {bgRemovalState.error === 'unsupported' && t('coverStudio.errorUnsupported')}
+                        {bgRemovalState.error === 'model-load' && t('coverStudio.errorModelLoad')}
+                        {bgRemovalState.error === 'worker' && t('coverStudio.errorWorker')}
+                        {bgRemovalState.error === 'timeout' && t('coverStudio.errorTimeout')}
+                        {bgRemovalState.error === 'image' && t('coverStudio.errorImage')}
+                        {bgRemovalState.error === 'generic' && t('coverStudio.errorGeneric')}
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => startRemoval(data.photo)}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ember-500/20 bg-ember-500/8 text-ember-300 hover:bg-ember-500/12 text-[10px] font-body font-medium transition-all">
+                        <RefreshCw className="w-3 h-3" /> {t('coverStudio.tryAgain')}
+                      </button>
+                      <button type="button" onClick={() => set('subjectMode', 'original')}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 text-white/40 hover:text-white/70 text-[10px] font-body font-medium transition-all">
+                        {t('coverStudio.useOriginal')}
+                      </button>
+                      <button type="button" onClick={() => transparentInputRef.current?.click()}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 text-white/40 hover:text-white/70 text-[10px] font-body font-medium transition-all">
+                        <Upload className="w-3 h-3" /> {t('coverStudio.uploadTransparent')}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Remove background button */}
+                {bgRemovalState.stage === 'idle' && (
+                  <button type="button" disabled={locked || !data.photo}
+                    onClick={() => startRemoval(data.photo)}
+                    className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg border border-ember-500/20 bg-ember-500/8 text-ember-300 hover:bg-ember-500/12 text-xs font-body font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+                    <Scissors className="w-3.5 h-3.5" /> {t('coverStudio.removeBg')}
+                  </button>
+                )}
+
+                {/* Reprocess button (after successful removal) */}
+                {bgRemovalState.stage === 'complete' && removedUrl && (
+                  <button type="button" disabled={locked}
+                    onClick={() => reprocess(data.photo)}
+                    className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg border border-white/10 text-white/40 hover:text-white/70 hover:border-white/20 text-xs font-body font-medium transition-all disabled:opacity-40">
+                    <RefreshCw className="w-3.5 h-3.5" /> {t('coverStudio.reprocess')}
+                  </button>
+                )}
+
+                {/* Model cached indicator */}
+                {bgRemovalState.modelCached && bgRemovalState.stage === 'idle' && (
+                  <div className="flex items-center gap-1.5">
+                    <Check className="w-3 h-3 text-emerald-400" />
+                    <span className="text-[9px] font-body text-white/30">{t('coverStudio.modelCached')}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Hidden transparent PNG upload */}
+            <input ref={transparentInputRef} type="file" accept="image/png" className="hidden" onChange={e => handleTransparentFile(e.target.files?.[0])} />
+
+            {/* Edge refinement controls (only when removed or transparent) */}
+            {(data.subjectMode === 'removed' || data.subjectMode === 'transparent') && (
+              <div className="space-y-3 pt-2 border-t border-white/6">
+                <span className="text-[10px] font-body text-white/40 uppercase tracking-wide">{t('coverStudio.edgeSoftness')}</span>
+                <Slider label={t('coverStudio.edgeSoftness')} value={data.edgeSoftness} min={0} max={10} step={1} onChange={v => set('edgeSoftness', v)} disabled={locked} />
+                <Slider label={t('coverStudio.edgeFeather')} value={data.edgeFeather} min={0} max={10} step={1} onChange={v => set('edgeFeather', v)} disabled={locked} />
+                <Slider label={t('coverStudio.edgeExpand')} value={data.edgeExpand} min={-5} max={5} step={1} onChange={v => set('edgeExpand', v)} disabled={locked} />
+                <Slider label={t('coverStudio.edgeCleanup')} value={data.edgeCleanup} min={0} max={5} step={1} onChange={v => set('edgeCleanup', v)} disabled={locked} />
+              </div>
+            )}
+
             <Slider label="Scale (zoom)" value={data.photoZoom} min={100} max={300} step={1} unit="%" onChange={v => set('photoZoom', v)} disabled={locked} />
             <Slider label="X positie" value={data.photoPosX} min={-500} max={500} step={1} unit="px" onChange={v => set('photoPosX', v)} disabled={locked} />
             <Slider label="Y positie" value={data.photoPosY} min={-500} max={500} step={1} unit="px" onChange={v => set('photoPosY', v)} disabled={locked} />

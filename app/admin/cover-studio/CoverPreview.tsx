@@ -295,7 +295,7 @@ function CoverPreviewInner({ data, showSafeGuides, onPhotoDrag }: PreviewProps) 
     quote: data.quote || PLACEHOLDERS.quote,
   };
   const isEmpty = !data.name && !data.titleLine1 && !data.titleLine2 && !data.subtitle && !data.quote;
-  const isTransparent = data.subjectMode === 'transparent';
+  const isTransparent = data.subjectMode === 'transparent' || data.subjectMode === 'removed';
   const objectClass = isTransparent ? 'object-contain' : 'object-cover';
 
   return (

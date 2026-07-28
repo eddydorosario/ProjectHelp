@@ -7,7 +7,20 @@ export type TitleSize = 'sm' | 'md' | 'lg' | 'xl';
 export type TextAlign = 'left' | 'center' | 'right';
 export type BadgeStyle = 'pill' | 'underline' | 'solid' | 'none';
 export type PreviewZoom = '50' | '75' | '100' | 'fit';
-export type SubjectMode = 'original' | 'transparent' | 'remove';
+export type SubjectMode = 'original' | 'transparent' | 'removed';
+
+// ─── Background removal processing state (Phase 6) ───────────────────────────
+
+export type BgRemovalStage = 'idle' | 'preparing' | 'loading-model' | 'processing' | 'refining' | 'creating' | 'complete' | 'error';
+export type BgRemovalError = 'unsupported' | 'model-load' | 'worker' | 'timeout' | 'image' | 'generic' | null;
+
+export interface BgRemovalState {
+  stage: BgRemovalStage;
+  error: BgRemovalError;
+  progress: number; // 0–100, stage-based
+  modelCached: boolean;
+  canCancel: boolean;
+}
 export type TemplateCategory = 'hidden-battle' | 'video-story' | 'workshop' | 'event' | 'podcast' | 'social';
 export type TextTransform = 'none' | 'uppercase' | 'lowercase' | 'capitalize';
 export type LogoAlign = 'left' | 'center' | 'right';
@@ -121,6 +134,11 @@ export interface CoverData {
   quoteTransform: TextTransform;
   // Subject opacity (Phase 5)
   subjectOpacity: number;
+  // Edge refinement (Phase 6)
+  edgeSoftness: number;
+  edgeFeather: number;
+  edgeExpand: number;
+  edgeCleanup: number;
   // Logo layer (Phase 5)
   logoSize: number;
   logoOpacity: number;
@@ -191,6 +209,10 @@ export const DESIGN_DEFAULTS: DesignFields = {
   subheadlineTransform: 'none',
   quoteTransform: 'none',
   subjectOpacity: 100,
+  edgeSoftness: 2,
+  edgeFeather: 1,
+  edgeExpand: 0,
+  edgeCleanup: 0,
   logoSize: 8,
   logoOpacity: 80,
   logoAlign: 'left',

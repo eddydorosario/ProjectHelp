@@ -958,6 +958,49 @@ export const nl = {
     refreshing:    'Bezig met vernieuwen',
     syncFailed:    'Synchronisatie mislukt',
   },
+  coverStudio: {
+    // Subject modes
+    subjectModeOriginal:    'Originele foto',
+    subjectModeTransparent: 'Transparante PNG',
+    subjectModeRemoved:     'Lokaal verwijderd',
+    subjectModeOriginalDesc:    'Volledige afbeelding als achtergrond',
+    subjectModeTransparentDesc: 'Alpha behouden, achtergrond zichtbaar',
+    subjectModeRemovedDesc:     'Achtergrond lokaal in browser verwijderd',
+    // Background removal
+    removeBg:            'Achtergrond lokaal verwijderen',
+    reprocess:          'Opnieuw verwerken',
+    privacy:            'Je foto wordt lokaal in deze browser verwerkt en niet geüpload.',
+    firstUseNotice:     'De eerste keer kan langer duren omdat het model wordt gedownload. Het wordt in je browser opgeslagen voor sneller gebruik.',
+    // Processing stages
+    stagePreparing:     'Foto voorbereiden',
+    stageLoadingModel:  'Lokaal model laden',
+    stageProcessing:   'Onderwerp verwerken',
+    stageRefining:      'Randen bijwerken',
+    stageCreating:      'Transparante laag maken',
+    stageComplete:      'Voltooid',
+    // Errors
+    errorUnsupported:   'Achtergrondverwijdering wordt niet ondersteund op dit apparaat. Upload een transparante PNG.',
+    errorModelLoad:     'Het model kon niet worden geladen. Controleer je verbinding en probeer opnieuw.',
+    errorWorker:        'De verwerking is mislukt. Probeer opnieuw.',
+    errorTimeout:       'De verwerking duurde te lang. Probeer opnieuw.',
+    errorImage:         'Deze afbeelding wordt niet ondersteund. Gebruik JPG, PNG of WebP.',
+    errorGeneric:       'Er is een fout opgetreden. Probeer opnieuw.',
+    // Actions
+    tryAgain:           'Opnieuw proberen',
+    useOriginal:        'Originele foto gebruiken',
+    uploadTransparent:  'Transparante PNG uploaden',
+    cancel:             'Annuleren',
+    // Edge refinement
+    edgeSoftness:       'Rand zachtheid',
+    edgeFeather:        'Veer',
+    edgeExpand:         'Masker vergroten',
+    edgeShrink:         'Masker verkleinen',
+    edgeCleanup:        'Rand opschonen',
+    // Misc
+    processing:         'Verwerken',
+    modelCached:        'Model in cache opgeslagen',
+    cancelProcessing:  'Verwerking annuleren',
+  },
 } as const;
 
 type Stringify<T> = { [K in keyof T]: T[K] extends Record<string, unknown> ? Stringify<T[K]> : string };
