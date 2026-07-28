@@ -298,6 +298,13 @@ function CoverPreviewInner({ data, showSafeGuides, onPhotoDrag }: PreviewProps) 
   const isTransparent = data.subjectMode === 'transparent' || data.subjectMode === 'removed';
   const objectClass = isTransparent ? 'object-contain' : 'object-cover';
 
+  // Select the image source based on subjectMode — never fall back to another source
+  const subjectImage = data.subjectMode === 'transparent'
+    ? data.transparentUploadUrl
+    : data.subjectMode === 'removed'
+    ? data.backgroundRemovedUrl
+    : data.photo;
+
   return (
     <div
       ref={containerRef}
@@ -312,7 +319,7 @@ function CoverPreviewInner({ data, showSafeGuides, onPhotoDrag }: PreviewProps) 
 
       {/* Layer 3: Subject */}
       {layers.subject.visible && (
-        data.photo ? (
+        subjectImage ? (
           <div
             className={`absolute inset-0 ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
             onPointerDown={onPointerDown}
@@ -322,7 +329,7 @@ function CoverPreviewInner({ data, showSafeGuides, onPhotoDrag }: PreviewProps) 
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={data.photo}
+              src={subjectImage}
               alt=""
               draggable={false}
               className={`absolute inset-0 w-full h-full ${objectClass} pointer-events-none`}

@@ -45,7 +45,7 @@ export const LAYER_ORDER: LayerId[] = [
 export const LAYER_META: Record<LayerId, { label: string; icon: string }> = {
   background:   { label: 'Achtergrond',  icon: 'Layers' },
   glow:         { label: 'Gloed',        icon: 'Sun' },
-  subject:      { label: 'Onderwerp',    icon: 'Focus' },
+  subject:      { label: 'Persoon',     icon: 'Focus' },
   headline:     { label: 'Headline',     icon: 'Type' },
   subheadline: { label: 'Subheadline',  icon: 'Type' },
   quote:        { label: 'Quote',        icon: 'Quote' },
@@ -134,6 +134,9 @@ export interface CoverData {
   quoteTransform: TextTransform;
   // Subject opacity (Phase 5)
   subjectOpacity: number;
+  // Separate image sources (Phase 6.1)
+  transparentUploadUrl: string;
+  backgroundRemovedUrl: string;
   // Edge refinement (Phase 6)
   edgeSoftness: number;
   edgeFeather: number;
@@ -209,6 +212,8 @@ export const DESIGN_DEFAULTS: DesignFields = {
   subheadlineTransform: 'none',
   quoteTransform: 'none',
   subjectOpacity: 100,
+  transparentUploadUrl: '',
+  backgroundRemovedUrl: '',
   edgeSoftness: 2,
   edgeFeather: 1,
   edgeExpand: 0,
@@ -229,6 +234,8 @@ export const EMPTY: CoverData = {
   templateId: '',
   isModified: false,
   layers: { ...DEFAULT_LAYERS },
+  transparentUploadUrl: '',
+  backgroundRemovedUrl: '',
 };
 
 export const ACCENTS: Record<AccentColor, { hex: string; bg: string; border: string; text: string; dot: string; bar: string }> = {

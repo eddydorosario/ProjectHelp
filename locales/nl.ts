@@ -960,14 +960,20 @@ export const nl = {
   },
   coverStudio: {
     // Subject modes
+    subjectLabel:            'Persoon',
     subjectModeOriginal:    'Originele foto',
     subjectModeTransparent: 'Transparante PNG',
-    subjectModeRemoved:     'Lokaal verwijderd',
+    subjectModeRemoved:     'Achtergrond verwijderd',
     subjectModeOriginalDesc:    'Volledige afbeelding als achtergrond',
     subjectModeTransparentDesc: 'Alpha behouden, achtergrond zichtbaar',
-    subjectModeRemovedDesc:     'Achtergrond lokaal in browser verwijderd',
+    subjectModeRemovedDesc:     'Achtergrond in browser verwijderd',
     // Background removal
-    removeBg:            'Achtergrond lokaal verwijderen',
+    removeBg:            'Achtergrond verwijderen',
+    bgRemoved:          'Achtergrond verwijderd',
+    transparentHint:    'Gebruik een PNG-bestand waarvan de achtergrond al is verwijderd.',
+    transparentReady:   'Transparante PNG gereed',
+    noPhotoHint:        'Upload een foto om te beginnen.',
+    uploadPhoto:        'Foto uploaden',
     reprocess:          'Opnieuw verwerken',
     privacy:            'Je foto wordt lokaal in deze browser verwerkt en niet geüpload.',
     firstUseNotice:     'De eerste keer kan langer duren omdat het model wordt gedownload. Het wordt in je browser opgeslagen voor sneller gebruik.',
@@ -979,6 +985,8 @@ export const nl = {
     stageCreating:      'Transparante laag maken',
     stageComplete:      'Voltooid',
     // Errors
+    notProcessed:       'Nog niet verwerkt',
+    noTransparentUploaded: 'Nog geen transparante PNG geüpload',
     errorUnsupported:   'Achtergrondverwijdering wordt niet ondersteund op dit apparaat. Upload een transparante PNG.',
     errorModelLoad:     'Het model kon niet worden geladen. Controleer je verbinding en probeer opnieuw.',
     errorWorker:        'De verwerking is mislukt. Probeer opnieuw.',

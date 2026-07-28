@@ -141,8 +141,8 @@ export function useBackgroundRemoval(): UseBgRemovalReturn {
         let worker: Worker;
         try {
           worker = new Worker(new URL('../lib/cover-studio/background-removal-worker.ts', import.meta.url));
-        } catch {
-          // Fallback: try without URL object  
+        } catch (wErr) {
+          console.error('[Cover Studio] Worker creation failed:', wErr);
           reject(new Error('worker-init'));
           return;
         }
@@ -176,6 +176,13 @@ export function useBackgroundRemoval(): UseBgRemovalReturn {
           } else if (msg.type === 'result') {
             clearTimeout(timeoutId);
             const blob: Blob = msg.transparentBlob;
+            if (!blob || blob.size === 0) {
+              console.error('[Cover Studio] Invalid result blob from worker');
+              worker.terminate();
+              workerRef.current = null;
+              reject(new Error('image: invalid result blob'))
+              return;
+            }
             const objectUrl = URL.createObjectURL(blob);
             setRemovedUrl(objectUrl);
             setState(prev => ({ ...prev, stage: 'complete', progress: 100, error: null, canCancel: false, modelCached: true }));
@@ -194,6 +201,7 @@ export function useBackgroundRemoval(): UseBgRemovalReturn {
           clearTimeout(timeoutId);
           worker.terminate();
           workerRef.current = null;
+          console.error('[Cover Studio] Worker error:', e.message, e.filename, e.lineno);
           reject(new Error('worker: ' + e.message));
         };
 
@@ -210,6 +218,7 @@ export function useBackgroundRemoval(): UseBgRemovalReturn {
         return;
       }
       const msg = err instanceof Error ? err.message : 'generic';
+      console.error('[Cover Studio] Background removal failed:', msg);
       if (msg === 'timeout') setError('timeout');
       else if (msg === 'unsupported') setError('unsupported');
       else if (msg.includes('model') || msg.includes('load')) setError('model-load');
