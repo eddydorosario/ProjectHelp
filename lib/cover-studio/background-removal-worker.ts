@@ -2,269 +2,317 @@
 // @ts-nocheck
 
 /**
- * Background Removal Web Worker
+ * Background Removal Web Worker — Direct ONNX Inference
  *
- * Runs Transformers.js image segmentation entirely in the browser.
- * No image data ever leaves the user's device.
+ * Uses onnxruntime-web to run MODNet portrait matting directly.
+ * No image data ever leaves the browser.
  *
- * Model: Xenova/modnet — portrait segmentation model
+ * Model: MODNet (portrait matting)
+ * Source: https://huggingface.co/Xenova/modnet
  * License: Apache 2.0 (commercially safe)
- * Size: ~44 MB (cached in browser Cache API after first download)
+ * File: /public/models/background-removal/modnet.onnx (~6.4 MB quantized)
+ *
+ * Input:  tensor "input",  shape [1, 3, 256, 256], float32, normalized to [-1, 1]
+ * Output: tensor "output", shape [1, 1, 256, 256], float32, alpha matte [0, 1]
  */
 
-// We use a dynamic import inside the worker so the heavy library
-// only loads when background removal is actually requested.
-// The worker file itself is loaded via new Worker(new URL(...))
-// which Next.js/webpack bundles as a separate chunk.
+// ─── Types ────────────────────────────────────────────────────────────────────
 
-interface WorkerMessage {
+interface WorkerRequest {
   type: 'process';
   imageData: ImageData;
-  maxDimension: number;
+  width: number;
+  height: number;
 }
 
-interface ProgressMessage {
+interface ProgressMsg {
   type: 'progress';
   stage: 'loading-model' | 'processing' | 'refining' | 'creating';
   progress: number;
 }
 
-interface ResultMessage {
+interface ResultMsg {
   type: 'result';
   transparentBlob: Blob;
   width: number;
   height: number;
 }
 
-interface ErrorMessage {
+interface ErrorMsg {
   type: 'error';
   error: string;
   message: string;
 }
 
-type OutMessage = ProgressMessage | ResultMessage | ErrorMessage;
+type OutMessage = ProgressMsg | ResultMsg | ErrorMsg;
 
-let segmenter: any = null;
-let modelLoading: Promise<any> | null = null;
+// ─── State ───────────────────────────────────────────────────────────────────
 
-async function getSegmenter(): Promise<any> {
-  if (segmenter) return segmenter;
-  if (modelLoading) return modelLoading;
+let session: any = null;
+let sessionPromise: Promise<any> | null = null;
 
-  modelLoading = (async () => {
-    // Dynamic import — only loaded when worker processes first image
-    const { pipeline, env, RawImage } = await import('@xenova/transformers');
+const MODEL_URL = '/models/background-removal/modnet.onnx';
+const MODEL_INPUT_SIZE = 256;
 
-    // Configure for browser usage — cache models in browser
-    env.allowLocalModels = false;
-    env.useBrowserCache = true;
+// ─── Model loading ────────────────────────────────────────────────────────────
 
-    // Use WASM backend (broadest browser support)
-    // WebGPU is auto-detected by transformers.js when available
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    segmenter = await (pipeline as any)('background-removal', 'Xenova/modnet', {
-      progress_callback: (data: any) => {
-        // Model download progress — report as loading-model stage
-        if (data.status === 'progress') {
-          const pct = Math.round((data.loaded / data.total) * 100);
-          self.postMessage({
-            type: 'progress',
-            stage: 'loading-model',
-            progress: Math.min(pct, 95),
-          } satisfies OutMessage);
-        }
-      },
-    });
+async function getSession(): Promise<any> {
+  if (session) return session;
+  if (sessionPromise) return sessionPromise;
 
-    return segmenter;
-  })();
+  sessionPromise = (async () => {
+    const ort = await import('onnxruntime-web');
 
-  return modelLoading;
-}
-
-/**
- * Convert ImageData to a Transformers.js RawImage.
- * The background-removal pipeline expects RawImage, not raw ImageData.
- */
-async function imageDataToRawImage(
-  imageData: ImageData,
-  RawImage: any,
-): Promise<any> {
-  const { width, height, data } = imageData;
-
-  // RawImage.fromCanvas expects a canvas-like object with getContext
-  // We create an OffscreenCanvas, draw the ImageData onto it, then pass it
-  const canvas = new OffscreenCanvas(width, height);
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('canvas-unavailable: OffscreenCanvas 2d context failed in worker');
-  ctx.putImageData(imageData, 0, 0);
-
-  // RawImage.fromCanvas reads pixels from the canvas
-  return RawImage.fromCanvas(canvas);
-}
-
-async function processImage(imageData: ImageData, maxDimension: number): Promise<void> {
-  let RawImageClass: any = null;
-
-  try {
-    // Stage: loading model
-    self.postMessage({ type: 'progress', stage: 'loading-model', progress: 5 } satisfies OutMessage);
-
-    // Import transformers — we need RawImage for input conversion
-    const transformers = await import('@xenova/transformers');
-    RawImageClass = transformers.RawImage;
-
-    const seg = await getSegmenter();
-    if (!seg) throw new Error('model-load: Model not loaded');
-
-    // Stage: processing
-    self.postMessage({ type: 'progress', stage: 'processing', progress: 50 } satisfies OutMessage);
-
-    // Convert ImageData to RawImage — the pipeline expects this format
-    let input: any;
-    try {
-      if (RawImageClass) {
-        input = await imageDataToRawImage(imageData, RawImageClass);
-      } else {
-        // Fallback: try passing ImageData directly (some pipeline versions accept it)
-        input = imageData;
-      }
-    } catch (convErr) {
-      const msg = convErr instanceof Error ? convErr.message : 'unknown';
-      throw new Error('image: failed to convert ImageData to RawImage - ' + msg);
+    // Configure WASM files — they must resolve from the CDN or local public dir
+    // onnxruntime-web 1.14 needs the .wasm files accessible
+    if (ort.env) {
+      ort.env.wasm = ort.env.wasm || {};
+      // Use CDN for WASM binaries matching the installed version
+      ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.14.0/dist/';
     }
 
-    // Run background removal — returns a transparent image
-    let result: any;
+    // Try WebGPU first, fall back to WASM
+    let useWebGPU = false;
+    if (typeof navigator !== 'undefined' && (navigator as any).gpu) {
+      try {
+        const adapter = await (navigator as any).gpu.requestAdapter();
+        useWebGPU = !!adapter;
+      } catch {
+        useWebGPU = false;
+      }
+    }
+
+    console.log('[Cover Studio] Execution provider:', useWebGPU ? 'webgpu' : 'wasm');
+
+    const options: any = {
+      executionProviders: useWebGPU
+        ? [{ name: 'webgpu' }, { name: 'wasm' }]
+        : [{ name: 'wasm' }],
+      graphOptimizationLevel: 'all',
+    };
+
     try {
-      result = await seg(input);
+      session = await ort.InferenceSession.create(MODEL_URL, options);
+    } catch (gpuErr) {
+      console.warn('[Cover Studio] WebGPU session failed, retrying with WASM only:', gpuErr);
+      session = await ort.InferenceSession.create(MODEL_URL, {
+        executionProviders: [{ name: 'wasm' }],
+        graphOptimizationLevel: 'all',
+      });
+    }
+
+    console.log('[Cover Studio] Model loaded. Input:', session.inputNames, 'Output:', session.outputNames);
+
+    return session;
+  })();
+
+  return sessionPromise;
+}
+
+// ─── Preprocessing ───────────────────────────────────────────────────────────
+
+/**
+ * Convert ImageData to the model's required input tensor.
+ * - Resize to 256×256 (bilinear via canvas)
+ * - Convert RGBA → RGB
+ * - Normalize: (pixel / 255 - 0.5) / 0.5 → [-1, 1]
+ * - Layout: NCHW [1, 3, 256, 256]
+ * - dtype: float32
+ */
+async function preprocess(imageData: ImageData): Promise<any> {
+  const ort = await import('onnxruntime-web');
+
+  // Resize to 256×256 using OffscreenCanvas
+  const resizeCanvas = new OffscreenCanvas(MODEL_INPUT_SIZE, MODEL_INPUT_SIZE);
+  const resizeCtx = resizeCanvas.getContext('2d');
+  if (!resizeCtx) throw new Error('canvas-unavailable: resize canvas context failed');
+
+  // Draw original image onto a temp canvas first
+  const sourceCanvas = new OffscreenCanvas(imageData.width, imageData.height);
+  const sourceCtx = sourceCanvas.getContext('2d');
+  if (!sourceCtx) throw new Error('canvas-unavailable: source canvas context failed');
+  sourceCtx.putImageData(imageData, 0, 0);
+
+  // Draw scaled — browser handles bilinear interpolation
+  resizeCtx.drawImage(sourceCanvas, 0, 0, MODEL_INPUT_SIZE, MODEL_INPUT_SIZE);
+  const resizedData = resizeCtx.getImageData(0, 0, MODEL_INPUT_SIZE, MODEL_INPUT_SIZE);
+
+  // Convert to NCHW float32, normalized to [-1, 1]
+  const pixelCount = MODEL_INPUT_SIZE * MODEL_INPUT_SIZE;
+  const float32Data = new Float32Array(3 * pixelCount);
+
+  for (let i = 0; i < pixelCount; i++) {
+    // RGB channels, skip alpha
+    const r = resizedData.data[i * 4];
+    const g = resizedData.data[i * 4 + 1];
+    const b = resizedData.data[i * 4 + 2];
+
+    // Normalize: (pixel / 255 - 0.5) / 0.5 → [-1, 1]
+    float32Data[i] = (r / 255 - 0.5) / 0.5;                    // R channel
+    float32Data[pixelCount + i] = (g / 255 - 0.5) / 0.5;       // G channel
+    float32Data[pixelCount * 2 + i] = (b / 255 - 0.5) / 0.5;   // B channel
+  }
+
+  // Create tensor: [1, 3, 256, 256] NCHW float32
+  return new ort.Tensor('float32', float32Data, [1, 3, MODEL_INPUT_SIZE, MODEL_INPUT_SIZE]);
+}
+
+// ─── Postprocessing ──────────────────────────────────────────────────────────
+
+/**
+ * Convert model output (alpha matte) to a transparent PNG blob.
+ * - Resize mask from 256×256 back to original image dimensions
+ * - Combine original RGB with generated alpha
+ * - Export as PNG with real transparency
+ */
+async function postprocess(
+  outputTensor: any,
+  originalImageData: ImageData,
+): Promise<Blob> {
+  const maskData = outputTensor.data as Float32Array;
+  const maskWidth = outputTensor.dims[3] || MODEL_INPUT_SIZE;
+  const maskHeight = outputTensor.dims[2] || MODEL_INPUT_SIZE;
+
+  // Draw mask onto a canvas at model resolution
+  const maskCanvas = new OffscreenCanvas(maskWidth, maskHeight);
+  const maskCtx = maskCanvas.getContext('2d');
+  if (!maskCtx) throw new Error('canvas-unavailable: mask canvas context failed');
+
+  const maskImageData = maskCtx.createImageData(maskWidth, maskHeight);
+  for (let i = 0; i < maskWidth * maskHeight; i++) {
+    const alpha = Math.max(0, Math.min(255, Math.round(maskData[i] * 255)));
+    maskImageData.data[i * 4] = alpha;
+    maskImageData.data[i * 4 + 1] = alpha;
+    maskImageData.data[i * 4 + 2] = alpha;
+    maskImageData.data[i * 4 + 3] = 255;
+  }
+  maskCtx.putImageData(maskImageData, 0, 0);
+
+  // Resize mask to original image dimensions
+  const fullMaskCanvas = new OffscreenCanvas(originalImageData.width, originalImageData.height);
+  const fullMaskCtx = fullMaskCanvas.getContext('2d');
+  if (!fullMaskCtx) throw new Error('canvas-unavailable: full mask canvas context failed');
+  fullMaskCtx.drawImage(maskCanvas, 0, 0, originalImageData.width, originalImageData.height);
+
+  const fullMaskData = fullMaskCtx.getImageData(0, 0, originalImageData.width, originalImageData.height);
+
+  // Combine original RGB with mask alpha
+  const resultCanvas = new OffscreenCanvas(originalImageData.width, originalImageData.height);
+  const resultCtx = resultCanvas.getContext('2d');
+  if (!resultCtx) throw new Error('canvas-unavailable: result canvas context failed');
+
+  const resultImageData = resultCtx.createImageData(originalImageData.width, originalImageData.height);
+  const src = originalImageData.data;
+  const mask = fullMaskData.data;
+  const dst = resultImageData.data;
+
+  for (let i = 0; i < src.length; i += 4) {
+    dst[i] = src[i];         // R from original
+    dst[i + 1] = src[i + 1]; // G from original
+    dst[i + 2] = src[i + 2]; // B from original
+    dst[i + 3] = mask[i];    // Alpha from mask (red channel of grayscale mask)
+  }
+
+  resultCtx.putImageData(resultImageData, 0, 0);
+
+  const blob = await resultCanvas.convertToBlob({ type: 'image/png' });
+  if (!blob || blob.size === 0) throw new Error('png-creation-failed: empty blob');
+
+  return blob;
+}
+
+// ─── Main processing ──────────────────────────────────────────────────────────
+
+async function processImage(imageData: ImageData, width: number, height: number): Promise<void> {
+  try {
+    // Stage: loading model
+    self.postMessage({ type: 'progress', stage: 'loading-model', progress: 10 } satisfies OutMessage);
+
+    let sess: any;
+    try {
+      sess = await getSession();
+    } catch (modelErr) {
+      const msg = modelErr instanceof Error ? modelErr.message : 'unknown';
+      console.error('[Cover Studio] Model load failed:', msg);
+      if (msg.includes('404') || msg.includes('fetch') || msg.includes('network')) {
+        throw new Error('model-download-failed: ' + msg);
+      }
+      throw new Error('model-session-failed: ' + msg);
+    }
+
+    self.postMessage({ type: 'progress', stage: 'loading-model', progress: 40 } satisfies OutMessage);
+
+    // Stage: preprocessing
+    self.postMessage({ type: 'progress', stage: 'processing', progress: 50 } satisfies OutMessage);
+
+    const inputTensor = await preprocess(imageData);
+
+    // Stage: inference
+    self.postMessage({ type: 'progress', stage: 'processing', progress: 60 } satisfies OutMessage);
+
+    let results: any;
+    try {
+      const inputName = sess.inputNames[0]; // 'input'
+      results = await sess.run({ [inputName]: inputTensor });
     } catch (infErr) {
       const msg = infErr instanceof Error ? infErr.message : 'unknown';
+      console.error('[Cover Studio] Inference failed:', msg);
       throw new Error('inference-failed: ' + msg);
     }
 
-    // Stage: refining
+    // Stage: refining (postprocessing)
     self.postMessage({ type: 'progress', stage: 'refining', progress: 75 } satisfies OutMessage);
 
-    // The result from background-removal pipeline is typically a RawImage with RGBA data
-    let transparentImageData: ImageData;
+    const outputName = sess.outputNames[0]; // 'output'
+    const outputTensor = results[outputName];
 
-    if (result && result.data) {
-      const data = result.data;
-      const width = result.width || imageData.width;
-      const height = result.height || imageData.height;
-
-      // If it's already a canvas/HTMLCanvasElement
-      if (data instanceof HTMLCanvasElement) {
-        const ctx = data.getContext('2d');
-        if (!ctx) throw new Error('canvas-unavailable: result canvas context failed');
-        transparentImageData = ctx.getImageData(0, 0, width, height);
-      } else if (result instanceof RawImageClass || (RawImageClass && data instanceof Uint8ClampedArray === false && typeof result.toCanvas === 'function')) {
-        // It's a RawImage — convert to ImageData via canvas
-        try {
-          const canvas = result.toCanvas();
-          const ctx = canvas.getContext('2d');
-          if (!ctx) throw new Error('canvas-unavailable: RawImage canvas context failed');
-          transparentImageData = ctx.getImageData(0, 0, width, height);
-        } catch (rawErr) {
-          // Fallback: extract RGBA data directly
-          const rgba = new Uint8ClampedArray(width * height * 4);
-          if (data.length === width * height * 4) {
-            rgba.set(data);
-          } else if (data.length === width * height) {
-            // It's a mask — apply alpha to original RGB
-            const original = imageData.data;
-            for (let i = 0; i < width * height; i++) {
-              rgba[i * 4] = original[i * 4];
-              rgba[i * 4 + 1] = original[i * 4 + 1];
-              rgba[i * 4 + 2] = original[i * 4 + 2];
-              rgba[i * 4 + 3] = Math.round(data[i] * 255);
-            }
-          } else {
-            rgba.set(data);
-          }
-          transparentImageData = new ImageData(rgba, width, height);
-        }
-      } else {
-        // Build ImageData from raw RGBA values
-        const rgba = new Uint8ClampedArray(width * height * 4);
-        if (data instanceof Float32Array || data instanceof Uint8Array || data instanceof Uint8ClampedArray) {
-          if (data.length === width * height * 4) {
-            rgba.set(data);
-          } else if (data.length === width * height) {
-            // It's a mask — apply alpha to original RGB
-            const original = imageData.data;
-            for (let i = 0; i < width * height; i++) {
-              rgba[i * 4] = original[i * 4];
-              rgba[i * 4 + 1] = original[i * 4 + 1];
-              rgba[i * 4 + 2] = original[i * 4 + 2];
-              rgba[i * 4 + 3] = Math.round(data[i] * 255);
-            }
-          } else {
-            // Unknown format — try to use as-is
-            rgba.set(data as unknown as Uint8ClampedArray);
-          }
-        }
-        transparentImageData = new ImageData(rgba, width, height);
-      }
-    } else if (result && result.toCanvas) {
-      // RawImage with toCanvas method
-      try {
-        const canvas = result.toCanvas();
-        const ctx = canvas.getContext('2d');
-        if (!ctx) throw new Error('canvas-unavailable: result canvas context failed');
-        transparentImageData = ctx.getImageData(0, 0, result.width || imageData.width, result.height || imageData.height);
-      } catch (canvasErr) {
-        throw new Error('output-invalid: failed to extract canvas from result - ' + (canvasErr instanceof Error ? canvasErr.message : 'unknown'));
-      }
-    } else {
-      throw new Error('output-invalid: No result from segmentation');
+    if (!outputTensor || !outputTensor.data) {
+      throw new Error('output-invalid: no output tensor from model');
     }
 
-    // Validate output
-    if (!transparentImageData || !transparentImageData.data || transparentImageData.data.length === 0) {
-      throw new Error('output-invalid: empty transparent image data');
+    // Stage: creating transparent PNG
+    self.postMessage({ type: 'progress', stage: 'creating', progress: 88 } satisfies OutMessage);
+
+    let blob: Blob;
+    try {
+      blob = await postprocess(outputTensor, imageData);
+    } catch (pngErr) {
+      const msg = pngErr instanceof Error ? pngErr.message : 'unknown';
+      if (msg.startsWith('png-creation-failed')) throw pngErr;
+      throw new Error('png-creation-failed: ' + msg);
     }
-
-    // Stage: creating transparent layer
-    self.postMessage({ type: 'progress', stage: 'creating', progress: 90 } satisfies OutMessage);
-
-    // Convert to PNG blob
-    const canvas = new OffscreenCanvas(transparentImageData.width, transparentImageData.height);
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('canvas-unavailable: output canvas context failed');
-    ctx.putImageData(transparentImageData, 0, 0);
-
-    const blob = await canvas.convertToBlob({ type: 'image/png' });
 
     if (!blob || blob.size === 0) {
-      throw new Error('output-invalid: empty PNG blob');
+      throw new Error('png-creation-failed: empty blob');
     }
 
     self.postMessage({
       type: 'result',
       transparentBlob: blob,
-      width: transparentImageData.width,
-      height: transparentImageData.height,
+      width: imageData.width,
+      height: imageData.height,
     } satisfies OutMessage);
+
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown error';
     console.error('[Cover Studio Worker] Error:', message);
 
     // Map to structured error code
     let errorType = 'generic';
-    if (message.startsWith('model-load') || message.includes('model') || message.includes('load')) errorType = 'model-load';
+    if (message.startsWith('model-download-failed')) errorType = 'model-download-failed';
+    else if (message.startsWith('model-session-failed')) errorType = 'model-session-failed';
     else if (message.startsWith('inference-failed')) errorType = 'inference-failed';
     else if (message.startsWith('output-invalid')) errorType = 'output-invalid';
+    else if (message.startsWith('png-creation-failed')) errorType = 'png-creation-failed';
     else if (message.startsWith('canvas-unavailable')) errorType = 'canvas-unavailable';
     else if (message.startsWith('canvas-read-failed')) errorType = 'canvas-read-failed';
     else if (message.startsWith('decode-failed')) errorType = 'decode-failed';
     else if (message.startsWith('invalid-dimensions')) errorType = 'invalid-dimensions';
     else if (message.startsWith('unsupported-format')) errorType = 'unsupported-format';
     else if (message.startsWith('no-source-file')) errorType = 'no-source-file';
-    else if (message.startsWith('image')) errorType = 'image';
-    else if (message.includes('worker')) errorType = 'worker';
-    else if (message.includes('memory') || message.includes('allocation')) errorType = 'memory-error';
+    else if (message.startsWith('memory-error') || message.includes('memory') || message.includes('allocation')) errorType = 'memory-error';
+    else if (message.includes('worker')) errorType = 'worker-start-failed';
+    else if (message.includes('timeout')) errorType = 'timeout';
 
     self.postMessage({
       type: 'error',
@@ -274,9 +322,11 @@ async function processImage(imageData: ImageData, maxDimension: number): Promise
   }
 }
 
-self.onmessage = (e: MessageEvent<WorkerMessage>) => {
-  const { type, imageData, maxDimension } = e.data;
+// ─── Message handler ─────────────────────────────────────────────────────────
+
+self.onmessage = (e: MessageEvent<WorkerRequest>) => {
+  const { type, imageData, width, height } = e.data;
   if (type === 'process') {
-    processImage(imageData, maxDimension);
+    processImage(imageData, width, height);
   }
 };

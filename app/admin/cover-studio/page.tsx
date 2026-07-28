@@ -406,8 +406,12 @@ export default function CoverStudioPage() {
                       <AlertTriangle className="w-3.5 h-3.5 text-rose-400 flex-shrink-0 mt-0.5" />
                       <p className="text-[10px] font-body text-rose-300/70 leading-relaxed">
                         {bgRemovalState.error === 'unsupported' && t('coverStudio.errorUnsupported')}
+                        {bgRemovalState.error === 'unsupported-device' && t('coverStudio.errorUnsupported')}
                         {bgRemovalState.error === 'model-load' && t('coverStudio.errorModelLoad')}
+                        {bgRemovalState.error === 'model-download-failed' && t('coverStudio.errorModelDownloadFailed')}
+                        {bgRemovalState.error === 'model-session-failed' && t('coverStudio.errorModelSessionFailed')}
                         {bgRemovalState.error === 'worker' && t('coverStudio.errorWorker')}
+                        {bgRemovalState.error === 'worker-start-failed' && t('coverStudio.errorWorkerStartFailed')}
                         {bgRemovalState.error === 'timeout' && t('coverStudio.errorTimeout')}
                         {bgRemovalState.error === 'image' && t('coverStudio.errorImage')}
                         {bgRemovalState.error === 'no-source-file' && t('coverStudio.errorNoSource')}
@@ -416,9 +420,9 @@ export default function CoverStudioPage() {
                         {bgRemovalState.error === 'invalid-dimensions' && t('coverStudio.errorInvalidDimensions')}
                         {bgRemovalState.error === 'canvas-unavailable' && t('coverStudio.errorCanvasUnavailable')}
                         {bgRemovalState.error === 'canvas-read-failed' && t('coverStudio.errorCanvasReadFailed')}
-                        {bgRemovalState.error === 'worker-start-failed' && t('coverStudio.errorWorkerStartFailed')}
                         {bgRemovalState.error === 'inference-failed' && t('coverStudio.errorInferenceFailed')}
                         {bgRemovalState.error === 'output-invalid' && t('coverStudio.errorOutputInvalid')}
+                        {bgRemovalState.error === 'png-creation-failed' && t('coverStudio.errorPngCreationFailed')}
                         {bgRemovalState.error === 'memory-error' && t('coverStudio.errorMemory')}
                         {bgRemovalState.error === 'generic' && t('coverStudio.errorGeneric')}
                       </p>

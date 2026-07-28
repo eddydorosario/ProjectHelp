@@ -9,14 +9,21 @@
 // No image data ever leaves the browser.
 // No paid APIs, no server-side processing.
 //
-// Model: Xenova/modnet (Apache 2.0 license, ~44 MB, cached in browser)
+// Model: MODNet portrait matting (ONNX, ~6.4 MB quantized)
+// Source: https://huggingface.co/Xenova/modnet
+// License: Apache 2.0 (commercially safe)
+// Loaded via onnxruntime-web directly — no Transformers.js pipeline needed.
 
 export type BgRemovalStage = 'idle' | 'preparing' | 'loading-model' | 'processing' | 'refining' | 'creating' | 'complete' | 'error';
 
 export type BgRemovalError =
   | 'unsupported'
+  | 'unsupported-device'
   | 'model-load'
+  | 'model-download-failed'
+  | 'model-session-failed'
   | 'worker'
+  | 'worker-start-failed'
   | 'timeout'
   | 'image'
   | 'generic'
@@ -26,9 +33,9 @@ export type BgRemovalError =
   | 'invalid-dimensions'
   | 'canvas-unavailable'
   | 'canvas-read-failed'
-  | 'worker-start-failed'
   | 'inference-failed'
   | 'output-invalid'
+  | 'png-creation-failed'
   | 'memory-error'
   | null;
 
@@ -361,9 +368,9 @@ function applyCleanup(data: Uint8ClampedArray, width: number, height: number, st
 export async function isModelCached(): Promise<boolean> {
   if (typeof caches === 'undefined') return false;
   try {
-    const cache = await caches.open('transformers-cache');
+    const cache = await caches.open('onnx-model-cache');
     const keys = await cache.keys();
-    return keys.some(key => key.url.includes('modnet') || key.url.includes('xenova'));
+    return keys.some(key => key.url.includes('modnet'));
   } catch {
     return false;
   }

@@ -110,10 +110,13 @@ export function useBackgroundRemoval(): UseBgRemovalReturn {
    */
   function mapError(msg: string): BgRemovalError {
     if (msg === 'timeout' || msg.startsWith('timeout')) return 'timeout';
-    if (msg === 'unsupported' || msg.startsWith('unsupported')) return 'unsupported';
+    if (msg === 'unsupported' || msg.startsWith('unsupported-device')) return 'unsupported-device';
+    if (msg.startsWith('model-download-failed')) return 'model-download-failed';
+    if (msg.startsWith('model-session-failed')) return 'model-session-failed';
     if (msg.startsWith('model-load') || msg.includes('model') || msg.includes('load')) return 'model-load';
     if (msg.startsWith('inference-failed')) return 'inference-failed';
     if (msg.startsWith('output-invalid')) return 'output-invalid';
+    if (msg.startsWith('png-creation-failed')) return 'png-creation-failed';
     if (msg.startsWith('canvas-unavailable')) return 'canvas-unavailable';
     if (msg.startsWith('canvas-read-failed')) return 'canvas-read-failed';
     if (msg.startsWith('decode-failed')) return 'decode-failed';
@@ -121,7 +124,8 @@ export function useBackgroundRemoval(): UseBgRemovalReturn {
     if (msg.startsWith('unsupported-format')) return 'unsupported-format';
     if (msg.startsWith('no-source-file')) return 'no-source-file';
     if (msg.startsWith('memory-error') || msg.includes('memory')) return 'memory-error';
-    if (msg.startsWith('worker-start-failed') || msg.includes('worker')) return 'worker';
+    if (msg.startsWith('worker-start-failed')) return 'worker-start-failed';
+    if (msg.startsWith('worker') || msg.includes('worker')) return 'worker';
     if (msg.startsWith('image')) return 'image';
     return 'generic';
   }

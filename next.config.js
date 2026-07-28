@@ -5,9 +5,8 @@ const nextConfig = {
   },
   images: { unoptimized: true },
   webpack: (config, { isServer }) => {
-    // @xenova/transformers imports onnxruntime-node (native .node binaries)
+    // onnxruntime-web imports onnxruntime-node (native .node binaries)
     // which webpack cannot bundle. We only need onnxruntime-web (browser).
-    // Replace the Node.js backend with an empty module to prevent bundling.
     config.resolve = config.resolve || {};
     config.resolve.alias = config.resolve.alias || {};
     config.resolve.alias['onnxruntime-node'] = false;
