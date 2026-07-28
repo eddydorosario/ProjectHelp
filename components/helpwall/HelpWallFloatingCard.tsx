@@ -1,8 +1,9 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { Heart } from 'lucide-react';
+import { Heart, Sparkles } from 'lucide-react';
 import type { HelpWallPost } from '@/lib/types';
+import { getCinematicImage } from './card-types';
 
 export interface FloatingCardConfig {
   post: HelpWallPost;
@@ -12,9 +13,104 @@ export interface FloatingCardConfig {
   duration: number;
   delay: number;
   drift: number;
+  type: 'quote' | 'photo' | 'cinematic' | 'featured';
+  width: number;
 }
 
-const SIZE_CLASS = 'w-[200px] sm:w-[240px] lg:w-[260px]';
+const CARD_SURFACE = 'linear-gradient(160deg, #0e1118 0%, #0a0c13 100%)';
+const CARD_BORDER = '1px solid rgba(255,255,255,0.06)';
+const CARD_SHADOW = '0 8px 36px rgba(0,0,0,0.5), 0 1px 3px rgba(0,0,0,0.3)';
+const FEATURED_SHADOW = '0 12px 48px rgba(0,0,0,0.55), 0 0 32px rgba(255,180,40,0.07)';
+
+function InnerHighlight() {
+  return (
+    <div
+      className="pointer-events-none absolute inset-x-0 top-0 h-px"
+      style={{ background: 'linear-gradient(to right, transparent 8%, rgba(255,255,255,0.06) 50%, transparent 92%)' }}
+    />
+  );
+}
+
+function CardFooter({ post, liked }: { post: HelpWallPost; liked: boolean }) {
+  return (
+    <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-t border-white/[0.04]">
+      <p className="text-[10px] font-semibold text-white/45 font-body truncate">{post.author_name}</p>
+      <span className="flex items-center gap-1 text-[10px] text-white/30 font-body">
+        <Heart className={`w-2.5 h-2.5 ${liked ? 'fill-rose-400/80 text-rose-400/80' : 'text-white/20'}`} />
+        {post.likes_count}
+      </span>
+    </div>
+  );
+}
+
+function QuoteCard({ post, liked }: { post: HelpWallPost; liked: boolean }) {
+  return (
+    <>
+      <div className="p-5">
+        <blockquote className="text-white/80 text-sm font-body leading-[1.6] line-clamp-4">
+          &ldquo;{post.message}&rdquo;
+        </blockquote>
+      </div>
+      <CardFooter post={post} liked={liked} />
+    </>
+  );
+}
+
+function PhotoCard({ post, liked }: { post: HelpWallPost; liked: boolean }) {
+  return (
+    <>
+      <div className="relative w-full aspect-[4/3] overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={post.image_url!} alt="" className="w-full h-full object-cover" loading="lazy" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0e1118] via-transparent to-transparent" />
+      </div>
+      <div className="px-4 py-3">
+        <blockquote className="text-white/75 text-xs font-body leading-[1.55] line-clamp-2">
+          &ldquo;{post.message}&rdquo;
+        </blockquote>
+      </div>
+      <CardFooter post={post} liked={liked} />
+    </>
+  );
+}
+
+function CinematicCard({ post, liked, index }: { post: HelpWallPost; liked: boolean; index: number }) {
+  const bg = getCinematicImage(index);
+  return (
+    <>
+      <div className="relative w-full aspect-[16/10] overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={bg} alt="" className="w-full h-full object-cover" loading="lazy" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0e1118] via-[#0e1118]/40 to-transparent" />
+        <div className="absolute bottom-0 left-0 right-0 p-4">
+          <blockquote className="text-white text-base font-body font-medium leading-[1.45] line-clamp-3 drop-shadow-lg">
+            &ldquo;{post.message}&rdquo;
+          </blockquote>
+        </div>
+      </div>
+      <CardFooter post={post} liked={liked} />
+    </>
+  );
+}
+
+function FeaturedCard({ post, liked }: { post: HelpWallPost; liked: boolean }) {
+  return (
+    <>
+      <div className="relative">
+        <div className="flex items-center gap-1.5 px-4 pt-3.5 pb-1">
+          <Sparkles className="w-3 h-3 text-help-400/70" />
+          <span className="text-[9px] font-semibold tracking-widest uppercase text-help-400/60 font-body">Featured</span>
+        </div>
+        <div className="px-5 pb-4">
+          <blockquote className="text-white/85 text-sm font-body leading-[1.6] line-clamp-4">
+            &ldquo;{post.message}&rdquo;
+          </blockquote>
+        </div>
+      </div>
+      <CardFooter post={post} liked={liked} />
+    </>
+  );
+}
 
 export function HelpWallFloatingCard({
   config,
@@ -24,6 +120,7 @@ export function HelpWallFloatingCard({
   isPaused,
   layoutId,
   reducedMotion,
+  index,
 }: {
   config: FloatingCardConfig;
   liked: boolean;
@@ -32,22 +129,23 @@ export function HelpWallFloatingCard({
   isPaused: boolean;
   layoutId: string;
   reducedMotion: boolean;
+  index: number;
 }) {
-  const { post, x, y, rotation, duration, delay, drift } = config;
+  const { post, x, y, rotation, duration, delay, drift, type, width } = config;
 
   return (
     <motion.div
       layoutId={layoutId}
-      className={`absolute ${SIZE_CLASS} cursor-pointer`}
-      style={{ left: `${x}%`, top: `${y}%` }}
+      className="absolute cursor-pointer"
+      style={{ left: `${x}%`, top: `${y}%`, width }}
       initial={{ y: 0, opacity: 0 }}
       animate={
         isPaused
           ? { y: 0, opacity: 1 }
           : reducedMotion
-            ? { y: ['0vh', '20vh'], opacity: [1, 1] }
+            ? { y: ['0vh', '18vh'], opacity: [1, 1] }
             : {
-                y: ['0vh', '30vh'],
+                y: ['0vh', '28vh'],
                 x: [0, drift, 0],
                 opacity: [0, 1, 1, 0],
               }
@@ -67,45 +165,19 @@ export function HelpWallFloatingCard({
       whileHover={isPaused ? undefined : { scale: 1.02 }}
     >
       <div
-        className="relative rounded-2xl overflow-hidden transition-all duration-300 hover:border-white/[0.14]"
+        className="relative rounded-2xl overflow-hidden transition-all duration-300 hover:border-white/[0.12]"
         style={{
           transform: `rotate(${rotation}deg)`,
-          background: 'linear-gradient(160deg, #0d1018 0%, #0a0c14 100%)',
-          border: '1px solid rgba(255,255,255,0.06)',
-          boxShadow: '0 6px 28px rgba(0,0,0,0.45)',
+          background: CARD_SURFACE,
+          border: CARD_BORDER,
+          boxShadow: type === 'featured' ? FEATURED_SHADOW : CARD_SHADOW,
         }}
       >
-        {/* Subtle inner highlight */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px" style={{ background: 'linear-gradient(to right, transparent, rgba(255,255,255,0.07), transparent)' }} />
-
-        {post.image_url && (
-          <div className="relative w-full aspect-[4/3] overflow-hidden">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={post.image_url} alt="" className="w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
-            {post.message && (
-              <div className="absolute bottom-0 left-0 right-0 p-3">
-                <blockquote className="text-white text-xs font-body leading-snug line-clamp-2 drop-shadow-lg">
-                  &ldquo;{post.message}&rdquo;
-                </blockquote>
-              </div>
-            )}
-          </div>
-        )}
-        {!post.image_url && (
-          <div className="p-4">
-            <blockquote className="text-white/85 text-sm font-body leading-[1.55] line-clamp-4">
-              &ldquo;{post.message}&rdquo;
-            </blockquote>
-          </div>
-        )}
-        <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 border-t border-white/[0.05]">
-          <p className="text-[10px] font-semibold text-white/55 font-body truncate">{post.author_name}</p>
-          <span className="flex items-center gap-1 text-[10px] text-white/40 font-body">
-            <Heart className={`w-2.5 h-2.5 ${liked ? 'fill-rose-400 text-rose-400' : 'text-white/30'}`} />
-            {post.likes_count}
-          </span>
-        </div>
+        <InnerHighlight />
+        {type === 'quote' && <QuoteCard post={post} liked={liked} />}
+        {type === 'photo' && <PhotoCard post={post} liked={liked} />}
+        {type === 'cinematic' && <CinematicCard post={post} liked={liked} index={index} />}
+        {type === 'featured' && <FeaturedCard post={post} liked={liked} />}
       </div>
     </motion.div>
   );

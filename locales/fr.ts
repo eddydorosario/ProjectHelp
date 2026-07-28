@@ -486,6 +486,12 @@ export const fr: TranslationDict = {
       remove:     'Retirer',
     },
     shareCopied: 'Copié !',
+    encourage: {
+      heading: 'Veux-tu encourager quelqu\'un aujourd\'hui ?',
+      body: 'Tes mots pourraient être exactement ce dont quelqu\'un a besoin maintenant.',
+      cta: 'Partager un message',
+      later: 'Peut-être plus tard',
+    },
   },
   story: {
     support: {

@@ -3,6 +3,7 @@
 import { useMemo, useState, useEffect } from 'react';
 import type { HelpWallPost } from '@/lib/types';
 import { HelpWallFloatingCard, type FloatingCardConfig } from './HelpWallFloatingCard';
+import { getCardType, getCardWidth } from './card-types';
 
 type Slot = { x: number; y: number };
 
@@ -33,20 +34,28 @@ const MOBILE_SLOTS: Slot[] = [
   { x: 18, y: 74 },
 ];
 
-function useSlotMap(): Slot[] {
-  const [slots, setSlots] = useState<Slot[]>(DESKTOP_SLOTS);
+type Viewport = 'mobile' | 'tablet' | 'desktop';
+
+function useViewport(): Viewport {
+  const [vp, setVp] = useState<Viewport>('desktop');
   useEffect(() => {
     const update = () => {
       const w = window.innerWidth;
-      if (w < 640) setSlots(MOBILE_SLOTS);
-      else if (w < 1024) setSlots(TABLET_SLOTS);
-      else setSlots(DESKTOP_SLOTS);
+      if (w < 640) setVp('mobile');
+      else if (w < 1024) setVp('tablet');
+      else setVp('desktop');
     };
     update();
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
   }, []);
-  return slots;
+  return vp;
+}
+
+function useSlotMap(vp: Viewport): Slot[] {
+  if (vp === 'mobile') return MOBILE_SLOTS;
+  if (vp === 'tablet') return TABLET_SLOTS;
+  return DESKTOP_SLOTS;
 }
 
 function useReducedMotion(): boolean {
@@ -61,12 +70,14 @@ function useReducedMotion(): boolean {
   return reduced;
 }
 
-function buildConfigs(posts: HelpWallPost[], slots: Slot[]): FloatingCardConfig[] {
+function buildConfigs(posts: HelpWallPost[], slots: Slot[], vp: Viewport): FloatingCardConfig[] {
   if (!posts.length || !slots.length) return [];
   const configs: FloatingCardConfig[] = [];
   for (let i = 0; i < slots.length; i++) {
     const post = posts[i % posts.length];
     const slot = slots[i];
+    const type = getCardType(post, i);
+    const width = getCardWidth(type, vp);
     const duration = 30 + Math.random() * 15;
     const phaseFraction = i / slots.length;
     configs.push({
@@ -76,7 +87,9 @@ function buildConfigs(posts: HelpWallPost[], slots: Slot[]): FloatingCardConfig[
       rotation: -2 + Math.random() * 4,
       duration,
       delay: -(duration * phaseFraction),
-      drift: -8 + Math.random() * 16,
+      drift: -6 + Math.random() * 12,
+      type,
+      width,
     });
   }
   return configs;
@@ -93,25 +106,27 @@ export function HelpWallLivingCanvas({
   posts: HelpWallPost[];
   likedIds: Set<string>;
   onLike: (id: string) => void;
-  onOpen: (post: HelpWallPost) => void;
+  onOpen: (post: HelpWallPost, index: number) => void;
   isPaused: boolean;
   openPostId: string | null;
 }) {
-  const slots = useSlotMap();
+  const vp = useViewport();
+  const slots = useSlotMap(vp);
   const reducedMotion = useReducedMotion();
-  const configs = useMemo(() => buildConfigs(posts, slots), [posts, slots]);
+  const configs = useMemo(() => buildConfigs(posts, slots, vp), [posts, slots, vp]);
 
   if (!configs.length) return null;
 
   return (
-    <div className="relative w-full h-[65vh] lg:h-[70vh] overflow-hidden">
+    <div className="relative w-full h-[65vh] lg:h-[72vh] overflow-hidden">
       {configs.map((cfg, i) => (
         <HelpWallFloatingCard
           key={`${cfg.post.id}-${i}`}
           config={cfg}
+          index={i}
           liked={likedIds.has(cfg.post.id)}
           onLike={() => onLike(cfg.post.id)}
-          onOpen={() => onOpen(cfg.post)}
+          onOpen={() => onOpen(cfg.post, i)}
           isPaused={isPaused}
           layoutId={`hw-card-${cfg.post.id}`}
           reducedMotion={reducedMotion}

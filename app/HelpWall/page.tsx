@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
-import { Heart, Plus, ChevronDown } from 'lucide-react';
+import { useEffect, useState, useRef } from 'react';
+import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion';
+import { Heart, Plus, ChevronDown, X, Feather } from 'lucide-react';
 import Link from 'next/link';
 import AppLayout from '@/components/layout/AppLayout';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
@@ -33,6 +33,49 @@ function HeroAurora() {
   );
 }
 
+function EncourageCTA({ labels, onDismiss }: { labels: { heading: string; body: string; cta: string; later: string }; onDismiss: () => void }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 24, scale: 0.96 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: 20, scale: 0.97 }}
+      transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+      className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-32px)] max-w-[420px]"
+    >
+      <div
+        className="relative rounded-2xl p-6 text-center"
+        style={{
+          background: 'linear-gradient(160deg, #0e1118 0%, #0a0c13 100%)',
+          border: '1px solid rgba(255,255,255,0.08)',
+          boxShadow: '0 20px 60px rgba(0,0,0,0.6), 0 0 40px rgba(255,180,40,0.06)',
+        }}
+      >
+        <button
+          onClick={onDismiss}
+          aria-label={labels.later}
+          className="absolute top-3 right-3 w-7 h-7 flex items-center justify-center rounded-full text-white/30 hover:text-white/60 hover:bg-white/[0.06] transition-all"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+        <div className="flex justify-center mb-3">
+          <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: 'rgba(255,180,40,0.08)' }}>
+            <Feather className="w-4 h-4 text-help-400/70" />
+          </div>
+        </div>
+        <h3 className="font-heading font-semibold text-lg text-white/90 mb-2 leading-snug">{labels.heading}</h3>
+        <p className="text-sm text-white/45 font-body leading-relaxed mb-5">{labels.body}</p>
+        <Link
+          href="/HelpWall/share"
+          className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-help-600 hover:bg-help-500 text-white font-body font-medium text-sm transition-all duration-200 hover:shadow-[0_0_30px_rgba(255,209,0,0.25)] active:scale-95"
+        >
+          <Plus className="w-4 h-4" />
+          {labels.cta}
+        </Link>
+      </div>
+    </motion.div>
+  );
+}
+
 export default function HelpWallPage() {
   const { scrollYProgress } = useScroll();
   const starsY = useTransform(scrollYProgress, [0, 1], ['0%', '22%']);
@@ -50,15 +93,10 @@ export default function HelpWallPage() {
   } = useHelpWallData();
 
   const [openPost, setOpenPost] = useState<HelpWallPost | null>(null);
-
-  // Diagnostic: log post count and first post id
-  useEffect(() => {
-    console.log('[HelpWall] allApproved.length:', allApproved.length);
-    if (allApproved.length > 0) {
-      console.log('[HelpWall] first post id:', allApproved[0].id);
-      console.log('[HelpWall] first post message:', allApproved[0].message);
-    }
-  }, [allApproved]);
+  const [openCardIndex, setOpenCardIndex] = useState<number | undefined>(undefined);
+  const [showEncourage, setShowEncourage] = useState(false);
+  const encourageTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hasClosedCard = useRef(false);
 
   // Escape to close overlay
   useEffect(() => {
@@ -67,6 +105,24 @@ export default function HelpWallPage() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [openPost]);
+
+  // Delayed encouragement CTA after closing a card
+  function handleOpenPost(post: HelpWallPost, index: number) {
+    setOpenPost(post);
+    setOpenCardIndex(index);
+  }
+
+  function handleClosePost() {
+    setOpenPost(null);
+    if (hasClosedCard.current) return;
+    hasClosedCard.current = true;
+    if (encourageTimer.current) clearTimeout(encourageTimer.current);
+    encourageTimer.current = setTimeout(() => setShowEncourage(true), 3500);
+  }
+
+  useEffect(() => {
+    return () => { if (encourageTimer.current) clearTimeout(encourageTimer.current); };
+  }, []);
 
   async function handleLike(postId: string) {
     const vid = getVisitorId();
@@ -173,7 +229,7 @@ export default function HelpWallPage() {
           posts={canvasPosts}
           likedIds={likedIds}
           onLike={handleLike}
-          onOpen={(p) => setOpenPost(p)}
+          onOpen={(p, i) => handleOpenPost(p, i)}
           isPaused={!!openPost}
           openPostId={openPost?.id ?? null}
         />
@@ -195,7 +251,7 @@ export default function HelpWallPage() {
         </div>
       </section>
 
-      {/* ── Card overlay (like + close only) ── */}
+      {/* ── Card overlay ── */}
       <HelpWallOverlay
         post={openPost}
         liked={openPost ? likedIds.has(openPost.id) : false}
@@ -210,10 +266,26 @@ export default function HelpWallPage() {
           originalLanguage: t('helpwall.overlay.originalLanguage'),
           shareCopied: t('helpwall.shareCopied'),
         }}
-        onClose={() => setOpenPost(null)}
+        onClose={handleClosePost}
         onLike={() => openPost && handleLike(openPost.id)}
         shareCopied={false}
+        cardIndex={openCardIndex}
       />
+
+      {/* ── Delayed encouragement CTA ── */}
+      <AnimatePresence>
+        {showEncourage && (
+          <EncourageCTA
+            labels={{
+              heading: t('helpwall.overlay.encourage.heading'),
+              body: t('helpwall.overlay.encourage.body'),
+              cta: t('helpwall.overlay.encourage.cta'),
+              later: t('helpwall.overlay.encourage.later'),
+            }}
+            onDismiss={() => setShowEncourage(false)}
+          />
+        )}
+      </AnimatePresence>
     </AppLayout>
   );
 }

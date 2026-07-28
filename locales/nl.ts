@@ -484,6 +484,12 @@ export const nl = {
       remove:     'Verwijderen',
     },
     shareCopied: 'Gekopieerd!',
+    encourage: {
+      heading: 'Wil jij vandaag iemand moed inspreken?',
+      body: 'Jouw woorden kunnen precies degene zijn die iemand anders vandaag nodig heeft.',
+      cta: 'Deel een boodschap',
+      later: 'Misschien later',
+    },
   },
   story: {
     support: {
