@@ -5,12 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import AdminShell from '@/components/admin/AdminShell';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import { AdminField, AdminInput, AdminTextarea } from '@/components/admin/AdminField';
-import {
-  Upload, X, Image as ImageIcon, Frame, AlignLeft, AlignCenter, AlignRight,
-  Palette, Type, Focus, RotateCcw, Maximize2, Sliders as SlidersIcon,
-  ChevronDown, Layers as LayersIcon, Sun, Sparkles, Wand2, Check, Lock,
-  Eye, EyeOff, User, Tag, Minus, Quote,
-} from 'lucide-react';
+import { Upload, X, Image as ImageIcon, Frame, AlignLeft, AlignCenter, AlignRight, Palette, Type, Focus, RotateCcw, Maximize2, FileSliders as SlidersIcon, ChevronDown, Layers as LayersIcon, Sun, Sparkles, Wand as Wand2, Check, Lock, Eye, EyeOff, User, Tag, Minus, Quote } from 'lucide-react';
 import {
   type CoverData, type LayoutPreset, type GradientDir, type AccentColor,
   type TitleSize, type BadgeStyle, type PreviewZoom, type SubjectMode,
