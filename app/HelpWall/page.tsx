@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { Heart, Plus, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
@@ -10,6 +10,7 @@ import type { HelpWallPost } from '@/lib/types';
 import { HelpWallBackground } from '@/components/helpwall/HelpWallBackground';
 import { HelpWallStats } from '@/components/helpwall/HelpWallStats';
 import { HelpWallLivingCanvas } from '@/components/helpwall/HelpWallLivingCanvas';
+import { HelpWallOverlay } from '@/components/helpwall/HelpWallOverlay';
 import { useHelpWallData, getVisitorId } from '@/components/helpwall/useHelpWallData';
 import { supabase } from '@/lib/supabase';
 
@@ -18,7 +19,7 @@ function HeroAurora() {
     <div className="pointer-events-none absolute inset-0 overflow-hidden">
       <motion.div
         className="absolute top-0 left-1/2 -translate-x-1/2 w-[2px] h-[320px]"
-        style={{ background: 'linear-gradient(to bottom, rgba(255,209,0,0) 0%, rgba(255,209,0,0.18) 40%, rgba(255,209,0,0.06) 80%, transparent 100%)' }}
+        style={{ background: 'linear-gradient(to bottom, rgba(255,209,0,0) 0%, rgba(255,209,0,0.18) 40%, rgba(255,209,0,0.06)  80%, transparent 100%)' }}
         animate={{ opacity: [0.4, 0.85, 0.4], scaleX: [1, 2.5, 1] }}
         transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
       />
@@ -48,6 +49,8 @@ export default function HelpWallPage() {
     totalPartners,
   } = useHelpWallData();
 
+  const [openPost, setOpenPost] = useState<HelpWallPost | null>(null);
+
   // Diagnostic: log post count and first post id
   useEffect(() => {
     console.log('[HelpWall] allApproved.length:', allApproved.length);
@@ -56,6 +59,14 @@ export default function HelpWallPage() {
       console.log('[HelpWall] first post message:', allApproved[0].message);
     }
   }, [allApproved]);
+
+  // Escape to close overlay
+  useEffect(() => {
+    if (!openPost) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpenPost(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [openPost]);
 
   async function handleLike(postId: string) {
     const vid = getVisitorId();
@@ -70,6 +81,7 @@ export default function HelpWallPage() {
     setPosts(prev => prev.map(update));
     setAllApproved(prev => prev.map(update));
     setTotalLikes(v => Math.max(0, v + delta));
+    if (openPost?.id === postId) setOpenPost(prev => prev ? { ...prev, likes_count: Math.max(0, prev.likes_count + delta) } : prev);
 
     if (alreadyLiked) {
       const { error: delErr } = await supabase.from('help_wall_likes').delete().eq('post_id', postId).eq('visitor_id', vid);
@@ -155,9 +167,15 @@ export default function HelpWallPage() {
         </div>
       </section>
 
-      {/* ── Living canvas (always rendered, no gating) ── */}
+      {/* ── Living canvas ── */}
       <section className="relative z-10">
-        <HelpWallLivingCanvas posts={canvasPosts} />
+        <HelpWallLivingCanvas
+          posts={canvasPosts}
+          likedIds={likedIds}
+          onLike={handleLike}
+          onOpen={(p) => setOpenPost(p)}
+          isPaused={!!openPost}
+        />
       </section>
 
       {/* ── Stats ── */}
@@ -175,6 +193,26 @@ export default function HelpWallPage() {
           />
         </div>
       </section>
+
+      {/* ── Card overlay (like + close only) ── */}
+      <HelpWallOverlay
+        post={openPost}
+        liked={openPost ? likedIds.has(openPost.id) : false}
+        saved={false}
+        labels={{
+          gaveHope: t('helpwall.card.gaveHope'),
+          save: t('helpwall.card.save'),
+          unsave: t('helpwall.card.unsave'),
+          share: t('helpwall.card.share'),
+          close: t('helpwall.card.close'),
+          hopeConfirm: t('helpwall.card.hopeConfirm'),
+          originalLanguage: t('helpwall.card.originalLanguage'),
+          shareCopied: t('helpwall.card.shareCopied'),
+        }}
+        onClose={() => setOpenPost(null)}
+        onLike={() => openPost && handleLike(openPost.id)}
+        shareCopied={false}
+      />
     </AppLayout>
   );
 }

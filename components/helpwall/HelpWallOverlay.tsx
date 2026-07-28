@@ -31,8 +31,8 @@ export function HelpWallOverlay({
   };
   onClose: () => void;
   onLike: () => void;
-  onToggleSave: () => void;
-  onShare: () => void;
+  onToggleSave?: () => void;
+  onShare?: () => void;
   shareCopied: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -164,27 +164,31 @@ export function HelpWallOverlay({
                     {labels.gaveHope}
                   </button>
 
-                  <button
-                    onClick={onToggleSave}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-xl border font-body font-medium text-sm transition-all duration-200 ${
-                      saved
-                        ? 'bg-help-500/15 border-help-500/35 text-help-400 shadow-[0_0_14px_rgba(255,209,0,0.18)]'
-                        : 'border-white/[0.08] text-white/40 hover:border-help-500/30 hover:text-help-400 hover:bg-help-500/[0.07]'
-                    }`}
-                  >
-                    <motion.span animate={saved ? { scale: [1, 1.35, 1] } : { scale: 1 }} transition={{ duration: 0.3, ease: 'backOut' }}>
-                      <Bookmark className={`w-4 h-4 ${saved ? 'fill-help-400' : ''}`} />
-                    </motion.span>
-                    {saved ? labels.unsave : labels.save}
-                  </button>
+                  {onToggleSave && (
+                    <button
+                      onClick={onToggleSave}
+                      className={`flex items-center gap-2 px-4 py-2 rounded-xl border font-body font-medium text-sm transition-all duration-200 ${
+                        saved
+                          ? 'bg-help-500/15 border-help-500/35 text-help-400 shadow-[0_0_14px_rgba(255,209,0,0.18)]'
+                          : 'border-white/[0.08] text-white/40 hover:border-help-500/30 hover:text-help-400 hover:bg-help-500/[0.07]'
+                      }`}
+                    >
+                      <motion.span animate={saved ? { scale: [1, 1.35, 1] } : { scale: 1 }} transition={{ duration: 0.3, ease: 'backOut' }}>
+                        <Bookmark className={`w-4 h-4 ${saved ? 'fill-help-400' : ''}`} />
+                      </motion.span>
+                      {saved ? labels.unsave : labels.save}
+                    </button>
+                  )}
 
-                  <button
-                    onClick={onShare}
-                    className="flex items-center gap-2 px-4 py-2 rounded-xl border border-white/[0.08] text-white/40 hover:text-white/70 hover:border-white/20 font-body text-sm transition-all"
-                  >
-                    <Share2 className="w-4 h-4" />
-                    {shareCopied ? labels.shareCopied : labels.share}
-                  </button>
+                  {onShare && (
+                    <button
+                      onClick={onShare}
+                      className="flex items-center gap-2 px-4 py-2 rounded-xl border border-white/[0.08] text-white/40 hover:text-white/70 hover:border-white/20 font-body text-sm transition-all"
+                    >
+                      <Share2 className="w-4 h-4" />
+                      {shareCopied ? labels.shareCopied : labels.share}
+                    </button>
+                  )}
 
                   <button
                     ref={closeBtnRef}
