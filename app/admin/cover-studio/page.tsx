@@ -6,10 +6,7 @@ import AdminShell from '@/components/admin/AdminShell';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import AdminCard from '@/components/admin/AdminCard';
 import { AdminField, AdminInput, AdminTextarea } from '@/components/admin/AdminField';
-import {
-  Upload, X, Image as ImageIcon, Frame, AlignLeft, AlignCenter, AlignRight,
-  Sun, Palette, Type, Focus, RotateCcw, Maximize2, ZoomIn, Sliders,
-} from 'lucide-react';
+import { Upload, X, Image as ImageIcon, Frame, AlignLeft, AlignCenter, AlignRight, Sun, Palette, Type, Focus, RotateCcw, Maximize2, ZoomIn, FileSliders as Sliders } from 'lucide-react';
 import {
   type CoverData, type LayoutPreset, type GradientDir, type AccentColor,
   type TitleSize, type TextAlign, type BadgeStyle, type PreviewZoom,
