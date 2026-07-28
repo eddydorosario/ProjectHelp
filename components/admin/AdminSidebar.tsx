@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
-import { BookOpen, Video, CalendarDays, Heart, Image as ImageIcon, Menu, X, LayoutDashboard, ArrowLeft, LayoutGrid, FileText, Images, ClipboardList, Languages, ChartBar as BarChart2, Ticket, Handshake, Wallpaper, Globe, Rocket, Inbox } from 'lucide-react';
+import { BookOpen, Video, CalendarDays, Heart, Image as ImageIcon, Menu, X, LayoutDashboard, ArrowLeft, LayoutGrid, FileText, Images, ClipboardList, Languages, ChartBar as BarChart2, Ticket, Handshake, Wallpaper, Globe, Rocket, Inbox, Frame } from 'lucide-react';
 import AdminAuthBadge from './AdminAuthBadge';
 import AdminLanguageSwitcher from './AdminLanguageSwitcher';
 import { useLanguage } from '@/hooks/useLanguage';
@@ -29,6 +29,7 @@ const NAV_KEYS = [
   { href: '/admin/partners',                     tKey: 'nav.partners',        icon: Handshake       },
   { href: '/admin/global-os',                    tKey: 'nav.globalOs',        icon: Globe           },
   { href: '/admin/global-os/access-requests',    tKey: 'nav.accessRequests',  icon: Inbox           },
+  { href: '/admin/cover-studio',                  tKey: 'nav.coverStudio',     icon: Frame           },
 ];
 
 // Admin-sidebar-specific labels not in the main dict
@@ -42,6 +43,7 @@ const SIDEBAR_LABELS: Record<string, Record<string, string>> = {
     'nav.media': 'Media', 'nav.siteModules': 'Site modules',
     'nav.languages': 'Talen', 'nav.partners': 'Partners', 'nav.globalOs': 'Global OS',
     'nav.accessRequests': 'Toegangsverzoeken',
+    'nav.coverStudio': 'Cover Studio',
     'nav.backToSite': 'Terug naar website', 'nav.adminArea': 'Beheeromgeving',
   },
   fr: {
@@ -53,6 +55,7 @@ const SIDEBAR_LABELS: Record<string, Record<string, string>> = {
     'nav.media': 'Médias', 'nav.siteModules': 'Modules du site',
     'nav.languages': 'Langues', 'nav.partners': 'Partenaires', 'nav.globalOs': 'Global OS',
     'nav.accessRequests': 'Demandes d\'accès',
+    'nav.coverStudio': 'Cover Studio',
     'nav.backToSite': 'Retour au site', 'nav.adminArea': 'Administration',
   },
   en: {
@@ -64,6 +67,7 @@ const SIDEBAR_LABELS: Record<string, Record<string, string>> = {
     'nav.media': 'Media', 'nav.siteModules': 'Site modules',
     'nav.languages': 'Languages', 'nav.partners': 'Partners', 'nav.globalOs': 'Global OS',
     'nav.accessRequests': 'Access Requests',
+    'nav.coverStudio': 'Cover Studio',
     'nav.backToSite': 'Back to website', 'nav.adminArea': 'Administration',
   },
   pt: {
@@ -75,6 +79,7 @@ const SIDEBAR_LABELS: Record<string, Record<string, string>> = {
     'nav.media': 'Média', 'nav.siteModules': 'Módulos do site',
     'nav.languages': 'Idiomas', 'nav.partners': 'Parceiros', 'nav.globalOs': 'Global OS',
     'nav.accessRequests': 'Pedidos de acesso',
+    'nav.coverStudio': 'Cover Studio',
     'nav.backToSite': 'Voltar ao site', 'nav.adminArea': 'Administração',
   },
   es: {
@@ -86,6 +91,7 @@ const SIDEBAR_LABELS: Record<string, Record<string, string>> = {
     'nav.media': 'Medios', 'nav.siteModules': 'Módulos del sitio',
     'nav.languages': 'Idiomas', 'nav.partners': 'Socios', 'nav.globalOs': 'Global OS',
     'nav.accessRequests': 'Solicitudes de acceso',
+    'nav.coverStudio': 'Cover Studio',
     'nav.backToSite': 'Volver al sitio', 'nav.adminArea': 'Administración',
   },
 };
