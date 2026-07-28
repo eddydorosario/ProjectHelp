@@ -170,6 +170,15 @@ export default function AdminLoginPage() {
                   {loading ? 'Signing in…' : 'Sign in'}
                 </button>
               </form>
+
+              <div className="text-center mt-4">
+                <Link
+                  href="/admin/reset-password"
+                  className="text-xs text-white/40 hover:text-white/65 font-body transition-colors"
+                >
+                  Wachtwoord vergeten?
+                </Link>
+              </div>
             </div>
 
             {/* ── Divider ── */}

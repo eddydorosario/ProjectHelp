@@ -196,7 +196,17 @@ async function postprocess(
 
   const fullMaskData = fullMaskCtx.getImageData(0, 0, originalImageData.width, originalImageData.height);
 
-  // Combine original RGB with mask alpha
+  // ── Erode mask slightly to remove light edge halo ──────────────────────
+  // Shrink the alpha channel by 1px (morphological erosion) to pull the
+  // boundary inward, cutting off background-contaminated edge pixels.
+  const erodedMask = erodeAlpha(fullMaskData.data, originalImageData.width, originalImageData.height, 1);
+  fullMaskData.data.set(erodedMask);
+
+  // ── Feather the eroded mask for natural edges ──────────────────────────
+  featherAlpha(fullMaskData.data, originalImageData.width, originalImageData.height, 1);
+
+  // ── Color decontamination on semi-transparent edge pixels ──────────────
+  // Replace background-contaminated RGB in edge pixels with nearby foreground color.
   const resultCanvas = new OffscreenCanvas(originalImageData.width, originalImageData.height);
   const resultCtx = resultCanvas.getContext('2d');
   if (!resultCtx) throw new Error('canvas-unavailable: result canvas context failed');
@@ -206,12 +216,18 @@ async function postprocess(
   const mask = fullMaskData.data;
   const dst = resultImageData.data;
 
+  // First pass: copy RGB + apply mask alpha
   for (let i = 0; i < src.length; i += 4) {
-    dst[i] = src[i];         // R from original
-    dst[i + 1] = src[i + 1]; // G from original
-    dst[i + 2] = src[i + 2]; // B from original
-    dst[i + 3] = mask[i];    // Alpha from mask (red channel of grayscale mask)
+    dst[i] = src[i];
+    dst[i + 1] = src[i + 1];
+    dst[i + 2] = src[i + 2];
+    dst[i + 3] = mask[i];
   }
+
+  // Second pass: decontaminate semi-transparent edge pixels
+  // For pixels with 20 < alpha < 230, blend their RGB toward the nearest
+  // opaque foreground pixel to remove white/light background color bleeding.
+  decontaminateColors(dst, originalImageData.width, originalImageData.height);
 
   resultCtx.putImageData(resultImageData, 0, 0);
 
@@ -219,6 +235,110 @@ async function postprocess(
   if (!blob || blob.size === 0) throw new Error('png-creation-failed: empty blob');
 
   return blob;
+}
+
+// ── Mask processing helpers ──────────────────────────────────────────────
+
+/** Morphological erosion of the alpha channel by `radius` pixels. */
+function erodeAlpha(data: Uint8ClampedArray, width: number, height: number, radius: number): Uint8ClampedArray {
+  const result = new Uint8ClampedArray(data.length);
+  result.set(data);
+  const r = Math.max(1, radius);
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const idx = (y * width + x) * 4 + 3;
+      let minVal = 255;
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || nx >= width || ny < 0 || ny >= height) { minVal = 0; continue; }
+          minVal = Math.min(minVal, data[(ny * width + nx) * 4 + 3]);
+          if (minVal === 0) break;
+        }
+        if (minVal === 0) break;
+      }
+      result[idx] = minVal;
+    }
+  }
+  return result;
+}
+
+/** Simple box-blur feather on the alpha channel by `radius` pixels. */
+function featherAlpha(data: Uint8ClampedArray, width: number, height: number, radius: number): void {
+  const r = Math.max(1, Math.min(radius, 3));
+  const original = new Uint8ClampedArray(data.length);
+  // Copy only alpha channel
+  for (let i = 3; i < data.length; i += 4) original[i] = data[i];
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const idx = (y * width + x) * 4 + 3;
+      let sum = 0;
+      let count = 0;
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+          sum += original[(ny * width + nx) * 4 + 3];
+          count++;
+        }
+      }
+      data[idx] = Math.round(sum / count);
+    }
+  }
+}
+
+/**
+ * Color decontamination: for semi-transparent edge pixels, replace
+ * background-contaminated RGB with the average color of nearby opaque pixels.
+ * This removes the white/light halo without blur.
+ */
+function decontaminateColors(data: Uint8ClampedArray, width: number, height: number): void {
+  const threshold_low = 20;
+  const threshold_high = 230;
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const idx = (y * width + x) * 4;
+      const alpha = data[idx + 3];
+
+      // Only process semi-transparent edge pixels
+      if (alpha <= threshold_low || alpha >= threshold_high) continue;
+
+      // Search nearby pixels for opaque foreground colors
+      let sumR = 0, sumG = 0, sumB = 0, count = 0;
+      const searchR = 3;
+      for (let dy = -searchR; dy <= searchR; dy++) {
+        for (let dx = -searchR; dx <= searchR; dx++) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+          const nidx = (ny * width + nx) * 4;
+          if (data[nidx + 3] > threshold_high) {
+            sumR += data[nidx];
+            sumG += data[nidx + 1];
+            sumB += data[nidx + 2];
+            count++;
+          }
+        }
+      }
+
+      if (count > 0) {
+        // Blend: pull edge pixel color toward foreground average
+        const fgR = sumR / count;
+        const fgG = sumG / count;
+        const fgB = sumB / count;
+        // Blend factor based on how transparent (edge-like) the pixel is
+        const blend = 1 - (alpha / threshold_high);
+        data[idx] = Math.round(data[idx] * (1 - blend) + fgR * blend);
+        data[idx + 1] = Math.round(data[idx + 1] * (1 - blend) + fgG * blend);
+        data[idx + 2] = Math.round(data[idx + 2] * (1 - blend) + fgB * blend);
+      }
+    }
+  }
 }
 
 // ─── Main processing ──────────────────────────────────────────────────────────

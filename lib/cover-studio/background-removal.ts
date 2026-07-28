@@ -230,6 +230,58 @@ export interface EdgeRefinementSettings {
   edgeCleanup: number;
 }
 
+// ─── Edge presets ────────────────────────────────────────────────────────────
+
+export type EdgePreset = 'clean' | 'hair-soft' | 'dark-clothing' | 'custom';
+
+export interface EdgePresetConfig {
+  id: EdgePreset;
+  edgeExpand: number;
+  edgeSoftness: number;
+  edgeFeather: number;
+  edgeCleanup: number;
+}
+
+export const EDGE_PRESETS: Record<EdgePreset, EdgePresetConfig> = {
+  'clean': {
+    id: 'clean',
+    edgeExpand: -2,
+    edgeSoftness: 1,
+    edgeFeather: 1,
+    edgeCleanup: 3,
+  },
+  'hair-soft': {
+    id: 'hair-soft',
+    edgeExpand: -1,
+    edgeSoftness: 3,
+    edgeFeather: 2,
+    edgeCleanup: 2,
+  },
+  'dark-clothing': {
+    id: 'dark-clothing',
+    edgeExpand: -3,
+    edgeSoftness: 1,
+    edgeFeather: 1,
+    edgeCleanup: 4,
+  },
+  'custom': {
+    id: 'custom',
+    edgeExpand: 0,
+    edgeSoftness: 2,
+    edgeFeather: 1,
+    edgeCleanup: 0,
+  },
+};
+
+// Default portrait edge settings — slightly negative expand to cut halo,
+// low softness, very low feather, medium cleanup
+export const DEFAULT_EDGE_SETTINGS: EdgeRefinementSettings = {
+  edgeSoftness: 1,
+  edgeFeather: 1,
+  edgeExpand: -2,
+  edgeCleanup: 3,
+};
+
 export async function applyEdgeRefinement(
   transparentUrl: string,
   settings: EdgeRefinementSettings,

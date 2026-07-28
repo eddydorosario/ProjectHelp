@@ -142,6 +142,9 @@ export interface CoverData {
   edgeFeather: number;
   edgeExpand: number;
   edgeCleanup: number;
+  edgePreset: string;
+  // Auto-composition tracking
+  hasUserAdjustedSubject: boolean;
   // Logo layer (Phase 5)
   logoSize: number;
   logoOpacity: number;
@@ -214,10 +217,12 @@ export const DESIGN_DEFAULTS: DesignFields = {
   subjectOpacity: 100,
   transparentUploadUrl: '',
   backgroundRemovedUrl: '',
-  edgeSoftness: 2,
+  edgeSoftness: 1,
   edgeFeather: 1,
-  edgeExpand: 0,
-  edgeCleanup: 0,
+  edgeExpand: -2,
+  edgeCleanup: 3,
+  edgePreset: 'clean',
+  hasUserAdjustedSubject: false,
   logoSize: 8,
   logoOpacity: 80,
   logoAlign: 'left',

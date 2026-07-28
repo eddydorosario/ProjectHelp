@@ -15,6 +15,7 @@ import {
   EMPTY, DESIGN_DEFAULTS, ACCENTS, TITLE_SIZE_LABELS, LAYOUT_PRESETS,
   PLACEHOLDERS, CONTENT_KEYS, LAYER_ORDER, LAYER_META,
 } from './types';
+import { EDGE_PRESETS, type EdgePreset } from '@/lib/cover-studio/background-removal';
 import { TEMPLATES, TEMPLATE_CATEGORIES, getTemplate, applyTemplate } from '@/lib/cover-studio/templates';
 import CoverPreview from './CoverPreview';
 
@@ -144,6 +145,7 @@ export default function CoverStudioPage() {
   const [fullscreen, setFullscreen] = useState(false);
   const [activeSection, setActiveSection] = useState<SectionId>('content');
   const [activeLayer, setActiveLayer] = useState<LayerId | null>(null);
+  const [previewMode, setPreviewMode] = useState<'removed' | 'original'>('removed');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const transparentInputRef = useRef<HTMLInputElement>(null);
   // Keep the original uploaded File so we can pass it directly to the worker
@@ -156,7 +158,14 @@ export default function CoverStudioPage() {
   const set = <K extends keyof CoverData>(key: K, value: CoverData[K]) => {
     setData(prev => {
       const isContent = CONTENT_KEYS.has(key as string);
-      return { ...prev, [key]: value, isModified: isContent ? prev.isModified : true };
+      // Track manual subject adjustments
+      const isSubjectAdjust = ['photoZoom', 'photoPosX', 'photoPosY', 'photoRotate'].includes(key as string);
+      return {
+        ...prev,
+        [key]: value,
+        isModified: isContent ? prev.isModified : true,
+        hasUserAdjustedSubject: isSubjectAdjust ? true : prev.hasUserAdjustedSubject,
+      };
     });
   };
 
@@ -205,13 +214,22 @@ export default function CoverStudioPage() {
     if (transparentInputRef.current) transparentInputRef.current.value = '';
   };
 
-  // When background removal completes, store the result separately and switch mode
+  // When background removal completes, store the result separately, switch mode,
+  // and auto-compose the subject position if the user hasn't manually adjusted it yet.
   const prevRemovedUrl = useRef<string | null>(null);
   if (removedUrl && removedUrl !== prevRemovedUrl.current) {
     prevRemovedUrl.current = removedUrl;
     setData(prev => {
       if (prev.backgroundRemovedUrl) URL.revokeObjectURL(prev.backgroundRemovedUrl);
-      return { ...prev, backgroundRemovedUrl: removedUrl, subjectMode: 'removed', isModified: true };
+      const shouldAutoCompose = !prev.hasUserAdjustedSubject;
+      const composed = shouldAutoCompose ? autoComposeSubject(prev) : {};
+      return {
+        ...prev,
+        backgroundRemovedUrl: removedUrl,
+        subjectMode: 'removed',
+        isModified: true,
+        ...composed,
+      };
     });
   }
   if (!removedUrl && prevRemovedUrl.current) {
@@ -235,8 +253,65 @@ export default function CoverStudioPage() {
   };
 
   const resetPhoto = () => {
-    setData(prev => ({ ...prev, photoZoom: 100, photoPosX: 0, photoPosY: 0, photoRotate: 0, isModified: true }));
+    setData(prev => ({ ...prev, photoZoom: 100, photoPosX: 0, photoPosY: 0, photoRotate: 0, hasUserAdjustedSubject: false, isModified: true }));
   };
+
+  // ── Auto-compose: position subject right, fit 105-125%, keep left free for text ──
+  function autoComposeSubject(d: CoverData): Partial<CoverData> {
+    // For Hidden Battle / portrait layouts: subject on right, text on left
+    // Scale to ~115% (not 185%), shift right so left side stays free for text
+    const isHiddenBattle = d.templateId?.includes('hidden') || d.templateId?.includes('verborgen');
+    if (isHiddenBattle) {
+      return {
+        photoZoom: 115,
+        photoPosX: 80,   // shift right — left side stays free for text
+        photoPosY: -10,  // slight upward shift to keep head in top safe margin
+        glowPosX: 68,    // glow follows head/shoulders on the right
+        glowPosY: 35,
+        glowSize: 45,    // tighter glow behind head/shoulders
+        subjectGlowOpacity: 35,
+        subjectGlowSize: 35,
+        gradientDir: 'bottom-up' as const,
+        overlayIntensity: Math.max(d.overlayIntensity, 55),
+      };
+    }
+    // Generic portrait default
+    return {
+      photoZoom: 110,
+      photoPosX: 50,
+      photoPosY: 0,
+      glowPosX: 60,
+      glowPosY: 40,
+      glowSize: 50,
+    };
+  }
+
+  // ── Align glow to current subject position ──
+  function alignGlowToSubject() {
+    setData(prev => ({
+      ...prev,
+      glowPosX: Math.min(85, Math.max(50, 50 + prev.photoPosX / 8)),
+      glowPosY: Math.min(50, Math.max(20, 35 + prev.photoPosY / 12)),
+      glowSize: 42,
+      subjectGlowOpacity: 35,
+      subjectGlowSize: 35,
+      isModified: true,
+    }));
+  }
+
+  // ── Apply edge preset ──
+  function applyEdgePreset(preset: EdgePreset) {
+    const config = EDGE_PRESETS[preset];
+    setData(prev => ({
+      ...prev,
+      edgeExpand: config.edgeExpand,
+      edgeSoftness: config.edgeSoftness,
+      edgeFeather: config.edgeFeather,
+      edgeCleanup: config.edgeCleanup,
+      edgePreset: preset,
+      isModified: true,
+    }));
+  }
 
   const applyPreset = (templateId: string) => {
     const template = getTemplate(templateId);
@@ -498,11 +573,54 @@ export default function CoverStudioPage() {
             {/* Edge refinement controls (only when removed or transparent) */}
             {(data.subjectMode === 'removed' || data.subjectMode === 'transparent') && (
               <div className="space-y-3 pt-2 border-t border-white/6">
-                <span className="text-[10px] font-body text-white/40 uppercase tracking-wide">{t('coverStudio.edgeSoftness')}</span>
-                <Slider label={t('coverStudio.edgeSoftness')} value={data.edgeSoftness} min={0} max={10} step={1} onChange={v => set('edgeSoftness', v)} disabled={locked} />
-                <Slider label={t('coverStudio.edgeFeather')} value={data.edgeFeather} min={0} max={10} step={1} onChange={v => set('edgeFeather', v)} disabled={locked} />
-                <Slider label={t('coverStudio.edgeExpand')} value={data.edgeExpand} min={-5} max={5} step={1} onChange={v => set('edgeExpand', v)} disabled={locked} />
-                <Slider label={t('coverStudio.edgeCleanup')} value={data.edgeCleanup} min={0} max={5} step={1} onChange={v => set('edgeCleanup', v)} disabled={locked} />
+                <span className="text-[10px] font-body text-white/40 uppercase tracking-wide">{t('coverStudio.edgePresets')}</span>
+                <div className="flex gap-2 flex-wrap">
+                  {(['clean', 'hair-soft', 'dark-clothing'] as EdgePreset[]).map(preset => (
+                    <button key={preset} type="button" disabled={locked}
+                      onClick={() => applyEdgePreset(preset)}
+                      className={`px-3 py-2 rounded-lg border text-xs font-body font-medium transition-all ${
+                        data.edgePreset === preset
+                          ? 'bg-ember-500/12 border-ember-500/30 text-ember-300'
+                          : 'bg-white/[0.03] border-white/8 text-white/35 hover:text-white/60 hover:border-white/15'
+                      }`}>
+                      {t(`coverStudio.preset_${preset.replace('-', '_')}`)}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Before/After preview toggle */}
+                {data.subjectMode === 'removed' && data.photo && (
+                  <div className="flex gap-2">
+                    <button type="button"
+                      onClick={() => setPreviewMode('original')}
+                      className={`flex-1 px-3 py-1.5 rounded-lg text-xs font-body font-medium transition-all ${
+                        previewMode === 'original' ? 'bg-white/10 text-white' : 'bg-white/[0.03] text-white/40 hover:text-white/60'
+                      }`}>
+                      {t('coverStudio.previewOriginal')}
+                    </button>
+                    <button type="button"
+                      onClick={() => setPreviewMode('removed')}
+                      className={`flex-1 px-3 py-1.5 rounded-lg text-xs font-body font-medium transition-all ${
+                        previewMode === 'removed' ? 'bg-white/10 text-white' : 'bg-white/[0.03] text-white/40 hover:text-white/60'
+                      }`}>
+                      {t('coverStudio.previewRemoved')}
+                    </button>
+                  </div>
+                )}
+
+                {/* Advanced edge controls */}
+                <details className="group">
+                  <summary className="cursor-pointer text-[10px] font-body text-white/40 uppercase tracking-wide hover:text-white/60 transition-colors flex items-center gap-1">
+                    <ChevronDown className="w-3 h-3 group-open:rotate-180 transition-transform" />
+                    {t('coverStudio.advancedEdges')}
+                  </summary>
+                  <div className="space-y-3 pt-2">
+                    <Slider label={t('coverStudio.edgeSoftness')} value={data.edgeSoftness} min={0} max={10} step={1} onChange={v => { set('edgeSoftness', v); set('edgePreset', 'custom'); }} disabled={locked} />
+                    <Slider label={t('coverStudio.edgeFeather')} value={data.edgeFeather} min={0} max={10} step={1} onChange={v => { set('edgeFeather', v); set('edgePreset', 'custom'); }} disabled={locked} />
+                    <Slider label={t('coverStudio.edgeExpand')} value={data.edgeExpand} min={-5} max={5} step={1} onChange={v => { set('edgeExpand', v); set('edgePreset', 'custom'); }} disabled={locked} />
+                    <Slider label={t('coverStudio.edgeCleanup')} value={data.edgeCleanup} min={0} max={5} step={1} onChange={v => { set('edgeCleanup', v); set('edgePreset', 'custom'); }} disabled={locked} />
+                  </div>
+                </details>
               </div>
             )}
 
@@ -514,6 +632,11 @@ export default function CoverStudioPage() {
             <Slider label="Schaduw" value={data.subjectShadow} min={0} max={80} step={1} unit="px" onChange={v => set('subjectShadow', v)} disabled={locked} />
             <Slider label="Rim light intensiteit" value={data.rimLightIntensity} min={0} max={100} step={1} unit="%" onChange={v => set('rimLightIntensity', v)} disabled={locked} />
             <ColorField label="Rim light kleur" value={data.rimLightColor} onChange={v => set('rimLightColor', v)} disabled={locked} />
+            {/* Align glow to person */}
+            <button type="button" disabled={locked} onClick={alignGlowToSubject}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-white/10 text-white/40 hover:text-white/70 hover:border-white/20 text-xs font-body font-medium transition-all">
+              <Sparkles className="w-3.5 h-3.5" /> {t('coverStudio.alignGlow')}
+            </button>
             <button type="button" disabled={locked} onClick={resetPhoto} className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-white/10 text-white/40 hover:text-white/70 hover:border-white/20 text-xs font-body font-medium transition-all">
               <RotateCcw className="w-3.5 h-3.5" /> Foto resetten
             </button>

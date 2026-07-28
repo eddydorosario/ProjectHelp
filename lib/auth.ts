@@ -32,6 +32,25 @@ export async function signOut(): Promise<void> {
   await supabase.auth.signOut();
 }
 
+// ─── Password reset ────────────────────────────────────────────────────────────
+
+const RESET_REDIRECT_URL =
+  typeof window !== 'undefined'
+    ? `${window.location.origin}/admin/new-password`
+    : '/admin/new-password';
+
+export async function requestPasswordReset(email: string): Promise<{ error: string | null }> {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: RESET_REDIRECT_URL,
+  });
+  return { error: error?.message ?? null };
+}
+
+export async function updateNewPassword(newPassword: string): Promise<{ error: string | null }> {
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  return { error: error?.message ?? null };
+}
+
 // ─── User profile ─────────────────────────────────────────────────────────────
 
 export async function getCurrentUserProfile(): Promise<UserProfile | null> {
