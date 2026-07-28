@@ -175,6 +175,7 @@ export default function HelpWallPage() {
           onLike={handleLike}
           onOpen={(p) => setOpenPost(p)}
           isPaused={!!openPost}
+          openPostId={openPost?.id ?? null}
         />
       </section>
 
@@ -200,14 +201,14 @@ export default function HelpWallPage() {
         liked={openPost ? likedIds.has(openPost.id) : false}
         saved={false}
         labels={{
-          gaveHope: t('helpwall.card.gaveHope'),
-          save: t('helpwall.card.save'),
-          unsave: t('helpwall.card.unsave'),
-          share: t('helpwall.card.share'),
-          close: t('helpwall.card.close'),
-          hopeConfirm: t('helpwall.card.hopeConfirm'),
-          originalLanguage: t('helpwall.card.originalLanguage'),
-          shareCopied: t('helpwall.card.shareCopied'),
+          gaveHope: t('helpwall.overlay.gaveHope'),
+          save: t('helpwall.overlay.save'),
+          unsave: t('helpwall.overlay.unsave'),
+          share: t('helpwall.overlay.share'),
+          close: t('helpwall.overlay.close'),
+          hopeConfirm: t('helpwall.overlay.hopeConfirm'),
+          originalLanguage: t('helpwall.overlay.originalLanguage'),
+          shareCopied: t('helpwall.shareCopied'),
         }}
         onClose={() => setOpenPost(null)}
         onLike={() => openPost && handleLike(openPost.id)}

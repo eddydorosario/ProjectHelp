@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Heart, Bookmark, Share2, X, MapPin, Globe } from 'lucide-react';
+import { Heart, X, MapPin, Globe } from 'lucide-react';
 import type { HelpWallPost } from '@/lib/types';
 
 export function HelpWallOverlay({
@@ -65,6 +65,14 @@ export function HelpWallOverlay({
     return () => window.removeEventListener('keydown', handler);
   }, [post]);
 
+  // Lock body scroll while open
+  useEffect(() => {
+    if (!post) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, [post]);
+
   // Swipe down to close on mobile
   const touchStartY = useRef(0);
   function onTouchStart(e: React.TouchEvent) { touchStartY.current = e.touches[0].clientY; }
@@ -77,37 +85,59 @@ export function HelpWallOverlay({
     <AnimatePresence>
       {post && (
         <>
+          {/* Backdrop: dim + blur, not fully black */}
           <motion.div
-            className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md"
+            className="fixed inset-0 z-50"
+            style={{ background: 'rgba(6,8,14,0.82)', backdropFilter: 'blur(6px)' }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.35 }}
             onClick={onClose}
           />
+          {/* Vignette around card */}
+          <motion.div
+            className="fixed inset-0 z-50 pointer-events-none flex items-center justify-center"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.35 }}
+          >
+            <div
+              className="w-[680px] h-[680px] rounded-full"
+              style={{ background: 'radial-gradient(circle, transparent 38%, rgba(0,0,0,0.35) 100%)' }}
+            />
+          </motion.div>
+          {/* Card container */}
           <motion.div
             className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
             onClick={onClose}
             onTouchStart={onTouchStart}
             onTouchEnd={onTouchEnd}
           >
             <motion.div
+              layoutId={`hw-card-${post.id}`}
               ref={containerRef}
-              className="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl"
-              initial={{ scale: 0.9, y: 60 }}
+              className="relative w-full sm:max-w-[640px] lg:max-w-[760px] max-h-[94vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl"
+              initial={false}
               animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.92, y: 30 }}
-              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              exit={{ scale: 0.96, y: 20 }}
+              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
               onClick={e => e.stopPropagation()}
               style={{
-                background: 'linear-gradient(135deg, #0a0d18 0%, #0e1225 100%)',
-                boxShadow: '0 0 0 1px rgba(255,255,255,0.07), 0 40px 100px rgba(0,0,0,0.7), 0 0 60px rgba(255,209,0,0.07)',
+                background: 'linear-gradient(160deg, #0d1018 0%, #0a0c14 100%)',
+                border: '1px solid rgba(255,255,255,0.08)',
+                boxShadow: '0 0 0 1px rgba(255,255,255,0.04), 0 40px 120px rgba(0,0,0,0.75), 0 0 80px rgba(255,180,40,0.06)',
               }}
             >
-              {/* Inner nebula */}
-              <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse at 30% 25%, rgba(255,209,0,0.05) 0%, transparent 55%)' }} />
+              {/* Inner highlight */}
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-px" style={{ background: 'linear-gradient(to right, transparent, rgba(255,255,255,0.08), transparent)' }} />
+              {/* Warm glow */}
+              <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse at 30% 20%, rgba(255,180,40,0.04) 0%, transparent 55%)' }} />
 
               {/* Mobile swipe handle */}
               <div className="sm:hidden flex justify-center pt-3 pb-1">
@@ -115,17 +145,26 @@ export function HelpWallOverlay({
               </div>
 
               {post.image_url && (
-                <div className="relative aspect-video overflow-hidden">
+                <div className="relative aspect-video overflow-hidden sm:rounded-t-3xl">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={post.image_url} alt="" className="w-full h-full object-cover" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0a0d18] via-transparent to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0d1018] via-transparent to-transparent" />
                 </div>
               )}
 
-              <div className="relative z-10 p-6 sm:p-8">
-                {/* Location + language info */}
+              <div className="relative z-10 p-6 sm:p-8 lg:p-10">
+                {/* Quote — primary focus */}
+                <blockquote className="font-body text-lg sm:text-xl lg:text-2xl font-medium text-white/90 leading-[1.65] mb-6">
+                  &ldquo;{post.message}&rdquo;
+                </blockquote>
+
+                {/* Author — secondary, ~30-40% smaller */}
+                <p className="text-xs sm:text-sm font-semibold text-white/55 font-body mb-0.5">— {post.author_name}</p>
+                {post.organization && <p className="text-[11px] sm:text-xs text-white/30 font-body mb-3">{post.organization}</p>}
+
+                {/* Metadata only when available */}
                 {(post.city || post.country_code || post.original_language) && (
-                  <div className="flex flex-wrap items-center gap-3 mb-5 text-[10px] text-white/30 font-body">
+                  <div className="flex flex-wrap items-center gap-4 mt-4 text-[10px] text-white/30 font-body">
                     {(post.city || post.country_code) && (
                       <div className="flex items-center gap-1">
                         <MapPin className="w-3 h-3" />
@@ -141,25 +180,22 @@ export function HelpWallOverlay({
                   </div>
                 )}
 
-                <blockquote className="font-body text-xl sm:text-2xl font-medium text-white/88 leading-relaxed mb-6">
-                  &ldquo;{post.message}&rdquo;
-                </blockquote>
+                {/* Elegant separation line */}
+                <div className="mt-6 pt-5 border-t border-white/[0.06]" />
 
-                <p className="text-sm font-semibold text-white/58 font-body mb-0.5">— {post.author_name}</p>
-                {post.organization && <p className="text-xs text-white/28 font-body mb-2">{post.organization}</p>}
-
-                {/* Actions */}
-                <div className="flex flex-wrap items-center gap-3 mt-6 pt-5 border-t border-white/[0.06]">
+                {/* Actions: heart + close */}
+                <div className="flex items-center gap-3">
                   <button
                     onClick={onLike}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-xl border font-body font-medium text-sm transition-all duration-200 ${
+                    aria-label={labels.gaveHope}
+                    className={`flex items-center gap-2 px-5 py-2.5 rounded-xl border font-body font-medium text-sm transition-all duration-200 ${
                       liked
-                        ? 'bg-rose-500/15 border-rose-500/35 text-rose-400 shadow-[0_0_14px_rgba(244,63,94,0.18)]'
-                        : 'border-white/[0.08] text-white/40 hover:border-rose-500/30 hover:text-rose-400 hover:bg-rose-500/[0.07]'
+                        ? 'bg-rose-500/18 border-rose-500/40 text-rose-300 shadow-[0_0_16px_rgba(244,63,94,0.22)]'
+                        : 'border-white/[0.12] text-white/55 hover:border-rose-500/35 hover:text-rose-300 hover:bg-rose-500/[0.08]'
                     }`}
                   >
                     <motion.span animate={liked ? { scale: [1, 1.4, 1] } : { scale: 1 }} transition={{ duration: 0.35, ease: 'backOut' }}>
-                      <Heart className={`w-4 h-4 ${liked ? 'fill-rose-400' : ''}`} />
+                      <Heart className={`w-4 h-4 ${liked ? 'fill-rose-400 text-rose-400' : ''}`} />
                     </motion.span>
                     {labels.gaveHope}
                   </button>
@@ -167,15 +203,12 @@ export function HelpWallOverlay({
                   {onToggleSave && (
                     <button
                       onClick={onToggleSave}
-                      className={`flex items-center gap-2 px-4 py-2 rounded-xl border font-body font-medium text-sm transition-all duration-200 ${
+                      className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border font-body font-medium text-sm transition-all duration-200 ${
                         saved
                           ? 'bg-help-500/15 border-help-500/35 text-help-400 shadow-[0_0_14px_rgba(255,209,0,0.18)]'
-                          : 'border-white/[0.08] text-white/40 hover:border-help-500/30 hover:text-help-400 hover:bg-help-500/[0.07]'
+                          : 'border-white/[0.12] text-white/45 hover:border-help-500/30 hover:text-help-400 hover:bg-help-500/[0.07]'
                       }`}
                     >
-                      <motion.span animate={saved ? { scale: [1, 1.35, 1] } : { scale: 1 }} transition={{ duration: 0.3, ease: 'backOut' }}>
-                        <Bookmark className={`w-4 h-4 ${saved ? 'fill-help-400' : ''}`} />
-                      </motion.span>
                       {saved ? labels.unsave : labels.save}
                     </button>
                   )}
@@ -183,23 +216,24 @@ export function HelpWallOverlay({
                   {onShare && (
                     <button
                       onClick={onShare}
-                      className="flex items-center gap-2 px-4 py-2 rounded-xl border border-white/[0.08] text-white/40 hover:text-white/70 hover:border-white/20 font-body text-sm transition-all"
+                      className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-white/[0.12] text-white/45 hover:text-white/70 hover:border-white/20 font-body text-sm transition-all"
                     >
-                      <Share2 className="w-4 h-4" />
                       {shareCopied ? labels.shareCopied : labels.share}
                     </button>
                   )}
 
+                  {/* Close — circular, clear hover, doesn't compete */}
                   <button
                     ref={closeBtnRef}
                     onClick={onClose}
                     aria-label={labels.close}
-                    className="ml-auto w-9 h-9 flex items-center justify-center rounded-xl border border-white/[0.07] text-white/28 hover:text-white/68 transition-all"
+                    className="ml-auto w-10 h-10 flex items-center justify-center rounded-full border border-white/[0.1] text-white/40 hover:text-white/80 hover:border-white/25 hover:bg-white/[0.06] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-help-500/40"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
 
+                {/* Hope confirmation */}
                 {liked && (
                   <motion.p
                     initial={{ opacity: 0, y: -4 }}
