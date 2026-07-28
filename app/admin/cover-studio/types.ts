@@ -9,6 +9,53 @@ export type BadgeStyle = 'pill' | 'underline' | 'solid' | 'none';
 export type PreviewZoom = '50' | '75' | '100' | 'fit';
 export type SubjectMode = 'original' | 'transparent' | 'remove';
 export type TemplateCategory = 'hidden-battle' | 'video-story' | 'workshop' | 'event' | 'podcast' | 'social';
+export type TextTransform = 'none' | 'uppercase' | 'lowercase' | 'capitalize';
+export type LogoAlign = 'left' | 'center' | 'right';
+export type DecorativeStyle = 'horizontal' | 'vertical' | 'quote-marks' | 'divider';
+
+// ─── Layer system (Phase 5) ───────────────────────────────────────────────────
+
+export type LayerId =
+  | 'background' | 'glow' | 'subject' | 'headline' | 'subheadline'
+  | 'quote' | 'name' | 'category' | 'decorative' | 'logo';
+
+export interface LayerState {
+  visible: boolean;
+  locked: boolean;
+}
+
+export const LAYER_ORDER: LayerId[] = [
+  'background', 'glow', 'subject', 'headline', 'subheadline',
+  'quote', 'name', 'category', 'decorative', 'logo',
+];
+
+export const LAYER_META: Record<LayerId, { label: string; icon: string }> = {
+  background:   { label: 'Achtergrond',  icon: 'Layers' },
+  glow:         { label: 'Gloed',        icon: 'Sun' },
+  subject:      { label: 'Onderwerp',    icon: 'Focus' },
+  headline:     { label: 'Headline',     icon: 'Type' },
+  subheadline: { label: 'Subheadline',  icon: 'Type' },
+  quote:        { label: 'Quote',        icon: 'Quote' },
+  name:         { label: 'Naam',         icon: 'User' },
+  category:     { label: 'Categorie',    icon: 'Tag' },
+  decorative:   { label: 'Decoratie',    icon: 'Minus' },
+  logo:         { label: 'Logo',         icon: 'Image' },
+};
+
+export const DEFAULT_LAYERS: Record<LayerId, LayerState> = {
+  background:   { visible: true,  locked: false },
+  glow:         { visible: true,  locked: false },
+  subject:      { visible: true,  locked: false },
+  headline:     { visible: true,  locked: false },
+  subheadline: { visible: true,  locked: false },
+  quote:        { visible: true,  locked: false },
+  name:         { visible: true,  locked: false },
+  category:     { visible: true,  locked: false },
+  decorative:   { visible: true,  locked: false },
+  logo:         { visible: true,  locked: false },
+};
+
+// ─── Cover data ───────────────────────────────────────────────────────────────
 
 export interface CoverData {
   // Content (Phase 1)
@@ -64,6 +111,26 @@ export interface CoverData {
   // Template state (Phase 4)
   templateId: string;
   isModified: boolean;
+  // Layer system (Phase 5)
+  layers: Record<LayerId, LayerState>;
+  // Text transforms & shadow (Phase 5)
+  headlineColor: string;
+  headlineTransform: TextTransform;
+  headlineTextShadow: number;
+  subheadlineTransform: TextTransform;
+  quoteTransform: TextTransform;
+  // Subject opacity (Phase 5)
+  subjectOpacity: number;
+  // Logo layer (Phase 5)
+  logoSize: number;
+  logoOpacity: number;
+  logoAlign: LogoAlign;
+  logoBottom: boolean;
+  // Decorative layer (Phase 5)
+  decorativeStyle: DecorativeStyle;
+  decorativeColor: string;
+  decorativeOpacity: number;
+  decorativeThickness: number;
 }
 
 // Keys that represent content (not design) — changing these does NOT mark as modified
@@ -71,8 +138,11 @@ export const CONTENT_KEYS = new Set<string>([
   'photo', 'name', 'titleLine1', 'titleLine2', 'subtitle', 'quote',
 ]);
 
-// Design fields = everything except content + templateId + isModified
-export type DesignFields = Omit<CoverData, 'photo' | 'name' | 'titleLine1' | 'titleLine2' | 'subtitle' | 'quote' | 'templateId' | 'isModified'>;
+// Design fields = everything except content + templateId + isModified + layers
+export type DesignFields = Omit<CoverData,
+  'photo' | 'name' | 'titleLine1' | 'titleLine2' | 'subtitle' | 'quote'
+  | 'templateId' | 'isModified' | 'layers'
+>;
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -115,6 +185,20 @@ export const DESIGN_DEFAULTS: DesignFields = {
   vignetteIntensity: 30,
   grainIntensity: 10,
   smokeToggle: false,
+  headlineColor: '#ffffff',
+  headlineTransform: 'none',
+  headlineTextShadow: 0,
+  subheadlineTransform: 'none',
+  quoteTransform: 'none',
+  subjectOpacity: 100,
+  logoSize: 8,
+  logoOpacity: 80,
+  logoAlign: 'left',
+  logoBottom: true,
+  decorativeStyle: 'horizontal',
+  decorativeColor: '#f97316',
+  decorativeOpacity: 40,
+  decorativeThickness: 2,
 };
 
 export const EMPTY: CoverData = {
@@ -122,6 +206,7 @@ export const EMPTY: CoverData = {
   ...DESIGN_DEFAULTS,
   templateId: '',
   isModified: false,
+  layers: { ...DEFAULT_LAYERS },
 };
 
 export const ACCENTS: Record<AccentColor, { hex: string; bg: string; border: string; text: string; dot: string; bar: string }> = {
@@ -163,4 +248,13 @@ export const hexToRgba = (hex: string, alpha: number): string => {
   const g = parseInt(hex.slice(3, 5), 16);
   const b = parseInt(hex.slice(5, 7), 16);
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+};
+
+export const applyTransform = (text: string, transform: TextTransform): string => {
+  switch (transform) {
+    case 'uppercase':  return text.toUpperCase();
+    case 'lowercase':  return text.toLowerCase();
+    case 'capitalize': return text.replace(/\b\w/g, c => c.toUpperCase());
+    default:           return text;
+  }
 };

@@ -1,6 +1,7 @@
 import type {
   LayoutPreset, GradientDir, AccentColor, BadgeStyle,
-  TemplateCategory, SubjectMode, DesignFields,
+  TemplateCategory, SubjectMode, DesignFields, LayerId, LayerState,
+  TextTransform, LogoAlign, DecorativeStyle,
 } from '@/app/admin/cover-studio/types';
 
 // ─── Template type ───────────────────────────────────────────────────────────
@@ -17,8 +18,12 @@ export interface CoverTemplate {
     outerMargin: number;
     titleSafeZone: number;
     quoteSafeZone: number;
+    logoSafeZone: number;
+    subjectSafeZone: number;
   };
   supportedFields: string[];
+  layerOrder: LayerId[];
+  layerDefaults: Partial<Record<LayerId, LayerState>>;
   backgroundStyle: {
     bgColor: string;
     glowColor: string;
@@ -37,6 +42,26 @@ export interface CoverTemplate {
     rimLightColor: string;
     subjectGlowSize: number;
     subjectGlowOpacity: number;
+    subjectOpacity: number;
+  };
+  textRules: {
+    headlineColor: string;
+    headlineTransform: TextTransform;
+    headlineTextShadow: number;
+    subheadlineTransform: TextTransform;
+    quoteTransform: TextTransform;
+  };
+  logoStyle: {
+    logoSize: number;
+    logoOpacity: number;
+    logoAlign: LogoAlign;
+    logoBottom: boolean;
+  };
+  decorativeStyle: {
+    decorativeStyle: DecorativeStyle;
+    decorativeColor: string;
+    decorativeOpacity: number;
+    decorativeThickness: number;
   };
 }
 
@@ -86,8 +111,21 @@ export const TEMPLATES: CoverTemplate[] = [
       photoPosY: 0,
       photoRotate: 0,
     },
-    safeAreaSettings: { outerMargin: 5, titleSafeZone: 40, quoteSafeZone: 12 },
+    safeAreaSettings: { outerMargin: 5, titleSafeZone: 40, quoteSafeZone: 12, logoSafeZone: 8, subjectSafeZone: 60 },
     supportedFields: ['name', 'titleLine1', 'titleLine2', 'subtitle', 'quote'],
+    layerOrder: ['background', 'glow', 'subject', 'headline', 'subheadline', 'quote', 'name', 'category', 'decorative', 'logo'],
+    layerDefaults: {
+      background: { visible: true, locked: false },
+      glow: { visible: true, locked: false },
+      subject: { visible: true, locked: false },
+      headline: { visible: true, locked: false },
+      subheadline: { visible: true, locked: false },
+      quote: { visible: true, locked: false },
+      name: { visible: true, locked: false },
+      category: { visible: true, locked: false },
+      decorative: { visible: true, locked: false },
+      logo: { visible: true, locked: false },
+    },
     backgroundStyle: {
       bgColor: '#060810',
       glowColor: '#f97316',
@@ -106,6 +144,26 @@ export const TEMPLATES: CoverTemplate[] = [
       rimLightColor: '#f97316',
       subjectGlowSize: 45,
       subjectGlowOpacity: 40,
+      subjectOpacity: 100,
+    },
+    textRules: {
+      headlineColor: '#ffffff',
+      headlineTransform: 'none',
+      headlineTextShadow: 20,
+      subheadlineTransform: 'none',
+      quoteTransform: 'none',
+    },
+    logoStyle: {
+      logoSize: 8,
+      logoOpacity: 80,
+      logoAlign: 'left',
+      logoBottom: true,
+    },
+    decorativeStyle: {
+      decorativeStyle: 'horizontal',
+      decorativeColor: '#f97316',
+      decorativeOpacity: 40,
+      decorativeThickness: 2,
     },
   },
   {
@@ -140,8 +198,21 @@ export const TEMPLATES: CoverTemplate[] = [
       photoPosY: 0,
       photoRotate: 0,
     },
-    safeAreaSettings: { outerMargin: 5, titleSafeZone: 40, quoteSafeZone: 12 },
+    safeAreaSettings: { outerMargin: 5, titleSafeZone: 40, quoteSafeZone: 12, logoSafeZone: 8, subjectSafeZone: 60 },
     supportedFields: ['name', 'titleLine1', 'titleLine2', 'subtitle', 'quote'],
+    layerOrder: ['background', 'glow', 'subject', 'headline', 'subheadline', 'quote', 'name', 'category', 'decorative', 'logo'],
+    layerDefaults: {
+      background: { visible: true, locked: false },
+      glow: { visible: true, locked: false },
+      subject: { visible: true, locked: false },
+      headline: { visible: true, locked: false },
+      subheadline: { visible: true, locked: false },
+      quote: { visible: true, locked: false },
+      name: { visible: true, locked: false },
+      category: { visible: true, locked: false },
+      decorative: { visible: true, locked: false },
+      logo: { visible: true, locked: false },
+    },
     backgroundStyle: {
       bgColor: '#030406',
       glowColor: '#dc2626',
@@ -160,6 +231,26 @@ export const TEMPLATES: CoverTemplate[] = [
       rimLightColor: '#dc2626',
       subjectGlowSize: 35,
       subjectGlowOpacity: 30,
+      subjectOpacity: 100,
+    },
+    textRules: {
+      headlineColor: '#ffffff',
+      headlineTransform: 'uppercase',
+      headlineTextShadow: 30,
+      subheadlineTransform: 'uppercase',
+      quoteTransform: 'none',
+    },
+    logoStyle: {
+      logoSize: 7,
+      logoOpacity: 70,
+      logoAlign: 'left',
+      logoBottom: true,
+    },
+    decorativeStyle: {
+      decorativeStyle: 'vertical',
+      decorativeColor: '#dc2626',
+      decorativeOpacity: 50,
+      decorativeThickness: 3,
     },
   },
   {
@@ -194,8 +285,21 @@ export const TEMPLATES: CoverTemplate[] = [
       photoPosY: 0,
       photoRotate: 0,
     },
-    safeAreaSettings: { outerMargin: 5, titleSafeZone: 40, quoteSafeZone: 12 },
+    safeAreaSettings: { outerMargin: 5, titleSafeZone: 40, quoteSafeZone: 12, logoSafeZone: 8, subjectSafeZone: 60 },
     supportedFields: ['name', 'titleLine1', 'titleLine2', 'subtitle', 'quote'],
+    layerOrder: ['background', 'glow', 'subject', 'headline', 'subheadline', 'quote', 'name', 'category', 'decorative', 'logo'],
+    layerDefaults: {
+      background: { visible: true, locked: false },
+      glow: { visible: true, locked: false },
+      subject: { visible: true, locked: false },
+      headline: { visible: true, locked: false },
+      subheadline: { visible: true, locked: false },
+      quote: { visible: true, locked: false },
+      name: { visible: true, locked: false },
+      category: { visible: true, locked: false },
+      decorative: { visible: true, locked: false },
+      logo: { visible: true, locked: false },
+    },
     backgroundStyle: {
       bgColor: '#0a0a0f',
       glowColor: '#facc15',
@@ -214,6 +318,26 @@ export const TEMPLATES: CoverTemplate[] = [
       rimLightColor: '#facc15',
       subjectGlowSize: 55,
       subjectGlowOpacity: 50,
+      subjectOpacity: 100,
+    },
+    textRules: {
+      headlineColor: '#ffffff',
+      headlineTransform: 'none',
+      headlineTextShadow: 10,
+      subheadlineTransform: 'none',
+      quoteTransform: 'none',
+    },
+    logoStyle: {
+      logoSize: 9,
+      logoOpacity: 85,
+      logoAlign: 'center',
+      logoBottom: true,
+    },
+    decorativeStyle: {
+      decorativeStyle: 'divider',
+      decorativeColor: '#facc15',
+      decorativeOpacity: 30,
+      decorativeThickness: 1,
     },
   },
 ];
@@ -226,10 +350,14 @@ export function getTemplate(id: string): CoverTemplate | undefined {
 
 // ─── Helper: apply template defaults to design ────────────────────────────────
 
-export function applyTemplate(template: CoverTemplate): Partial<DesignFields> {
+export function applyTemplate(template: CoverTemplate): Partial<DesignFields> & { layers: Record<LayerId, LayerState> } {
   return {
     ...template.defaults,
     ...template.backgroundStyle,
     ...template.subjectStyle,
+    ...template.textRules,
+    ...template.logoStyle,
+    ...template.decorativeStyle,
+    layers: { ...(template.layerDefaults as Record<LayerId, LayerState>) },
   };
 }

@@ -4,14 +4,19 @@ import { useState, useRef, useCallback } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import AdminShell from '@/components/admin/AdminShell';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
-import AdminCard from '@/components/admin/AdminCard';
 import { AdminField, AdminInput, AdminTextarea } from '@/components/admin/AdminField';
-import { Upload, X, Image as ImageIcon, Frame, AlignLeft, AlignCenter, AlignRight, Palette, Type, Focus, RotateCcw, Maximize2, FileSliders as Sliders, ChevronDown, Layers, Sun, Sparkles, Wand as Wand2, Check, Lock } from 'lucide-react';
+import {
+  Upload, X, Image as ImageIcon, Frame, AlignLeft, AlignCenter, AlignRight,
+  Palette, Type, Focus, RotateCcw, Maximize2, Sliders as SlidersIcon,
+  ChevronDown, Layers as LayersIcon, Sun, Sparkles, Wand2, Check, Lock,
+  Eye, EyeOff, User, Tag, Minus, Quote,
+} from 'lucide-react';
 import {
   type CoverData, type LayoutPreset, type GradientDir, type AccentColor,
   type TitleSize, type BadgeStyle, type PreviewZoom, type SubjectMode,
+  type LayerId, type TextTransform, type LogoAlign, type DecorativeStyle,
   EMPTY, DESIGN_DEFAULTS, ACCENTS, TITLE_SIZE_LABELS, LAYOUT_PRESETS,
-  PLACEHOLDERS, CONTENT_KEYS,
+  PLACEHOLDERS, CONTENT_KEYS, LAYER_ORDER, LAYER_META,
 } from './types';
 import { TEMPLATES, TEMPLATE_CATEGORIES, getTemplate, applyTemplate } from '@/lib/cover-studio/templates';
 import CoverPreview from './CoverPreview';
@@ -19,15 +24,16 @@ import CoverPreview from './CoverPreview';
 // ─── UI helpers ──────────────────────────────────────────────────────────────
 
 function OptionButton<T extends string>({
-  value, current, onClick, children, title,
+  value, current, onClick, children, title, disabled,
 }: {
-  value: T; current: T; onClick: (v: T) => void; children: React.ReactNode; title?: string;
+  value: T; current: T; onClick: (v: T) => void; children: React.ReactNode; title?: string; disabled?: boolean;
 }) {
   const active = value === current;
   return (
-    <button type="button" title={title} onClick={() => onClick(value)}
+    <button type="button" title={title} disabled={disabled} onClick={() => !disabled && onClick(value)}
       className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-body font-medium transition-all duration-200 ${
-        active ? 'bg-ember-500/12 border-ember-500/30 text-ember-300'
+        disabled ? 'border-white/5 opacity-40 cursor-not-allowed'
+        : active ? 'bg-ember-500/12 border-ember-500/30 text-ember-300'
         : 'bg-white/[0.03] border-white/8 text-white/35 hover:text-white/60 hover:border-white/15'
       }`}>
       {children}
@@ -35,19 +41,35 @@ function OptionButton<T extends string>({
   );
 }
 
-function Slider({ label, value, min, max, step = 1, unit = '', onChange }: {
+function Slider({ label, value, min, max, step = 1, unit = '', onChange, disabled }: {
   label: string; value: number; min: number; max: number; step?: number; unit?: string;
-  onChange: (v: number) => void;
+  onChange: (v: number) => void; disabled?: boolean;
 }) {
   return (
-    <div className="space-y-1.5">
+    <div className={`space-y-1.5 ${disabled ? 'opacity-40' : ''}`}>
       <div className="flex items-center justify-between">
         <span className="text-[10px] font-body text-white/40 uppercase tracking-wide">{label}</span>
         <span className="text-[10px] font-body text-white/30 tabular-nums">{value}{unit}</span>
       </div>
-      <input type="range" min={min} max={max} step={step} value={value}
+      <input type="range" min={min} max={max} step={step} value={value} disabled={disabled}
         onChange={e => onChange(parseFloat(e.target.value))}
         className="w-full accent-ember-500 h-1.5 cursor-pointer" />
+    </div>
+  );
+}
+
+function ColorField({ label, value, onChange, disabled }: {
+  label: string; value: string; onChange: (v: string) => void; disabled?: boolean;
+}) {
+  return (
+    <div className={`space-y-1.5 ${disabled ? 'opacity-40' : ''}`}>
+      <span className="text-[10px] font-body text-white/40 uppercase tracking-wide">{label}</span>
+      <div className="flex items-center gap-2">
+        <input type="color" value={value} onChange={e => onChange(e.target.value)} disabled={disabled}
+          className="w-10 h-10 rounded-lg border border-white/10 cursor-pointer bg-transparent" />
+        <input type="text" value={value} onChange={e => onChange(e.target.value)} disabled={disabled}
+          className="flex-1 px-3 py-2 rounded-lg bg-white/[0.03] border border-white/8 text-xs font-body text-white/70 focus:outline-none focus:border-ember-500/30" />
+      </div>
     </div>
   );
 }
@@ -70,37 +92,28 @@ function LayoutThumb({ id, active }: { id: LayoutPreset; active: boolean }) {
 
 // ─── Accordion section ────────────────────────────────────────────────────────
 
-type SectionId = 'content' | 'photo' | 'style' | 'typography' | 'background' | 'subject' | 'guides' | 'templates';
+type SectionId = 'content' | 'layers' | 'photo' | 'style' | 'typography' | 'background' | 'subject' | 'guides' | 'templates';
 
 function AccordionSection({
-  id, icon: Icon, label, isOpen, onToggle, children,
+  id, icon: Icon, label, isOpen, onToggle, children, badge,
 }: {
-  id: SectionId; icon: React.ElementType; label: string; isOpen: boolean; onToggle: (id: SectionId) => void; children: React.ReactNode;
+  id: SectionId; icon: React.ElementType; label: string; isOpen: boolean; onToggle: (id: SectionId) => void; children: React.ReactNode; badge?: string;
 }) {
   return (
     <div className="border-b border-white/6 last:border-b-0">
-      <button
-        type="button"
-        onClick={() => onToggle(id)}
-        className={`w-full flex items-center justify-between px-4 py-3.5 text-left transition-colors ${
-          isOpen ? 'bg-white/[0.03]' : 'hover:bg-white/[0.02]'
-        }`}
-      >
+      <button type="button" onClick={() => onToggle(id)}
+        className={`w-full flex items-center justify-between px-4 py-3.5 text-left transition-colors ${isOpen ? 'bg-white/[0.03]' : 'hover:bg-white/[0.02]'}`}>
         <div className="flex items-center gap-2.5">
           <Icon className={`w-4 h-4 ${isOpen ? 'text-ember-400' : 'text-white/30'}`} />
           <span className={`text-sm font-body font-medium ${isOpen ? 'text-white/80' : 'text-white/50'}`}>{label}</span>
+          {badge && <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-ember-500/15 text-ember-300 font-body">{badge}</span>}
         </div>
         <ChevronDown className={`w-4 h-4 text-white/30 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
       </button>
       <AnimatePresence initial={false}>
         {isOpen && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2, ease: 'easeInOut' }}
-            className="overflow-hidden"
-          >
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2, ease: 'easeInOut' }} className="overflow-hidden">
             <div className="px-4 py-4 space-y-4">{children}</div>
           </motion.div>
         )}
@@ -108,6 +121,21 @@ function AccordionSection({
     </div>
   );
 }
+
+// ─── Layer icon mapping ──────────────────────────────────────────────────────
+
+const LAYER_ICONS: Record<LayerId, React.ElementType> = {
+  background: LayersIcon,
+  glow: Sun,
+  subject: Focus,
+  headline: Type,
+  subheadline: Type,
+  quote: Quote,
+  name: User,
+  category: Tag,
+  decorative: Minus,
+  logo: ImageIcon,
+};
 
 // ─── Main page ────────────────────────────────────────────────────────────────
 
@@ -118,14 +146,22 @@ export default function CoverStudioPage() {
   const [previewZoom, setPreviewZoom] = useState<PreviewZoom>('fit');
   const [fullscreen, setFullscreen] = useState(false);
   const [activeSection, setActiveSection] = useState<SectionId>('content');
+  const [activeLayer, setActiveLayer] = useState<LayerId | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Mark as modified when a design key changes (not content)
   const set = <K extends keyof CoverData>(key: K, value: CoverData[K]) => {
     setData(prev => {
       const isContent = CONTENT_KEYS.has(key as string);
       return { ...prev, [key]: value, isModified: isContent ? prev.isModified : true };
     });
+  };
+
+  const setLayer = (layerId: LayerId, patch: Partial<{ visible: boolean; locked: boolean }>) => {
+    setData(prev => ({
+      ...prev,
+      layers: { ...prev.layers, [layerId]: { ...prev.layers[layerId], ...patch } },
+      isModified: true,
+    }));
   };
 
   const handleFile = useCallback((file: File | undefined) => {
@@ -154,25 +190,18 @@ export default function CoverStudioPage() {
   };
 
   const resetDesign = () => {
-    setData(prev => ({ ...prev, ...DESIGN_DEFAULTS, isModified: false }));
+    setData(prev => ({ ...prev, ...DESIGN_DEFAULTS, layers: { ...prev.layers }, isModified: false }));
   };
 
   const resetPhoto = () => {
     setData(prev => ({ ...prev, photoZoom: 100, photoPosX: 0, photoPosY: 0, photoRotate: 0, isModified: true }));
   };
 
-  // ─── Template actions ──────────────────────────────────────────────────────
-
   const applyPreset = (templateId: string) => {
     const template = getTemplate(templateId);
     if (!template) return;
     const designDefaults = applyTemplate(template);
-    setData(prev => ({
-      ...prev,
-      ...designDefaults,
-      templateId,
-      isModified: false,
-    }));
+    setData(prev => ({ ...prev, ...designDefaults, templateId, isModified: false }));
   };
 
   const restorePreset = () => {
@@ -180,16 +209,241 @@ export default function CoverStudioPage() {
     applyPreset(data.templateId);
   };
 
-  const toggleSection = (id: SectionId) => {
-    setActiveSection(prev => prev === id ? id : id);
-  };
+  const toggleSection = (id: SectionId) => setActiveSection(id);
 
   const zoomScale = previewZoom === 'fit' ? 1 : parseInt(previewZoom) / 100;
   const currentTemplate = data.templateId ? getTemplate(data.templateId) : undefined;
 
+  // ─── Active layer controls ──────────────────────────────────────────────────
+
+  const activeLayerLocked = activeLayer ? data.layers[activeLayer].locked : false;
+
+  const renderActiveLayerControls = (): React.ReactNode => {
+    if (!activeLayer) return null;
+    const locked = activeLayerLocked;
+
+    switch (activeLayer) {
+      case 'background':
+        return (
+          <>
+            <ColorField label="Achtergrondkleur" value={data.bgColor} onChange={v => set('bgColor', v)} disabled={locked} />
+            <Slider label="Vignette intensiteit" value={data.vignetteIntensity} min={0} max={100} step={1} unit="%" onChange={v => set('vignetteIntensity', v)} disabled={locked} />
+            <AdminField label="Gradient richting">
+              <div className="flex gap-2 flex-wrap">
+                {([{ v: 'bottom-up' as GradientDir, l: 'Vanaf onder' }, { v: 'top-down' as GradientDir, l: 'Vanaf boven' }, { v: 'radial' as GradientDir, l: 'Radiaal' }, { v: 'none' as GradientDir, l: 'Vlak' }]).map(o => (
+                  <OptionButton key={o.v} value={o.v} current={data.gradientDir} onClick={v => set('gradientDir', v)} disabled={locked}>{o.l}</OptionButton>
+                ))}
+              </div>
+            </AdminField>
+            <Slider label="Overlay intensiteit" value={data.overlayIntensity} min={0} max={100} step={1} unit="%" onChange={v => set('overlayIntensity', v)} disabled={locked} />
+            <Slider label="Grain intensiteit" value={data.grainIntensity} min={0} max={50} step={1} unit="%" onChange={v => set('grainIntensity', v)} disabled={locked} />
+            <AdminField label="Rook / textuur">
+              <button type="button" disabled={locked} onClick={() => set('smokeToggle', !data.smokeToggle)}
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-body font-medium transition-all ${disabled(locked, data.smokeToggle)}`}>
+                {data.smokeToggle ? 'Aan' : 'Uit'}
+              </button>
+            </AdminField>
+          </>
+        );
+      case 'glow':
+        return (
+          <>
+            <ColorField label="Gloed kleur" value={data.glowColor} onChange={v => set('glowColor', v)} disabled={locked} />
+            <Slider label="Gloed X-positie" value={data.glowPosX} min={0} max={100} step={1} unit="%" onChange={v => set('glowPosX', v)} disabled={locked} />
+            <Slider label="Gloed Y-positie" value={data.glowPosY} min={0} max={100} step={1} unit="%" onChange={v => set('glowPosY', v)} disabled={locked} />
+            <Slider label="Gloed grootte" value={data.glowSize} min={10} max={100} step={1} unit="%" onChange={v => set('glowSize', v)} disabled={locked} />
+            <Slider label="Gloed intensiteit" value={data.glowIntensity} min={0} max={100} step={1} unit="%" onChange={v => set('glowIntensity', v)} disabled={locked} />
+            <Slider label="Subject glow opacity" value={data.subjectGlowOpacity} min={0} max={100} step={1} unit="%" onChange={v => set('subjectGlowOpacity', v)} disabled={locked} />
+            <Slider label="Subject glow grootte" value={data.subjectGlowSize} min={10} max={100} step={1} unit="%" onChange={v => set('subjectGlowSize', v)} disabled={locked} />
+          </>
+        );
+      case 'subject':
+        return (
+          <>
+            <AdminField label="Onderwerp modus">
+              <div className="space-y-2">
+                {([
+                  { v: 'original' as SubjectMode, l: 'Originele foto', d: 'Volledige afbeelding als achtergrond' },
+                  { v: 'transparent' as SubjectMode, l: 'Transparante PNG', d: 'Alpha behouden, achtergrond zichtbaar' },
+                  { v: 'remove' as SubjectMode, l: 'Achtergrond verwijderen — binnenkort', d: 'Lokale browser-side verwijdering (coming soon)' },
+                ]).map(o => (
+                  <button key={o.v} type="button" disabled={o.v === 'remove' || locked}
+                    onClick={() => o.v !== 'remove' && set('subjectMode', o.v)}
+                    className={`w-full text-left p-3 rounded-lg border transition-all ${o.v === 'remove' ? 'border-white/5 opacity-40 cursor-not-allowed' : data.subjectMode === o.v ? 'border-ember-500/30 bg-ember-500/8' : 'border-white/8 hover:border-white/15'}`}>
+                    <div className="flex items-center gap-2">
+                      {o.v === 'remove' && <Lock className="w-3 h-3 text-white/30" />}
+                      <span className="text-xs font-body font-medium text-white/70">{o.l}</span>
+                      {data.subjectMode === o.v && o.v !== 'remove' && <Check className="w-3.5 h-3.5 text-ember-400 ml-auto" />}
+                    </div>
+                    <p className="text-[10px] font-body text-white/30 mt-1">{o.d}</p>
+                  </button>
+                ))}
+              </div>
+            </AdminField>
+            <Slider label="Scale (zoom)" value={data.photoZoom} min={100} max={300} step={1} unit="%" onChange={v => set('photoZoom', v)} disabled={locked} />
+            <Slider label="X positie" value={data.photoPosX} min={-500} max={500} step={1} unit="px" onChange={v => set('photoPosX', v)} disabled={locked} />
+            <Slider label="Y positie" value={data.photoPosY} min={-500} max={500} step={1} unit="px" onChange={v => set('photoPosY', v)} disabled={locked} />
+            <Slider label="Rotatie" value={data.photoRotate} min={-45} max={45} step={1} unit="°" onChange={v => set('photoRotate', v)} disabled={locked} />
+            <Slider label="Opacity" value={data.subjectOpacity} min={0} max={100} step={1} unit="%" onChange={v => set('subjectOpacity', v)} disabled={locked} />
+            <Slider label="Schaduw" value={data.subjectShadow} min={0} max={80} step={1} unit="px" onChange={v => set('subjectShadow', v)} disabled={locked} />
+            <Slider label="Rim light intensiteit" value={data.rimLightIntensity} min={0} max={100} step={1} unit="%" onChange={v => set('rimLightIntensity', v)} disabled={locked} />
+            <ColorField label="Rim light kleur" value={data.rimLightColor} onChange={v => set('rimLightColor', v)} disabled={locked} />
+            <button type="button" disabled={locked} onClick={resetPhoto} className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-white/10 text-white/40 hover:text-white/70 hover:border-white/20 text-xs font-body font-medium transition-all">
+              <RotateCcw className="w-3.5 h-3.5" /> Foto resetten
+            </button>
+          </>
+        );
+      case 'headline':
+        return (
+          <>
+            <Slider label="Font size" value={data.titleFontSize} min={12} max={64} step={1} unit="px" onChange={v => set('titleFontSize', v)} disabled={locked} />
+            <Slider label="Font weight" value={data.titleWeight} min={400} max={900} step={100} onChange={v => set('titleWeight', v)} disabled={locked} />
+            <ColorField label="Kleur" value={data.headlineColor} onChange={v => set('headlineColor', v)} disabled={locked} />
+            <AdminField label="Text transform">
+              <div className="flex gap-2 flex-wrap">
+                {(['none', 'uppercase', 'lowercase', 'capitalize'] as TextTransform[]).map(t => (
+                  <OptionButton key={t} value={t} current={data.headlineTransform} onClick={v => set('headlineTransform', v)} disabled={locked}>
+                    {t === 'none' ? 'Normaal' : t === 'uppercase' ? 'HOOFD' : t === 'lowercase' ? 'klein' : 'Titel'}
+                  </OptionButton>
+                ))}
+              </div>
+            </AdminField>
+            <Slider label="Line height" value={data.titleLineHeight} min={0.8} max={2} step={0.05} onChange={v => set('titleLineHeight', v)} disabled={locked} />
+            <Slider label="Letter spacing" value={data.titleLetterSpacing} min={-0.1} max={0.3} step={0.01} unit="em" onChange={v => set('titleLetterSpacing', v)} disabled={locked} />
+            <Slider label="Text shadow" value={data.headlineTextShadow} min={0} max={60} step={1} unit="px" onChange={v => set('headlineTextShadow', v)} disabled={locked} />
+            <AdminField label="Uitlijning">
+              <div className="flex gap-2">
+                <OptionButton value="left" current={data.textAlign} onClick={v => set('textAlign', v)} disabled={locked}><AlignLeft className="w-3.5 h-3.5" /></OptionButton>
+                <OptionButton value="center" current={data.textAlign} onClick={v => set('textAlign', v)} disabled={locked}><AlignCenter className="w-3.5 h-3.5" /></OptionButton>
+                <OptionButton value="right" current={data.textAlign} onClick={v => set('textAlign', v)} disabled={locked}><AlignRight className="w-3.5 h-3.5" /></OptionButton>
+              </div>
+            </AdminField>
+            <AdminField label="Gradient text (binnenkort)">
+              <button type="button" disabled className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-white/5 text-white/20 text-xs font-body font-medium cursor-not-allowed">
+                <Lock className="w-3 h-3" /> Binnenkort
+              </button>
+            </AdminField>
+            <AdminField label="Outline (binnenkort)">
+              <button type="button" disabled className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-white/5 text-white/20 text-xs font-body font-medium cursor-not-allowed">
+                <Lock className="w-3 h-3" /> Binnenkort
+              </button>
+            </AdminField>
+          </>
+        );
+      case 'subheadline':
+        return (
+          <>
+            <Slider label="Font size" value={data.subtitleFontSize} min={8} max={32} step={1} unit="px" onChange={v => set('subtitleFontSize', v)} disabled={locked} />
+            <Slider label="Opacity" value={data.subtitleOpacity} min={10} max={100} step={5} unit="%" onChange={v => set('subtitleOpacity', v)} disabled={locked} />
+            <AdminField label="Text transform">
+              <div className="flex gap-2 flex-wrap">
+                {(['none', 'uppercase', 'lowercase', 'capitalize'] as TextTransform[]).map(t => (
+                  <OptionButton key={t} value={t} current={data.subheadlineTransform} onClick={v => set('subheadlineTransform', v)} disabled={locked}>
+                    {t === 'none' ? 'Normaal' : t === 'uppercase' ? 'HOOFD' : t === 'lowercase' ? 'klein' : 'Titel'}
+                  </OptionButton>
+                ))}
+              </div>
+            </AdminField>
+          </>
+        );
+      case 'quote':
+        return (
+          <>
+            <button type="button" disabled={locked} onClick={() => set('quoteItalic', !data.quoteItalic)}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-body font-medium transition-all ${disabled(locked, data.quoteItalic)}`}>
+              <span className="italic">Italic</span> {data.quoteItalic ? 'Aan' : 'Uit'}
+            </button>
+            <Slider label="Font size" value={data.quoteFontSize} min={8} max={28} step={1} unit="px" onChange={v => set('quoteFontSize', v)} disabled={locked} />
+            <Slider label="Accent dikte" value={data.quoteAccentThickness} min={1} max={12} step={1} unit="px" onChange={v => set('quoteAccentThickness', v)} disabled={locked} />
+            <AdminField label="Text transform">
+              <div className="flex gap-2 flex-wrap">
+                {(['none', 'uppercase', 'lowercase', 'capitalize'] as TextTransform[]).map(t => (
+                  <OptionButton key={t} value={t} current={data.quoteTransform} onClick={v => set('quoteTransform', v)} disabled={locked}>
+                    {t === 'none' ? 'Normaal' : t === 'uppercase' ? 'HOOFD' : t === 'lowercase' ? 'klein' : 'Titel'}
+                  </OptionButton>
+                ))}
+              </div>
+            </AdminField>
+          </>
+        );
+      case 'name':
+        return (
+          <>
+            <Slider label="Font size" value={data.nameFontSize} min={8} max={24} step={1} unit="px" onChange={v => set('nameFontSize', v)} disabled={locked} />
+            <AdminField label="Badge stijl">
+              <div className="flex gap-2 flex-wrap">
+                {([{ v: 'pill' as BadgeStyle, l: 'Pil' }, { v: 'underline' as BadgeStyle, l: 'Streep' }, { v: 'solid' as BadgeStyle, l: 'Solid' }, { v: 'none' as BadgeStyle, l: 'Geen' }]).map(o => (
+                  <OptionButton key={o.v} value={o.v} current={data.badgeStyle} onClick={v => set('badgeStyle', v)} disabled={locked}>{o.l}</OptionButton>
+                ))}
+              </div>
+            </AdminField>
+            <Slider label="Badge padding" value={data.badgePadding} min={2} max={16} step={1} unit="px" onChange={v => set('badgePadding', v)} disabled={locked} />
+            <Slider label="Badge radius" value={data.badgeRadius} min={0} max={999} step={1} unit="px" onChange={v => set('badgeRadius', v)} disabled={locked} />
+          </>
+        );
+      case 'category':
+        return (
+          <AdminField label="Accentkleur">
+            <div className="flex gap-2 flex-wrap">
+              {(Object.keys(ACCENTS) as AccentColor[]).map(color => (
+                <button key={color} type="button" disabled={locked} title={color} onClick={() => set('accent', color)}
+                  className={`w-9 h-9 rounded-xl border-2 transition-all duration-200 flex items-center justify-center ${data.accent === color ? 'border-white/40 scale-110 shadow-lg' : 'border-white/10 hover:border-white/25'}`}
+                  style={{ backgroundColor: ACCENTS[color].hex }}>
+                  {data.accent === color && <X className="w-3.5 h-3.5 text-black/60" strokeWidth={3} />}
+                </button>
+              ))}
+            </div>
+          </AdminField>
+        );
+      case 'decorative':
+        return (
+          <>
+            <AdminField label="Decoratie stijl">
+              <div className="flex gap-2 flex-wrap">
+                {([{ v: 'horizontal' as DecorativeStyle, l: 'Horizontaal' }, { v: 'vertical' as DecorativeStyle, l: 'Verticaal' }, { v: 'quote-marks' as DecorativeStyle, l: 'Quote marks' }, { v: 'divider' as DecorativeStyle, l: 'Divider' }]).map(o => (
+                  <OptionButton key={o.v} value={o.v} current={data.decorativeStyle} onClick={v => set('decorativeStyle', v)} disabled={locked}>{o.l}</OptionButton>
+                ))}
+              </div>
+            </AdminField>
+            <ColorField label="Kleur" value={data.decorativeColor} onChange={v => set('decorativeColor', v)} disabled={locked} />
+            <Slider label="Opacity" value={data.decorativeOpacity} min={0} max={100} step={1} unit="%" onChange={v => set('decorativeOpacity', v)} disabled={locked} />
+            <Slider label="Dikte" value={data.decorativeThickness} min={1} max={12} step={1} unit="px" onChange={v => set('decorativeThickness', v)} disabled={locked} />
+          </>
+        );
+      case 'logo':
+        return (
+          <>
+            <Slider label="Grootte" value={data.logoSize} min={4} max={20} step={0.5} unit="cqw" onChange={v => set('logoSize', v)} disabled={locked} />
+            <Slider label="Opacity" value={data.logoOpacity} min={0} max={100} step={5} unit="%" onChange={v => set('logoOpacity', v)} disabled={locked} />
+            <AdminField label="Uitlijning">
+              <div className="flex gap-2">
+                <OptionButton value="left" current={data.logoAlign} onClick={v => set('logoAlign', v)} disabled={locked}><AlignLeft className="w-3.5 h-3.5" /></OptionButton>
+                <OptionButton value="center" current={data.logoAlign} onClick={v => set('logoAlign', v)} disabled={locked}><AlignCenter className="w-3.5 h-3.5" /></OptionButton>
+                <OptionButton value="right" current={data.logoAlign} onClick={v => set('logoAlign', v)} disabled={locked}><AlignRight className="w-3.5 h-3.5" /></OptionButton>
+              </div>
+            </AdminField>
+            <AdminField label="Positie">
+              <button type="button" disabled={locked} onClick={() => set('logoBottom', !data.logoBottom)}
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-body font-medium transition-all ${disabled(locked, data.logoBottom)}`}>
+                {data.logoBottom ? 'Onder' : 'Boven'}
+              </button>
+            </AdminField>
+          </>
+        );
+      default:
+        return null;
+    }
+  };
+
+  // helper for disabled toggle button classes
+  function disabled(locked: boolean, active: boolean): string {
+    if (locked) return 'border-white/5 opacity-40 cursor-not-allowed';
+    return active ? 'bg-ember-500/12 border-ember-500/30 text-ember-300' : 'bg-white/[0.03] border-white/8 text-white/35 hover:text-white/60';
+  }
+
   // ─── Editor sections ────────────────────────────────────────────────────────
 
-  const sections: { id: SectionId; icon: React.ElementType; label: string; content: React.ReactNode }[] = [
+  const sections: { id: SectionId; icon: React.ElementType; label: string; content: React.ReactNode; badge?: string }[] = [
     {
       id: 'content',
       icon: Type,
@@ -236,19 +490,51 @@ export default function CoverStudioPage() {
       ),
     },
     {
-      id: 'photo',
-      icon: Focus,
-      label: 'Foto',
+      id: 'layers',
+      icon: LayersIcon,
+      label: 'Lagen',
+      badge: '10',
       content: (
         <>
-          <Slider label="Zoom" value={data.photoZoom} min={100} max={300} step={1} unit="%" onChange={v => set('photoZoom', v)} />
-          <Slider label="Horizontale positie" value={data.photoPosX} min={-500} max={500} step={1} unit="px" onChange={v => set('photoPosX', v)} />
-          <Slider label="Verticale positie" value={data.photoPosY} min={-500} max={500} step={1} unit="px" onChange={v => set('photoPosY', v)} />
-          <Slider label="Rotatie" value={data.photoRotate} min={-45} max={45} step={1} unit="°" onChange={v => set('photoRotate', v)} />
-          <button type="button" onClick={resetPhoto} className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-white/10 text-white/40 hover:text-white/70 hover:border-white/20 text-xs font-body font-medium transition-all">
-            <RotateCcw className="w-3.5 h-3.5" /> Foto resetten
-          </button>
-          <p className="text-white/20 text-[10px] font-body">Tip: sleep de foto direct in de preview om te verplaatsen.</p>
+          <p className="text-white/30 text-[10px] font-body">Klik op een laag om de bijbehorende instellingen te tonen.</p>
+          <div className="space-y-1">
+            {LAYER_ORDER.map(layerId => {
+              const meta = LAYER_META[layerId];
+              const Icon = LAYER_ICONS[layerId];
+              const state = data.layers[layerId];
+              const isActive = activeLayer === layerId;
+              return (
+                <div key={layerId}
+                  className={`flex items-center gap-2 p-2.5 rounded-lg border transition-all cursor-pointer ${
+                    isActive ? 'border-ember-500/30 bg-ember-500/8' : 'border-white/8 hover:border-white/15 bg-white/[0.02]'
+                  } ${!state.visible ? 'opacity-40' : ''}`}
+                  onClick={() => setActiveLayer(isActive ? null : layerId)}>
+                  <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-ember-400' : 'text-white/30'}`} />
+                  <span className={`text-xs font-body font-medium flex-1 ${isActive ? 'text-white/80' : 'text-white/50'}`}>{meta.label}</span>
+                  <button type="button" title={state.visible ? 'Verberg' : 'Toon'}
+                    onClick={e => { e.stopPropagation(); setLayer(layerId, { visible: !state.visible }); }}
+                    className="w-6 h-6 flex items-center justify-center rounded text-white/30 hover:text-white/70 transition-colors">
+                    {state.visible ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                  </button>
+                  <button type="button" title={state.locked ? 'Ontgrendel' : 'Vergrendel'}
+                    onClick={e => { e.stopPropagation(); setLayer(layerId, { locked: !state.locked }); }}
+                    className={`w-6 h-6 flex items-center justify-center rounded transition-colors ${state.locked ? 'text-ember-400' : 'text-white/20 hover:text-white/50'}`}>
+                    <Lock className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+          {activeLayer && (
+            <div className="mt-4 pt-4 border-t border-white/6">
+              <div className="flex items-center gap-2 mb-3">
+                {(() => { const Icon = LAYER_ICONS[activeLayer]; return <Icon className="w-3.5 h-3.5 text-ember-400" />; })()}
+                <span className="text-[10px] font-body text-white/40 uppercase tracking-wide">{LAYER_META[activeLayer].label} instellingen</span>
+                {activeLayerLocked && <span className="text-[9px] text-ember-400/60">Vergrendeld</span>}
+              </div>
+              {renderActiveLayerControls()}
+            </div>
+          )}
         </>
       ),
     },
@@ -266,16 +552,6 @@ export default function CoverStudioPage() {
                   <LayoutThumb id={preset.id} active={data.layout === preset.id} />
                 </button>
               ))}
-            </div>
-          </AdminField>
-          <AdminField label="Overlay" hint="Donkere laag over de foto voor leesbaarheid.">
-            <div className="space-y-3">
-              <div className="flex gap-2 flex-wrap">
-                {([{ v: 'bottom-up' as GradientDir, l: 'Vanaf onder' }, { v: 'top-down' as GradientDir, l: 'Vanaf boven' }, { v: 'radial' as GradientDir, l: 'Radiaal' }, { v: 'none' as GradientDir, l: 'Vlak' }]).map(o => (
-                  <OptionButton key={o.v} value={o.v} current={data.gradientDir} onClick={v => set('gradientDir', v)}>{o.l}</OptionButton>
-                ))}
-              </div>
-              <Slider label="Intensiteit" value={data.overlayIntensity} min={0} max={100} step={1} unit="%" onChange={v => set('overlayIntensity', v)} />
             </div>
           </AdminField>
           <AdminField label="Accentkleur" hint="Het accent voor badge, streep en highlights.">
@@ -300,149 +576,12 @@ export default function CoverStudioPage() {
               ))}
             </div>
           </AdminField>
-          <AdminField label="Uitlijning">
-            <div className="flex gap-2">
-              <OptionButton value="left" current={data.textAlign} onClick={v => set('textAlign', v)}><AlignLeft className="w-3.5 h-3.5" /></OptionButton>
-              <OptionButton value="center" current={data.textAlign} onClick={v => set('textAlign', v)}><AlignCenter className="w-3.5 h-3.5" /></OptionButton>
-              <OptionButton value="right" current={data.textAlign} onClick={v => set('textAlign', v)}><AlignRight className="w-3.5 h-3.5" /></OptionButton>
-            </div>
-          </AdminField>
-          <AdminField label="Naam-badge stijl">
-            <div className="flex gap-2 flex-wrap">
-              {([{ v: 'pill' as BadgeStyle, l: 'Pil' }, { v: 'underline' as BadgeStyle, l: 'Streep' }, { v: 'solid' as BadgeStyle, l: 'Solid' }, { v: 'none' as BadgeStyle, l: 'Geen' }]).map(o => (
-                <OptionButton key={o.v} value={o.v} current={data.badgeStyle} onClick={v => set('badgeStyle', v)}>{o.l}</OptionButton>
-              ))}
-            </div>
-          </AdminField>
-        </>
-      ),
-    },
-    {
-      id: 'typography',
-      icon: Type,
-      label: 'Typografie',
-      content: (
-        <>
-          <div className="space-y-3">
-            <span className="text-[10px] font-body text-white/40 uppercase tracking-wide">Titel</span>
-            <Slider label="Font size" value={data.titleFontSize} min={12} max={64} step={1} unit="px" onChange={v => set('titleFontSize', v)} />
-            <Slider label="Font weight" value={data.titleWeight} min={400} max={900} step={100} onChange={v => set('titleWeight', v)} />
-            <Slider label="Line height" value={data.titleLineHeight} min={0.8} max={2} step={0.05} onChange={v => set('titleLineHeight', v)} />
-            <Slider label="Letter spacing" value={data.titleLetterSpacing} min={-0.1} max={0.3} step={0.01} unit="em" onChange={v => set('titleLetterSpacing', v)} />
-          </div>
-          <div className="space-y-3 pt-2 border-t border-white/6">
-            <span className="text-[10px] font-body text-white/40 uppercase tracking-wide">Subtitel</span>
-            <Slider label="Font size" value={data.subtitleFontSize} min={8} max={32} step={1} unit="px" onChange={v => set('subtitleFontSize', v)} />
-            <Slider label="Opacity" value={data.subtitleOpacity} min={10} max={100} step={5} unit="%" onChange={v => set('subtitleOpacity', v)} />
-          </div>
-          <div className="space-y-3 pt-2 border-t border-white/6">
-            <span className="text-[10px] font-body text-white/40 uppercase tracking-wide">Quote</span>
-            <button type="button" onClick={() => set('quoteItalic', !data.quoteItalic)}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-body font-medium transition-all ${data.quoteItalic ? 'bg-ember-500/12 border-ember-500/30 text-ember-300' : 'bg-white/[0.03] border-white/8 text-white/35 hover:text-white/60'}`}>
-              <span className="italic">Italic</span> {data.quoteItalic ? 'Aan' : 'Uit'}
-            </button>
-            <Slider label="Font size" value={data.quoteFontSize} min={8} max={28} step={1} unit="px" onChange={v => set('quoteFontSize', v)} />
-            <Slider label="Accent dikte" value={data.quoteAccentThickness} min={1} max={12} step={1} unit="px" onChange={v => set('quoteAccentThickness', v)} />
-          </div>
-          <div className="space-y-3 pt-2 border-t border-white/6">
-            <span className="text-[10px] font-body text-white/40 uppercase tracking-wide">Naam</span>
-            <Slider label="Font size" value={data.nameFontSize} min={8} max={24} step={1} unit="px" onChange={v => set('nameFontSize', v)} />
-            <Slider label="Badge padding" value={data.badgePadding} min={2} max={16} step={1} unit="px" onChange={v => set('badgePadding', v)} />
-            <Slider label="Badge radius" value={data.badgeRadius} min={0} max={999} step={1} unit="px" onChange={v => set('badgeRadius', v)} />
-          </div>
-        </>
-      ),
-    },
-    {
-      id: 'background',
-      icon: Layers,
-      label: 'Achtergrond',
-      content: (
-        <>
-          <AdminField label="Achtergrondkleur">
-            <div className="flex items-center gap-2">
-              <input type="color" value={data.bgColor} onChange={e => set('bgColor', e.target.value)}
-                className="w-10 h-10 rounded-lg border border-white/10 cursor-pointer bg-transparent" />
-              <input type="text" value={data.bgColor} onChange={e => set('bgColor', e.target.value)}
-                className="flex-1 px-3 py-2 rounded-lg bg-white/[0.03] border border-white/8 text-xs font-body text-white/70 focus:outline-none focus:border-ember-500/30" />
-            </div>
-          </AdminField>
-          <AdminField label="Gloed" hint="Oranje radiale gloed achter het onderwerp.">
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <input type="color" value={data.glowColor} onChange={e => set('glowColor', e.target.value)}
-                  className="w-10 h-10 rounded-lg border border-white/10 cursor-pointer bg-transparent" />
-                <input type="text" value={data.glowColor} onChange={e => set('glowColor', e.target.value)}
-                  className="flex-1 px-3 py-2 rounded-lg bg-white/[0.03] border border-white/8 text-xs font-body text-white/70 focus:outline-none focus:border-ember-500/30" />
-              </div>
-              <Slider label="Gloed X-positie" value={data.glowPosX} min={0} max={100} step={1} unit="%" onChange={v => set('glowPosX', v)} />
-              <Slider label="Gloed Y-positie" value={data.glowPosY} min={0} max={100} step={1} unit="%" onChange={v => set('glowPosY', v)} />
-              <Slider label="Gloed grootte" value={data.glowSize} min={10} max={100} step={1} unit="%" onChange={v => set('glowSize', v)} />
-              <Slider label="Gloed intensiteit" value={data.glowIntensity} min={0} max={100} step={1} unit="%" onChange={v => set('glowIntensity', v)} />
-            </div>
-          </AdminField>
-          <AdminField label="Vignette" hint="Donkere randen rondom de cover.">
-            <Slider label="Vignette intensiteit" value={data.vignetteIntensity} min={0} max={100} step={1} unit="%" onChange={v => set('vignetteIntensity', v)} />
-          </AdminField>
-          <AdminField label="Grain" hint="Subtiele filmkorrel textuur.">
-            <Slider label="Grain intensiteit" value={data.grainIntensity} min={0} max={50} step={1} unit="%" onChange={v => set('grainIntensity', v)} />
-          </AdminField>
-          <AdminField label="Rook / textuur" hint="Optionele CSS textuur laag.">
-            <button type="button" onClick={() => set('smokeToggle', !data.smokeToggle)}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-body font-medium transition-all ${data.smokeToggle ? 'bg-ember-500/12 border-ember-500/30 text-ember-300' : 'bg-white/[0.03] border-white/8 text-white/35 hover:text-white/60'}`}>
-              {data.smokeToggle ? 'Aan' : 'Uit'}
-            </button>
-          </AdminField>
-        </>
-      ),
-    },
-    {
-      id: 'subject',
-      icon: Wand2,
-      label: 'Onderwerp',
-      content: (
-        <>
-          <AdminField label="Onderwerp modus" hint="Hoe de foto wordt getoond.">
-            <div className="space-y-2">
-              {([
-                { v: 'original' as SubjectMode, l: 'Originele foto', d: 'Volledige afbeelding als achtergrond' },
-                { v: 'transparent' as SubjectMode, l: 'Transparante PNG', d: 'Alpha behouden, achtergrond zichtbaar' },
-                { v: 'remove' as SubjectMode, l: 'Achtergrond verwijderen — binnenkort', d: 'Lokale browser-side verwijdering (coming soon)' },
-              ]).map(o => (
-                <button key={o.v} type="button" disabled={o.v === 'remove'}
-                  onClick={() => o.v !== 'remove' && set('subjectMode', o.v)}
-                  className={`w-full text-left p-3 rounded-lg border transition-all ${o.v === 'remove' ? 'border-white/5 opacity-40 cursor-not-allowed' : data.subjectMode === o.v ? 'border-ember-500/30 bg-ember-500/8' : 'border-white/8 hover:border-white/15'}`}>
-                  <div className="flex items-center gap-2">
-                    {o.v === 'remove' && <Lock className="w-3 h-3 text-white/30" />}
-                    <span className="text-xs font-body font-medium text-white/70">{o.l}</span>
-                    {data.subjectMode === o.v && o.v !== 'remove' && <Check className="w-3.5 h-3.5 text-ember-400 ml-auto" />}
-                  </div>
-                  <p className="text-[10px] font-body text-white/30 mt-1">{o.d}</p>
-                </button>
-              ))}
-            </div>
-          </AdminField>
-          <div className="space-y-3 pt-2 border-t border-white/6">
-            <span className="text-[10px] font-body text-white/40 uppercase tracking-wide">Onderwerp laag</span>
-            <Slider label="Schaduw" value={data.subjectShadow} min={0} max={80} step={1} unit="px" onChange={v => set('subjectShadow', v)} />
-            <Slider label="Rim light intensiteit" value={data.rimLightIntensity} min={0} max={100} step={1} unit="%" onChange={v => set('rimLightIntensity', v)} />
-            <AdminField label="Rim light kleur">
-              <div className="flex items-center gap-2">
-                <input type="color" value={data.rimLightColor} onChange={e => set('rimLightColor', e.target.value)}
-                  className="w-10 h-10 rounded-lg border border-white/10 cursor-pointer bg-transparent" />
-                <input type="text" value={data.rimLightColor} onChange={e => set('rimLightColor', e.target.value)}
-                  className="flex-1 px-3 py-2 rounded-lg bg-white/[0.03] border border-white/8 text-xs font-body text-white/70 focus:outline-none focus:border-ember-500/30" />
-              </div>
-            </AdminField>
-            <Slider label="Gloed grootte (achter onderwerp)" value={data.subjectGlowSize} min={10} max={100} step={1} unit="%" onChange={v => set('subjectGlowSize', v)} />
-            <Slider label="Gloed opacity" value={data.subjectGlowOpacity} min={0} max={100} step={1} unit="%" onChange={v => set('subjectGlowOpacity', v)} />
-          </div>
         </>
       ),
     },
     {
       id: 'guides',
-      icon: Sliders,
+      icon: SlidersIcon,
       label: 'Guides',
       content: (
         <AdminField label="Safe guides" hint="Toon hulplijnen in de preview alleen.">
@@ -513,7 +652,7 @@ export default function CoverStudioPage() {
           <div className="flex items-center gap-1.5">
             <button type="button" onClick={() => setShowSafeGuides(!showSafeGuides)}
               className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[10px] font-body font-medium transition-all ${showSafeGuides ? 'bg-ember-500/12 border-ember-500/30 text-ember-300' : 'border-white/10 text-white/35 hover:text-white/60 hover:border-white/20'}`}>
-              <Sliders className="w-3 h-3" /> Safe guides
+              <SlidersIcon className="w-3 h-3" /> Safe guides
             </button>
             <button type="button" onClick={() => setFullscreen(!fullscreen)}
               className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[10px] font-body font-medium transition-all ${fullscreen ? 'bg-ember-500/12 border-ember-500/30 text-ember-300' : 'border-white/10 text-white/35 hover:text-white/60 hover:border-white/20'}`}>
@@ -536,7 +675,7 @@ export default function CoverStudioPage() {
             </button>
           ))}
         </div>
-        <p className="text-white/20 text-[10px] font-body mt-2 text-center">16:9 · live preview · fase 4</p>
+        <p className="text-white/20 text-[10px] font-body mt-2 text-center">16:9 · 10 lagen · live preview · fase 5</p>
       </div>
     </div>
   );
@@ -546,7 +685,7 @@ export default function CoverStudioPage() {
       <div className="px-5 sm:px-8 lg:px-10 py-8 max-w-6xl">
         <AdminPageHeader
           title="Cover Studio"
-          description="Ontwerp Hidden Battle covers met lagen, templates en achtergrond-editor. Fase 4 — lokaal alleen."
+          description="Ontwerp met onafhankelijke lagen, templates en een slimme tekst-engine. Fase 5 — lokaal alleen."
           action={
             <button onClick={resetAll} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-white/10 text-white/40 hover:text-white/70 hover:border-white/20 text-xs font-body font-medium transition-all">
               <X className="w-3.5 h-3.5" /> Alles wissen
@@ -555,24 +694,19 @@ export default function CoverStudioPage() {
         />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
-          {/* Mobile: preview first */}
           <div className="lg:hidden order-1">{previewSection}</div>
 
-          {/* Editor panel — internal scroll on desktop */}
           <div className="order-2 lg:order-1">
-            <div
-              className="rounded-2xl border border-white/8 bg-white/[0.015] overflow-y-auto"
-              style={{ maxHeight: 'calc(100dvh - 220px)', minHeight: '320px' }}
-            >
+            <div className="rounded-2xl border border-white/8 bg-white/[0.015] overflow-y-auto"
+              style={{ maxHeight: 'calc(100dvh - 220px)', minHeight: '320px' }}>
               {sections.map(s => (
-                <AccordionSection key={s.id} id={s.id} icon={s.icon} label={s.label}
+                <AccordionSection key={s.id} id={s.id} icon={s.icon} label={s.label} badge={s.badge}
                   isOpen={activeSection === s.id} onToggle={toggleSection}>
                   {s.content}
                 </AccordionSection>
               ))}
             </div>
 
-            {/* Action buttons — always visible below the accordion */}
             <div className="flex gap-2 mt-4">
               <button onClick={resetDesign}
                 className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-white/10 text-white/40 hover:text-white/70 hover:border-white/20 text-xs font-body font-medium transition-all">
@@ -587,11 +721,9 @@ export default function CoverStudioPage() {
             </div>
           </div>
 
-          {/* Desktop: sticky preview */}
           <div className="hidden lg:block order-3">{previewSection}</div>
         </div>
 
-        {/* Mobile fullscreen overlay */}
         {fullscreen && (
           <div className="fixed inset-0 z-30 bg-black/80 flex items-center justify-center p-4 lg:hidden" onClick={() => setFullscreen(false)}>
             <div className="w-full max-w-4xl" onClick={e => e.stopPropagation()}>
