@@ -140,6 +140,3 @@ export function HelpWallLivingCanvasStatic({
     </div>
   );
 }
-
-
-export { HelpWallLivingCanvas }
