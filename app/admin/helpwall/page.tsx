@@ -10,6 +10,7 @@ import {
   Globe, Languages, Flag, Filter, ChevronRight, MessageSquare,
 } from 'lucide-react';
 import AdminShell from '@/components/admin/AdminShell';
+import AdminAuthGuard from '@/components/admin/AdminAuthGuard';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import { AdminInput, AdminField } from '@/components/admin/AdminField';
 import { supabase } from '@/lib/supabase';
@@ -713,6 +714,7 @@ export default function HelpWallAdminPage() {
 
   return (
     <AdminShell>
+    <AdminAuthGuard>
       <div className="p-6 sm:p-8 max-w-5xl mx-auto space-y-6">
         <AdminPageHeader
           title="Help Wall"
@@ -889,6 +891,7 @@ export default function HelpWallAdminPage() {
           />
         )}
       </AnimatePresence>
+    </AdminAuthGuard>
     </AdminShell>
   );
 }
