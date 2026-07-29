@@ -5,36 +5,47 @@ import type { HelpWallPost } from '@/lib/types';
 import { HelpWallFloatingCard, type FloatingCardConfig } from './HelpWallFloatingCard';
 import { getCardType, getCardWidth } from './card-types';
 
-type Slot = { x: number; y: number };
-
-const DESKTOP_SLOTS: Slot[] = [
-  { x: 4,  y: 6 },
-  { x: 28, y: 16 },
-  { x: 52, y: 5 },
-  { x: 72, y: 22 },
-  { x: 8,  y: 46 },
-  { x: 32, y: 56 },
-  { x: 56, y: 44 },
-  { x: 74, y: 66 },
-];
-
-const TABLET_SLOTS: Slot[] = [
-  { x: 4,  y: 8 },
-  { x: 38, y: 18 },
-  { x: 68, y: 6 },
-  { x: 8,  y: 48 },
-  { x: 36, y: 58 },
-  { x: 66, y: 46 },
-];
-
-const MOBILE_SLOTS: Slot[] = [
-  { x: 20, y: 4 },
-  { x: 16, y: 28 },
-  { x: 22, y: 52 },
-  { x: 18, y: 74 },
-];
-
 type Viewport = 'mobile' | 'tablet' | 'desktop';
+
+interface VPConfig {
+  xLanes: number[];
+  yPhases: number[];
+  initialVisible: number;
+  staggerRange: [number, number];
+  respawnDelay: [number, number];
+  canvasHeight: string;
+  maxCards: number;
+}
+
+const VP_CONFIG: Record<Viewport, VPConfig> = {
+  desktop: {
+    xLanes: [4, 28, 52, 72],
+    yPhases: [5, 18, 32, 46, 60, 74, 88, -8],
+    initialVisible: 4,
+    staggerRange: [800, 1500],
+    respawnDelay: [600, 2000],
+    canvasHeight: '100vh',
+    maxCards: 8,
+  },
+  tablet: {
+    xLanes: [4, 38, 68],
+    yPhases: [5, 22, 39, 56, 73, 90],
+    initialVisible: 3,
+    staggerRange: [1000, 2000],
+    respawnDelay: [700, 2200],
+    canvasHeight: '100vh',
+    maxCards: 6,
+  },
+  mobile: {
+    xLanes: [0],
+    yPhases: [8, 40, 72],
+    initialVisible: 1,
+    staggerRange: [1500, 2500],
+    respawnDelay: [900, 2500],
+    canvasHeight: '120vh',
+    maxCards: 3,
+  },
+};
 
 function useViewport(): Viewport {
   const [vp, setVp] = useState<Viewport>('desktop');
@@ -52,18 +63,6 @@ function useViewport(): Viewport {
   return vp;
 }
 
-function useSlotMap(vp: Viewport): Slot[] {
-  if (vp === 'mobile') return MOBILE_SLOTS;
-  if (vp === 'tablet') return TABLET_SLOTS;
-  return DESKTOP_SLOTS;
-}
-
-interface ActiveCard {
-  config: FloatingCardConfig;
-  laneIndex: number;
-  cycleNumber: number;
-}
-
 function pickDuration(vp: Viewport): number {
   const ranges: Record<Viewport, [number, number]> = {
     desktop: [24, 34],
@@ -72,6 +71,23 @@ function pickDuration(vp: Viewport): number {
   };
   const [min, max] = ranges[vp];
   return min + Math.random() * (max - min);
+}
+
+function computeEndY(startY: number, vp: Viewport): number {
+  const canvasH = vp === 'mobile' ? 120 : 100;
+  return canvasH + 10 + Math.random() * 10;
+}
+
+function mobileCenterX(width: number): number {
+  if (typeof window === 'undefined') return 16;
+  const vw = window.innerWidth;
+  return Math.max(4, (100 - (width / vw) * 100) / 2);
+}
+
+interface ActiveCard {
+  config: FloatingCardConfig;
+  laneIndex: number;
+  cycleNumber: number;
 }
 
 export function HelpWallLivingCanvas({
@@ -90,45 +106,40 @@ export function HelpWallLivingCanvas({
   openPostId: string | null;
 }) {
   const vp = useViewport();
-  const slots = useSlotMap(vp);
+  const cfg = VP_CONFIG[vp];
 
-  // Post rotation state
   const availablePostsRef = useRef<HelpWallPost[]>([]);
   const usedPostIdsRef = useRef<Set<string>>(new Set());
   const cycleCountersRef = useRef<number[]>([]);
+  const staggerTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const respawnTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+
 
   const [activeCards, setActiveCards] = useState<ActiveCard[]>([]);
 
-  // Keep available posts ref updated
   useEffect(() => {
     availablePostsRef.current = posts;
   }, [posts]);
 
-  // Pick next post for a lane, avoiding duplicates in active set
   const pickNextPost = useCallback((laneIndex: number, currentActive: ActiveCard[]): HelpWallPost | null => {
     const available = availablePostsRef.current;
     if (!available.length) return null;
 
-    // IDs currently active (excluding the lane we're replacing)
     const activeIds = new Set(
       currentActive
         .filter((c) => c.laneIndex !== laneIndex)
         .map((c) => c.config.post.id)
     );
 
-    // Posts not yet used in this shuffle cycle and not currently active
     const used = usedPostIdsRef.current;
     let candidates = available.filter((p) => !activeIds.has(p.id) && !used.has(p.id));
 
-    // If all posts have been used, reshuffle
     if (candidates.length === 0) {
-      // Only keep the just-exited post's ID in used (avoid immediate repeat)
       const justExited = currentActive.find((c) => c.laneIndex === laneIndex)?.config.post.id;
       usedPostIdsRef.current = new Set(justExited ? [justExited] : []);
       candidates = available.filter((p) => !activeIds.has(p.id) && !usedPostIdsRef.current.has(p.id));
     }
 
-    // If still empty (very few posts), fall back to any non-active post
     if (candidates.length === 0) {
       candidates = available.filter((p) => !activeIds.has(p.id));
     }
@@ -140,29 +151,46 @@ export function HelpWallLivingCanvas({
     return post;
   }, []);
 
-  // Spawn a card in a lane
-  const spawnCard = useCallback((laneIndex: number, cycleNumber: number, currentActive: ActiveCard[]): ActiveCard | null => {
-    const post = pickNextPost(laneIndex, currentActive);
+  const spawnCard = useCallback((
+    cardIndex: number,
+    cycleNumber: number,
+    currentActive: ActiveCard[],
+    viewport: Viewport,
+  ): ActiveCard | null => {
+    const vpcfg = VP_CONFIG[viewport];
+    const post = pickNextPost(cardIndex, currentActive);
     if (!post) return null;
 
-    const slot = slots[laneIndex];
-    if (!slot) return null;
+    const type = getCardType(post, cardIndex);
+    const width = getCardWidth(type, viewport);
+    const duration = pickDuration(viewport);
 
-    const type = getCardType(post, laneIndex);
-    const width = getCardWidth(type, vp);
-    const duration = pickDuration(vp);
+    // X lane: cycle through xLanes
+    const xLane = vpcfg.xLanes[cardIndex % vpcfg.xLanes.length];
+    let x = xLane + (Math.random() * 2 - 1);
+
+    // Y phase: deterministic from yPhases, with small variation
+    const yPhaseBase = vpcfg.yPhases[cardIndex] ?? 50;
+    const startY = yPhaseBase + (Math.random() * 4 - 2);
+    const endY = computeEndY(startY, viewport);
+
+    // Mobile: center the card
+    if (viewport === 'mobile') {
+      x = mobileCenterX(width);
+    }
+
     const drift = -6 + Math.random() * 12;
     const rotation = -2 + Math.random() * 4;
-
-    const instanceId = `${post.id}-${laneIndex}-${cycleNumber}`;
+    const instanceId = `${post.id}-${cardIndex}-${cycleNumber}`;
 
     return {
-      laneIndex,
+      laneIndex: cardIndex,
       cycleNumber,
       config: {
         post,
-        x: slot.x + (Math.random() * 2 - 1),
-        y: slot.y,
+        x,
+        startY,
+        endY,
         rotation,
         duration,
         drift,
@@ -171,63 +199,114 @@ export function HelpWallLivingCanvas({
         instanceId,
       },
     };
-  }, [pickNextPost, slots, vp]);
+  }, [pickNextPost]);
 
-  // Initialize cards when posts first load
-  const initializedRef = useRef(false);
+  // Initialize cards (first load or viewport change)
   useEffect(() => {
-    if (initializedRef.current) return;
-    if (!posts.length || !slots.length) return;
-    initializedRef.current = true;
+    if (!posts.length) return;
 
-    cycleCountersRef.current = slots.map(() => 0);
+    // Clear any pending timers
+    staggerTimersRef.current.forEach((t) => clearTimeout(t));
+    staggerTimersRef.current = [];
+    respawnTimersRef.current.forEach((t) => clearTimeout(t));
+    respawnTimersRef.current.clear();
 
+    // Reset post tracking
+    usedPostIdsRef.current = new Set();
+    cycleCountersRef.current = cfg.xLanes.map(() => 0);
+
+    // Spawn initial visible cards immediately
     const initial: ActiveCard[] = [];
-    for (let i = 0; i < slots.length; i++) {
-      const card = spawnCard(i, 0, initial);
+    for (let i = 0; i < cfg.initialVisible && i < cfg.maxCards; i++) {
+      const card = spawnCard(i, 0, initial, vp);
       if (card) {
         initial.push(card);
-        cycleCountersRef.current[i]++;
+        cycleCountersRef.current[i] = 1;
       }
     }
     setActiveCards(initial);
-  }, [posts, slots, spawnCard]);
 
-  // Handle card exit: replace with a new post in the same lane
+    // Schedule remaining cards with staggered delays
+    for (let i = cfg.initialVisible; i < cfg.maxCards; i++) {
+      const [minDelay, maxDelay] = cfg.staggerRange;
+      const delay = minDelay + Math.random() * (maxDelay - minDelay);
+      const cardIndex = i;
+      const timer = setTimeout(() => {
+        setActiveCards((prev) => {
+          if (prev.length >= cfg.maxCards) return prev;
+          const card = spawnCard(cardIndex, 0, prev, vp);
+          if (!card) return prev;
+          cycleCountersRef.current[cardIndex] = 1;
+          return [...prev, card];
+        });
+      }, delay);
+      staggerTimersRef.current.push(timer);
+    }
+
+    return () => {
+      staggerTimersRef.current.forEach((t) => clearTimeout(t));
+      staggerTimersRef.current = [];
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [posts.length, vp]);
+
+  // Handle card exit: schedule replacement with a per-lane delay
   const handleExitComplete = useCallback((instanceId: string) => {
     setActiveCards((prev) => {
       const exiting = prev.find((c) => c.config.instanceId === instanceId);
       if (!exiting) return prev;
 
       const laneIndex = exiting.laneIndex;
-      const nextCycle = (cycleCountersRef.current[laneIndex] ?? 0);
-      cycleCountersRef.current[laneIndex] = nextCycle + 1;
 
-      const newCard = spawnCard(laneIndex, nextCycle, prev);
-      if (!newCard) return prev.filter((c) => c.config.instanceId !== instanceId);
+      // Remove the exited card
+      const without = prev.filter((c) => c.config.instanceId !== instanceId);
 
-      return prev.map((c) => c.config.instanceId === instanceId ? newCard : c);
+      // Schedule replacement after a per-lane delay
+      const [minDelay, maxDelay] = VP_CONFIG[vp].respawnDelay;
+      const delay = minDelay + Math.random() * (maxDelay - minDelay);
+
+      // Clear any existing respawn timer for this lane
+      const laneKey = `lane-${laneIndex}`;
+      const existing = respawnTimersRef.current.get(laneKey);
+      if (existing) clearTimeout(existing);
+
+      const timer = setTimeout(() => {
+        setActiveCards((cur) => {
+          const nextCycle = cycleCountersRef.current[laneIndex] ?? 0;
+          cycleCountersRef.current[laneIndex] = nextCycle + 1;
+          const newCard = spawnCard(laneIndex, nextCycle, cur, vp);
+          if (!newCard) return cur;
+          return [...cur, newCard];
+        });
+        respawnTimersRef.current.delete(laneKey);
+      }, delay);
+      respawnTimersRef.current.set(laneKey, timer);
+
+      return without;
     });
-  }, [spawnCard]);
+  }, [spawnCard, vp]);
 
   if (!activeCards.length) return null;
 
   return (
-    <div className="relative w-full h-[65vh] lg:h-[72vh] overflow-hidden">
+    <div
+      className="relative w-full overflow-hidden"
+      style={{ height: cfg.canvasHeight }}
+    >
       {activeCards.map((card) => {
-        const cfg = card.config;
-        const isCurrentlyOpen = openPostId === cfg.post.id;
+        const c = card.config;
+        const isCurrentlyOpen = openPostId === c.post.id;
         return (
           <HelpWallFloatingCard
-            key={cfg.instanceId}
-            config={cfg}
+            key={c.instanceId}
+            config={c}
             index={card.laneIndex}
-            liked={likedIds.has(cfg.post.id)}
-            onLike={() => onLike(cfg.post.id)}
-            onOpen={() => onOpen(cfg.post, card.laneIndex)}
+            liked={likedIds.has(c.post.id)}
+            onLike={() => onLike(c.post.id)}
+            onOpen={() => onOpen(c.post, card.laneIndex)}
             isPaused={isPaused || isCurrentlyOpen}
-            layoutId={`hw-card-${cfg.post.id}-${cfg.instanceId}`}
-            onExitComplete={() => handleExitComplete(cfg.instanceId)}
+            layoutId={`hw-card-${c.post.id}-${c.instanceId}`}
+            onExitComplete={() => handleExitComplete(c.instanceId)}
           />
         );
       })}

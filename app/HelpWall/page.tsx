@@ -41,10 +41,10 @@ function EncourageCTA({ labels, onDismiss }: { labels: { heading: string; body: 
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 20, scale: 0.97 }}
       transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-      className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-32px)] max-w-[420px]"
+      className="fixed bottom-4 sm:bottom-6 left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 z-40 sm:w-[calc(100%-32px)] sm:max-w-[420px]"
     >
       <div
-        className="relative rounded-2xl p-6 text-center"
+        className="relative rounded-2xl p-5 sm:p-6 text-center"
         style={{
           background: 'linear-gradient(160deg, #0e1118 0%, #0a0c13 100%)',
           border: '1px solid rgba(255,255,255,0.08)',
@@ -67,7 +67,7 @@ function EncourageCTA({ labels, onDismiss }: { labels: { heading: string; body: 
         <p className="text-sm text-white/45 font-body leading-relaxed mb-5">{labels.body}</p>
         <Link
           href="/HelpWall/share"
-          className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-help-600 hover:bg-help-500 text-white font-body font-medium text-sm transition-all duration-200 hover:shadow-[0_0_30px_rgba(255,209,0,0.25)] active:scale-95"
+          className="inline-flex w-full sm:w-auto items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-help-600 hover:bg-help-500 text-white font-body font-medium text-sm transition-all duration-200 hover:shadow-[0_0_30px_rgba(255,209,0,0.25)] active:scale-95"
         >
           <Plus className="w-4 h-4" />
           {labels.cta}

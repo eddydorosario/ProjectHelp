@@ -29,6 +29,11 @@ export function getCardType(post: HelpWallPost, index: number): CardType {
 
 export function getCardWidth(type: CardType, viewport: 'mobile' | 'tablet' | 'desktop'): number {
   if (viewport === 'mobile') {
+    if (typeof window !== 'undefined') {
+      const maxW = window.innerWidth - 32;
+      const desired = type === 'featured' ? 220 : 200;
+      return Math.min(desired, maxW);
+    }
     return type === 'featured' ? 220 : 200;
   }
   if (viewport === 'tablet') {

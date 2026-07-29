@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useEffect } from 'react';
-import { motion, useMotionValue, useTransform, animate, useReducedMotion } from 'framer-motion';
+import { motion, useMotionValue, animate, useReducedMotion } from 'framer-motion';
 import { Heart, Sparkles } from 'lucide-react';
 import type { HelpWallPost } from '@/lib/types';
 import { getCinematicImage } from './card-types';
@@ -9,7 +9,8 @@ import { getCinematicImage } from './card-types';
 export interface FloatingCardConfig {
   post: HelpWallPost;
   x: number;
-  y: number;
+  startY: number;
+  endY: number;
   rotation: number;
   duration: number;
   drift: number;
@@ -22,6 +23,11 @@ const CARD_SURFACE = 'linear-gradient(160deg, #0e1118 0%, #0a0c13 100%)';
 const CARD_BORDER = '1px solid rgba(255,255,255,0.06)';
 const CARD_SHADOW = '0 8px 36px rgba(0,0,0,0.5), 0 1px 3px rgba(0,0,0,0.3)';
 const FEATURED_SHADOW = '0 12px 48px rgba(0,0,0,0.55), 0 0 32px rgba(255,180,40,0.07)';
+
+function vhToPx(): number {
+  if (typeof window === 'undefined') return 9;
+  return window.innerHeight / 100;
+}
 
 function InnerHighlight() {
   return (
@@ -132,75 +138,52 @@ export function HelpWallFloatingCard({
   index: number;
   onExitComplete: () => void;
 }) {
-  const { post, x, y, rotation, duration, drift, type, width, instanceId } = config;
+  const { post, x, startY, endY, rotation, duration, drift, type, width, instanceId } = config;
   const prefersReducedMotion = useReducedMotion();
 
-  // Progress 0→1 drives the entire lifecycle (entry, travel, exit)
   const progress = useRef(0);
   const animRef = useRef<ReturnType<typeof animate> | null>(null);
   const pausedAtRef = useRef<number | null>(null);
 
-  // Visual values derived from progress
   const yMotion = useMotionValue(0);
   const xMotion = useMotionValue(0);
   const opacityMotion = useMotionValue(0);
   const scaleMotion = useMotionValue(0.97);
 
-  // Start Y: -15% to 5% of viewport, End Y: 105% to 120%
-  const startY = useRef(0);
-  const endY = useRef(0);
-  const driftX = useRef(0);
+  function computeY(p: number): number {
+    return (startY + (endY - startY) * p) * vhToPx();
+  }
 
-  useEffect(() => {
-    startY.current = -15 + Math.random() * 20; // -15% to 5%
-    endY.current = 105 + Math.random() * 15; // 105% to 120%
-    driftX.current = drift;
-  }, [drift]);
+  function updateVisuals(p: number) {
+    progress.current = p;
+    yMotion.set(computeY(p));
+    xMotion.set(Math.sin(p * Math.PI) * drift);
 
-  useEffect(() => {
-    function updateVisuals(p: number) {
-      progress.current = p;
-
-      // Y travel: linear interpolation from startY to endY (in vh)
-      const yVal = startY.current + (endY.current - startY.current) * p;
-      yMotion.set(yVal);
-
-      // X drift: gentle sinusoidal sway
-      const xVal = Math.sin(p * Math.PI) * driftX.current;
-      xMotion.set(xVal);
-
-      // Opacity lifecycle
-      let opacity = 1;
-      if (p < 0.06) {
-        // Entry fade-in during first ~6% of travel (~1.5-2s)
-        opacity = p / 0.06;
-      } else if (p > 0.88) {
-        // Exit fade-out during final ~12% of travel
-        opacity = (1 - p) / 0.12;
-      }
-      opacityMotion.set(Math.max(0, Math.min(1, opacity)));
-
-      // Scale: 0.97 → 1 during entry, 1 → 0.98 during exit
-      let scale = 1;
-      if (p < 0.06) {
-        scale = 0.97 + 0.03 * (p / 0.06);
-      } else if (p > 0.88) {
-        scale = 1 - 0.02 * ((p - 0.88) / 0.12);
-      }
-      scaleMotion.set(scale);
+    let opacity = 1;
+    if (p < 0.06) {
+      opacity = p / 0.06;
+    } else if (p > 0.88) {
+      opacity = (1 - p) / 0.12;
     }
+    opacityMotion.set(Math.max(0, Math.min(1, opacity)));
 
-    // Initialize at progress=0
+    let scale = 1;
+    if (p < 0.06) {
+      scale = 0.97 + 0.03 * (p / 0.06);
+    } else if (p > 0.88) {
+      scale = 1 - 0.02 * ((p - 0.88) / 0.12);
+    }
+    scaleMotion.set(scale);
+  }
+
+  useEffect(() => {
     updateVisuals(0);
 
-    // Start the animation
     const controls = animate(0, 1, {
       duration: prefersReducedMotion ? duration * 1.5 : duration,
       ease: 'linear',
       onUpdate: (v) => updateVisuals(v),
-      onComplete: () => {
-        onExitComplete();
-      },
+      onComplete: () => onExitComplete(),
     });
     animRef.current = controls;
 
@@ -211,7 +194,6 @@ export function HelpWallFloatingCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [instanceId, duration, prefersReducedMotion]);
 
-  // Pause/resume without resetting
   useEffect(() => {
     if (!animRef.current) return;
 
@@ -219,32 +201,16 @@ export function HelpWallFloatingCard({
       pausedAtRef.current = progress.current;
       animRef.current.stop();
     } else if (pausedAtRef.current !== null) {
-      // Resume from where we paused
       const resumeFrom = pausedAtRef.current;
       pausedAtRef.current = null;
 
-      const remaining = (1 - resumeFrom) * (prefersReducedMotion ? duration * 1.5 : duration);
+      const totalDuration = prefersReducedMotion ? duration * 1.5 : duration;
+      const remaining = (1 - resumeFrom) * totalDuration;
       if (remaining > 0.1) {
         const controls = animate(resumeFrom, 1, {
           duration: remaining,
           ease: 'linear',
-          onUpdate: (v) => {
-            progress.current = v;
-            const yVal = startY.current + (endY.current - startY.current) * v;
-            yMotion.set(yVal);
-            const xVal = Math.sin(v * Math.PI) * driftX.current;
-            xMotion.set(xVal);
-
-            let opacity = 1;
-            if (v < 0.06) opacity = v / 0.06;
-            else if (v > 0.88) opacity = (1 - v) / 0.12;
-            opacityMotion.set(Math.max(0, Math.min(1, opacity)));
-
-            let scale = 1;
-            if (v < 0.06) scale = 0.97 + 0.03 * (v / 0.06);
-            else if (v > 0.88) scale = 1 - 0.02 * ((v - 0.88) / 0.12);
-            scaleMotion.set(scale);
-          },
+          onUpdate: (v) => updateVisuals(v),
           onComplete: () => onExitComplete(),
         });
         animRef.current = controls;
@@ -254,6 +220,16 @@ export function HelpWallFloatingCard({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPaused]);
+
+  // Recalculate Y on viewport resize (handles both paused and active states)
+  useEffect(() => {
+    function onResize() {
+      yMotion.set(computeY(progress.current));
+    }
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startY, endY, yMotion]);
 
   return (
     <motion.div
