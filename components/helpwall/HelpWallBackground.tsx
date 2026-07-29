@@ -3,18 +3,39 @@
 import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import type { MotionValue } from 'framer-motion';
+import type { HelpWallStars } from './useHelpWallSettings';
 
-export function HelpWallBackground({ starsY }: { starsY: MotionValue<string> }) {
-  const stars = useMemo(() => Array.from({ length: 60 }, (_, i) => ({
+export function HelpWallBackground({
+  starsY,
+  starsMode = 'subtle',
+}: {
+  starsY: MotionValue<string>;
+  starsMode?: HelpWallStars;
+}) {
+  // Star count depends on mode + screen size (fewer on mobile)
+  const starCount = useMemo(() => {
+    if (starsMode === 'off') return 0;
+    if (typeof window !== 'undefined' && window.innerWidth < 640) {
+      return starsMode === 'visible' ? 25 : 15;
+    }
+    return starsMode === 'visible' ? 70 : 45;
+  }, [starsMode]);
+
+  const stars = useMemo(() => Array.from({ length: starCount }, (_, i) => ({
     id: i,
     x: Math.random() * 100,
     y: Math.random() * 100,
     size: 0.6 + Math.random() * 0.8,
     dur: 5 + Math.random() * 8,
     delay: Math.random() * 10,
-  })), []);
+    twinkles: Math.random() < 0.3, // only ~30% of stars twinkle
+  })), [starCount]);
 
-  const drifters = useMemo(() => Array.from({ length: 12 }, (_, i) => ({
+  // Drifters and orbs stay very subtle regardless of mode
+  const drifterCount = starsMode === 'off' ? 0 : starsMode === 'visible' ? 8 : 6;
+  const orbCount = starsMode === 'off' ? 0 : 3;
+
+  const drifters = useMemo(() => Array.from({ length: drifterCount }, (_, i) => ({
     id: i,
     x: Math.random() * 100,
     y: Math.random() * 100,
@@ -23,16 +44,19 @@ export function HelpWallBackground({ starsY }: { starsY: MotionValue<string> }) 
     delay: Math.random() * 20,
     dx: (Math.random() - 0.5) * 12,
     dy: (Math.random() - 0.5) * 8,
-  })), []);
+  })), [drifterCount]);
 
-  const orbs = useMemo(() => Array.from({ length: 3 }, (_, i) => ({
+  const orbs = useMemo(() => Array.from({ length: orbCount }, (_, i) => ({
     id: i,
     x: 15 + Math.random() * 70,
     y: 10 + Math.random() * 80,
     size: 3 + Math.random() * 4,
     dur: 12 + Math.random() * 10,
     delay: Math.random() * 14,
-  })), []);
+  })), [orbCount]);
+
+  const baseOpacity = starsMode === 'visible' ? 0.5 : 0.35;
+  const twinkleMax = starsMode === 'visible' ? 0.55 : 0.35;
 
   return (
     <motion.div className="fixed inset-0 z-0 overflow-hidden bg-[#030508]" style={{ y: starsY }}>
@@ -66,8 +90,11 @@ export function HelpWallBackground({ starsY }: { starsY: MotionValue<string> }) 
           key={`s-${s.id}`}
           className="absolute rounded-full bg-white"
           style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.size, height: s.size }}
-          animate={{ opacity: [0.05, 0.35, 0.05] }}
-          transition={{ duration: s.dur, repeat: Infinity, delay: s.delay, ease: 'easeInOut' }}
+          animate={s.twinkles ? { opacity: [0.05, twinkleMax, 0.05] } : { opacity: baseOpacity * 0.3 }}
+          transition={s.twinkles
+            ? { duration: s.dur, repeat: Infinity, delay: s.delay, ease: 'easeInOut' }
+            : { duration: 0 }
+          }
         />
       ))}
 

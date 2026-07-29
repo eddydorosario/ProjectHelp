@@ -1,81 +1,48 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import type { HelpWallPost } from '@/lib/types';
 import { HelpWallFloatingCard, type FloatingCardConfig } from './HelpWallFloatingCard';
 import { getCardType, getCardWidth } from './card-types';
+import {
+  type HelpWallSettings,
+  speedToDurationRange,
+  densityToDesktopCount,
+  DEFAULT_HELPWALL_SETTINGS,
+} from './useHelpWallSettings';
 
 type Viewport = 'mobile' | 'tablet' | 'desktop';
 
-interface VPConfig {
-  xLanes: number[];
-  yPhases: number[];
-  initialVisible: number;
-  staggerRange: [number, number];
-  respawnDelay: [number, number];
-  canvasHeight: string;
-  maxCards: number;
+interface LaneState {
+  activeCard: ActiveCard | null;
+  nextSpawnAt: number;
+  cycle: number;
 }
 
-const VP_CONFIG: Record<Viewport, VPConfig> = {
-  desktop: {
-    xLanes: [4, 28, 52, 72],
-    yPhases: [5, 18, 32, 46, 60, 74, 88, -8],
-    initialVisible: 4,
-    staggerRange: [800, 1500],
-    respawnDelay: [600, 2000],
-    canvasHeight: '100vh',
-    maxCards: 8,
-  },
-  tablet: {
-    xLanes: [4, 38, 68],
-    yPhases: [5, 22, 39, 56, 73, 90],
-    initialVisible: 3,
-    staggerRange: [1000, 2000],
-    respawnDelay: [700, 2200],
-    canvasHeight: '100vh',
-    maxCards: 6,
-  },
-  mobile: {
-    xLanes: [0],
-    yPhases: [8, 40, 72],
-    initialVisible: 1,
-    staggerRange: [1500, 2500],
-    respawnDelay: [900, 2500],
-    canvasHeight: '120vh',
-    maxCards: 3,
-  },
-};
+interface ActiveCard {
+  config: FloatingCardConfig;
+  laneIndex: number;
+  cycleNumber: number;
+  spawnedAt: number;
+}
+
+function getViewport(): Viewport {
+  if (typeof window === 'undefined') return 'desktop';
+  const w = window.innerWidth;
+  if (w < 640) return 'mobile';
+  if (w < 1024) return 'tablet';
+  return 'desktop';
+}
 
 function useViewport(): Viewport {
   const [vp, setVp] = useState<Viewport>('desktop');
   useEffect(() => {
-    const update = () => {
-      const w = window.innerWidth;
-      if (w < 640) setVp('mobile');
-      else if (w < 1024) setVp('tablet');
-      else setVp('desktop');
-    };
+    const update = () => setVp(getViewport());
     update();
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
   }, []);
   return vp;
-}
-
-function pickDuration(vp: Viewport): number {
-  const ranges: Record<Viewport, [number, number]> = {
-    desktop: [24, 34],
-    tablet: [26, 36],
-    mobile: [28, 38],
-  };
-  const [min, max] = ranges[vp];
-  return min + Math.random() * (max - min);
-}
-
-function computeEndY(startY: number, vp: Viewport): number {
-  const canvasH = vp === 'mobile' ? 120 : 100;
-  return canvasH + 10 + Math.random() * 10;
 }
 
 function mobileCenterX(width: number): number {
@@ -84,10 +51,55 @@ function mobileCenterX(width: number): number {
   return Math.max(4, (100 - (width / vw) * 100) / 2);
 }
 
-interface ActiveCard {
-  config: FloatingCardConfig;
-  laneIndex: number;
-  cycleNumber: number;
+function pickDuration(settings: HelpWallSettings): number {
+  const [min, max] = speedToDurationRange(settings.speed, settings.speedCustom);
+  return min + Math.random() * (max - min);
+}
+
+function computeEndY(startY: number, vp: Viewport): number {
+  const canvasH = vp === 'mobile' ? 120 : 100;
+  return canvasH + 10 + Math.random() * 10;
+}
+
+/** Derive lane count, max cards, and Y phases from viewport + density setting. */
+function getLayoutConfig(vp: Viewport, settings: HelpWallSettings) {
+  const desktopCount = densityToDesktopCount(settings.density);
+
+  if (vp === 'mobile') {
+    return {
+      laneCount: 1,
+      maxCards: 3,
+      xLanes: [0],
+      yPhases: [8, 40, 72],
+      initialVisible: 1,
+      staggerRange: [1500, 2500] as [number, number],
+      canvasHeight: '120vh',
+    };
+  }
+
+  if (vp === 'tablet') {
+    const tabletCount = Math.max(4, Math.round(desktopCount * 0.7));
+    return {
+      laneCount: 3,
+      maxCards: Math.min(6, tabletCount),
+      xLanes: [4, 38, 68],
+      yPhases: [5, 22, 39, 56, 73, 90],
+      initialVisible: Math.min(3, tabletCount),
+      staggerRange: [1000, 2000] as [number, number],
+      canvasHeight: '100vh',
+    };
+  }
+
+  // Desktop
+  return {
+    laneCount: 4,
+    maxCards: desktopCount,
+    xLanes: [4, 28, 52, 72],
+    yPhases: [5, 18, 32, 46, 60, 74, 88, -8],
+    initialVisible: Math.min(4, desktopCount),
+    staggerRange: [800, 1500] as [number, number],
+    canvasHeight: '100vh',
+  };
 }
 
 export function HelpWallLivingCanvas({
@@ -97,6 +109,7 @@ export function HelpWallLivingCanvas({
   onOpen,
   isPaused,
   openPostId,
+  settings = DEFAULT_HELPWALL_SETTINGS,
 }: {
   posts: HelpWallPost[];
   likedIds: Set<string>;
@@ -104,22 +117,26 @@ export function HelpWallLivingCanvas({
   onOpen: (post: HelpWallPost, index: number) => void;
   isPaused: boolean;
   openPostId: string | null;
+  settings?: HelpWallSettings;
 }) {
   const vp = useViewport();
-  const cfg = VP_CONFIG[vp];
+  const layout = useMemo(() => getLayoutConfig(vp, settings), [vp, settings]);
 
   const availablePostsRef = useRef<HelpWallPost[]>([]);
   const usedPostIdsRef = useRef<Set<string>>(new Set());
-  const cycleCountersRef = useRef<number[]>([]);
-  const staggerTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const respawnTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
-
+  const lanesRef = useRef<LaneState[]>([]);
+  const allTimersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+  const isPausedRef = useRef(false);
 
   const [activeCards, setActiveCards] = useState<ActiveCard[]>([]);
 
   useEffect(() => {
     availablePostsRef.current = posts;
   }, [posts]);
+
+  useEffect(() => {
+    isPausedRef.current = isPaused;
+  }, [isPaused]);
 
   const pickNextPost = useCallback((laneIndex: number, currentActive: ActiveCard[]): HelpWallPost | null => {
     const available = availablePostsRef.current;
@@ -151,147 +168,202 @@ export function HelpWallLivingCanvas({
     return post;
   }, []);
 
-  const spawnCard = useCallback((
-    cardIndex: number,
-    cycleNumber: number,
+  const spawnCardForLane = useCallback((
+    laneIndex: number,
+    cardSlotIndex: number,
     currentActive: ActiveCard[],
     viewport: Viewport,
+    currentSettings: HelpWallSettings,
   ): ActiveCard | null => {
-    const vpcfg = VP_CONFIG[viewport];
-    const post = pickNextPost(cardIndex, currentActive);
+    const post = pickNextPost(laneIndex, currentActive);
     if (!post) return null;
 
-    const type = getCardType(post, cardIndex);
+    const type = getCardType(post, cardSlotIndex);
     const width = getCardWidth(type, viewport);
-    const duration = pickDuration(viewport);
+    const duration = pickDuration(currentSettings);
 
-    // X lane: cycle through xLanes
-    const xLane = vpcfg.xLanes[cardIndex % vpcfg.xLanes.length];
+    const xLane = layout.xLanes[laneIndex % layout.xLanes.length];
     let x = xLane + (Math.random() * 2 - 1);
 
-    // Y phase: deterministic from yPhases, with small variation
-    const yPhaseBase = vpcfg.yPhases[cardIndex] ?? 50;
+    const yPhaseBase = layout.yPhases[cardSlotIndex % layout.yPhases.length] ?? 50;
     const startY = yPhaseBase + (Math.random() * 4 - 2);
     const endY = computeEndY(startY, viewport);
 
-    // Mobile: center the card
     if (viewport === 'mobile') {
       x = mobileCenterX(width);
     }
 
     const drift = -6 + Math.random() * 12;
     const rotation = -2 + Math.random() * 4;
-    const instanceId = `${post.id}-${cardIndex}-${cycleNumber}`;
+    const instanceId = `${post.id}-${laneIndex}-${cardSlotIndex}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
     return {
-      laneIndex: cardIndex,
-      cycleNumber,
       config: {
-        post,
-        x,
-        startY,
-        endY,
-        rotation,
-        duration,
-        drift,
-        type,
-        width,
-        instanceId,
+        post, x, startY, endY, rotation, duration, drift, type, width, instanceId,
       },
+      laneIndex,
+      cycleNumber: cardSlotIndex,
+      spawnedAt: Date.now(),
     };
-  }, [pickNextPost]);
+  }, [pickNextPost, layout]);
 
-  // Initialize cards (first load or viewport change)
+  const scheduleNextSpawn = useCallback((laneIndex: number, delay: number) => {
+    const timer = setTimeout(() => {
+      allTimersRef.current.delete(timer);
+
+      if (isPausedRef.current) {
+        // Reschedule for later when unpaused — check again in 2s
+        const retry = setTimeout(() => {
+          allTimersRef.current.delete(retry);
+          scheduleNextSpawn(laneIndex, 100);
+        }, 2000);
+        allTimersRef.current.add(retry);
+        return;
+      }
+
+      setActiveCards((prev) => {
+        if (prev.length >= layout.maxCards) return prev;
+
+        const lane = lanesRef.current[laneIndex];
+        if (!lane) return prev;
+
+        // Check if lane already has a card that's still in early phase
+        const laneCards = prev.filter((c) => c.laneIndex === laneIndex);
+        if (laneCards.length >= 2) return prev; // max 2 per lane
+
+        const cardSlotIndex = lane.cycle;
+        lane.cycle += 1;
+
+        const newCard = spawnCardForLane(laneIndex, cardSlotIndex, prev, vp, settings);
+        if (!newCard) return prev;
+
+        lane.activeCard = newCard;
+        lane.nextSpawnAt = Date.now() + (settings.spawnInterval * 1000) + (Math.random() * 2000 - 1000);
+
+        return [...prev, newCard];
+      });
+    }, delay);
+    allTimersRef.current.add(timer);
+  }, [layout, spawnCardForLane, vp, settings]);
+
+  // Pause spawning when tab is hidden (performance)
+  useEffect(() => {
+    function onVisibility() {
+      if (document.hidden) {
+        allTimersRef.current.forEach((t) => clearTimeout(t));
+        allTimersRef.current.clear();
+      } else {
+        lanesRef.current.forEach((lane, i) => {
+          if (!lane.activeCard) {
+            scheduleNextSpawn(i, 500 + Math.random() * 1000);
+          }
+        });
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [scheduleNextSpawn]);
+
+  // Initialize lanes + initial cards
   useEffect(() => {
     if (!posts.length) return;
 
-    // Clear any pending timers
-    staggerTimersRef.current.forEach((t) => clearTimeout(t));
-    staggerTimersRef.current = [];
-    respawnTimersRef.current.forEach((t) => clearTimeout(t));
-    respawnTimersRef.current.clear();
+    // Clear all timers
+    allTimersRef.current.forEach((t) => clearTimeout(t));
+    allTimersRef.current.clear();
 
-    // Reset post tracking
+    // Reset state
     usedPostIdsRef.current = new Set();
-    cycleCountersRef.current = cfg.xLanes.map(() => 0);
+    lanesRef.current = Array.from({ length: layout.laneCount }, () => ({
+      activeCard: null,
+      nextSpawnAt: 0,
+      cycle: 0,
+    }));
 
-    // Spawn initial visible cards immediately
+    // Spawn initial visible cards, distributed across lanes and Y phases
     const initial: ActiveCard[] = [];
-    for (let i = 0; i < cfg.initialVisible && i < cfg.maxCards; i++) {
-      const card = spawnCard(i, 0, initial, vp);
+    for (let i = 0; i < layout.initialVisible && i < layout.maxCards; i++) {
+      const laneIndex = i % layout.laneCount;
+      const lane = lanesRef.current[laneIndex];
+      const cardSlotIndex = lane.cycle;
+      lane.cycle += 1;
+
+      const card = spawnCardForLane(laneIndex, cardSlotIndex, initial, vp, settings);
       if (card) {
+        lane.activeCard = card;
+        lane.nextSpawnAt = Date.now() + (settings.spawnInterval * 1000) + (Math.random() * 2000 - 1000);
         initial.push(card);
-        cycleCountersRef.current[i] = 1;
       }
     }
     setActiveCards(initial);
 
-    // Schedule remaining cards with staggered delays
-    for (let i = cfg.initialVisible; i < cfg.maxCards; i++) {
-      const [minDelay, maxDelay] = cfg.staggerRange;
+    // Schedule remaining cards with staggered delays, one per lane at a time
+    const remaining = layout.maxCards - initial.length;
+    for (let i = 0; i < remaining; i++) {
+      const laneIndex = (layout.initialVisible + i) % layout.laneCount;
+      const [minDelay, maxDelay] = layout.staggerRange;
       const delay = minDelay + Math.random() * (maxDelay - minDelay);
-      const cardIndex = i;
-      const timer = setTimeout(() => {
-        setActiveCards((prev) => {
-          if (prev.length >= cfg.maxCards) return prev;
-          const card = spawnCard(cardIndex, 0, prev, vp);
-          if (!card) return prev;
-          cycleCountersRef.current[cardIndex] = 1;
-          return [...prev, card];
-        });
-      }, delay);
-      staggerTimersRef.current.push(timer);
+      scheduleNextSpawn(laneIndex, delay);
     }
 
     return () => {
-      staggerTimersRef.current.forEach((t) => clearTimeout(t));
-      staggerTimersRef.current = [];
+      allTimersRef.current.forEach((t) => clearTimeout(t));
+      allTimersRef.current.clear();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [posts.length, vp]);
+  }, [posts.length, vp, settings.speed, settings.speedCustom, settings.density, settings.spawnInterval]);
 
-  // Handle card exit: schedule replacement with a per-lane delay
+  // Handle card exit: remove and schedule replacement for that lane
   const handleExitComplete = useCallback((instanceId: string) => {
     setActiveCards((prev) => {
       const exiting = prev.find((c) => c.config.instanceId === instanceId);
       if (!exiting) return prev;
 
       const laneIndex = exiting.laneIndex;
-
-      // Remove the exited card
       const without = prev.filter((c) => c.config.instanceId !== instanceId);
 
-      // Schedule replacement after a per-lane delay
-      const [minDelay, maxDelay] = VP_CONFIG[vp].respawnDelay;
-      const delay = minDelay + Math.random() * (maxDelay - minDelay);
+      // Clear lane's active card reference
+      const lane = lanesRef.current[laneIndex];
+      if (lane) {
+        lane.activeCard = null;
+      }
 
-      // Clear any existing respawn timer for this lane
-      const laneKey = `lane-${laneIndex}`;
-      const existing = respawnTimersRef.current.get(laneKey);
-      if (existing) clearTimeout(existing);
-
-      const timer = setTimeout(() => {
-        setActiveCards((cur) => {
-          const nextCycle = cycleCountersRef.current[laneIndex] ?? 0;
-          cycleCountersRef.current[laneIndex] = nextCycle + 1;
-          const newCard = spawnCard(laneIndex, nextCycle, cur, vp);
-          if (!newCard) return cur;
-          return [...cur, newCard];
-        });
-        respawnTimersRef.current.delete(laneKey);
-      }, delay);
-      respawnTimersRef.current.set(laneKey, timer);
+      // Schedule next spawn for this lane with the configured interval + jitter
+      const baseDelay = settings.spawnInterval * 1000;
+      const jitter = Math.random() * 2000 - 1000;
+      const delay = Math.max(500, baseDelay + jitter);
+      scheduleNextSpawn(laneIndex, delay);
 
       return without;
     });
-  }, [spawnCard, vp]);
+  }, [scheduleNextSpawn, settings.spawnInterval]);
+
+  // Early overlap spawn: when a card reaches ~60% progress, pre-spawn the next in its lane
+  const handleProgress = useCallback((instanceId: string, progress: number) => {
+    if (progress < 0.55 || progress > 0.70) return;
+
+    const card = activeCards.find((c) => c.config.instanceId === instanceId);
+    if (!card) return;
+
+    const lane = lanesRef.current[card.laneIndex];
+    if (!lane || lane.activeCard !== card) return;
+
+    // Check if we can add another card (global max + lane max of 2)
+    if (activeCards.length >= layout.maxCards) return;
+    const laneCards = activeCards.filter((c) => c.laneIndex === card.laneIndex);
+    if (laneCards.length >= 2) return;
+
+    // Schedule a pre-spawn
+    const delay = Math.max(300, (settings.spawnInterval * 1000) * 0.3);
+    scheduleNextSpawn(card.laneIndex, delay);
+  }, [activeCards, layout.maxCards, scheduleNextSpawn, settings.spawnInterval]);
 
   if (!activeCards.length) return null;
 
   return (
     <div
       className="relative w-full overflow-hidden"
-      style={{ height: cfg.canvasHeight }}
+      style={{ height: layout.canvasHeight }}
     >
       {activeCards.map((card) => {
         const c = card.config;
@@ -307,6 +379,7 @@ export function HelpWallLivingCanvas({
             isPaused={isPaused || isCurrentlyOpen}
             layoutId={`hw-card-${c.post.id}-${c.instanceId}`}
             onExitComplete={() => handleExitComplete(c.instanceId)}
+            onProgress={(p) => handleProgress(c.instanceId, p)}
           />
         );
       })}

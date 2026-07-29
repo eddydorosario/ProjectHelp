@@ -6,13 +6,22 @@ import {
   Check, X, Trash2, Pencil, Star, StarOff, Plus,
   Heart, Eye, EyeOff, Loader as Loader2,
   Image as ImageIcon, Upload, Sparkles,
-  RotateCcw,
+  RotateCcw, Settings, Gauge, LayoutGrid, Clock, Save,
 } from 'lucide-react';
 import AdminShell from '@/components/admin/AdminShell';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import { AdminInput, AdminField } from '@/components/admin/AdminField';
 import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
+import {
+  useHelpWallSettingsAdmin,
+  type HelpWallSettings,
+  type HelpWallSpeed,
+  type HelpWallDensity,
+  type HelpWallStars,
+  speedToDurationRange,
+  densityToDesktopCount,
+} from '@/components/helpwall/useHelpWallSettings';
 
 // ─── Types ─────────────────────────────────────────────────────
 
@@ -80,6 +89,201 @@ const BG_LABELS: Record<string, string> = {
   space: 'Space', city_lights: 'City Lights',
   warm_glow: 'Warm Glow', calm_blue: 'Calm Blue', mountains: 'Mountains',
 };
+
+// ─── Motion settings panel ──────────────────────────────────────
+
+function HelpWallMotionSettings() {
+  const { settings, loading, saving, update } = useHelpWallSettingsAdmin();
+  const [draft, setDraft] = useState<HelpWallSettings | null>(null);
+  const [showSettings, setShowSettings] = useState(false);
+  const [saveMsg, setSaveMsg] = useState('');
+
+  useEffect(() => {
+    if (settings && !draft) setDraft(settings);
+  }, [settings, draft]);
+
+  const current = draft ?? settings;
+
+  async function handleSave() {
+    if (!draft) return;
+    const ok = await update(draft);
+    setSaveMsg(ok ? 'Opgeschlagen!' : 'Opslaan mislukt.');
+    setTimeout(() => setSaveMsg(''), 3000);
+  }
+
+  if (loading || !current) {
+    return (
+      <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-5 flex items-center gap-2 text-white/28 text-sm font-body">
+        <Loader2 className="w-4 h-4 animate-spin" /> Instellingen laden...
+      </div>
+    );
+  }
+
+  const [durMin, durMax] = speedToDurationRange(current.speed, current.speedCustom);
+  const desktopCount = densityToDesktopCount(current.density);
+
+  return (
+    <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] overflow-hidden">
+      <button
+        onClick={() => setShowSettings(s => !s)}
+        className="w-full flex items-center justify-between px-5 py-4 hover:bg-white/[0.02] transition-colors"
+      >
+        <div className="flex items-center gap-2.5">
+          <Settings className="w-4 h-4 text-help-400/70" />
+          <span className="text-sm font-semibold text-white/80 font-body">Bewegingsinstellingen</span>
+          <span className="text-[10px] text-white/25 font-body">
+            Snelheid: {current.speed === 'custom' ? `${current.speedCustom}s` : current.speed} · Kaartjes: {desktopCount} · Interval: {current.spawnInterval}s · Sterren: {current.stars}
+          </span>
+        </div>
+        <span className={`text-white/30 text-xs transition-transform ${showSettings ? 'rotate-180' : ''}`}>
+          ▼
+        </span>
+      </button>
+
+      {showSettings && (
+        <div className="px-5 pb-5 pt-1 space-y-5 border-t border-white/[0.04]">
+          {/* Speed */}
+          <div>
+            <label className="flex items-center gap-1.5 text-xs font-medium text-white/45 font-body tracking-wide uppercase mb-2">
+              <Gauge className="w-3.5 h-3.5" /> Bewegingssnelheid
+            </label>
+            <div className="flex gap-2 flex-wrap">
+              {(['slow', 'normal', 'fast', 'custom'] as HelpWallSpeed[]).map(s => (
+                <button
+                  key={s}
+                  onClick={() => setDraft(d => d ? { ...d, speed: s } : d)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-body font-medium border transition-all ${
+                    current.speed === s
+                      ? 'bg-help-600 border-help-500 text-white'
+                      : 'border-white/[0.08] text-white/40 hover:text-white/70 hover:border-white/18'
+                  }`}
+                >
+                  {s === 'slow' ? 'Traag' : s === 'normal' ? 'Normaal' : s === 'fast' ? 'Snel' : 'Aangepast'}
+                </button>
+              ))}
+            </div>
+            {current.speed === 'custom' && (
+              <div className="mt-3 flex items-center gap-3">
+                <input
+                  type="range"
+                  min={8}
+                  max={120}
+                  step={1}
+                  value={current.speedCustom}
+                  onChange={e => setDraft(d => d ? { ...d, speedCustom: Number(e.target.value) } : d)}
+                  className="flex-1 accent-help-500"
+                />
+                <span className="text-xs text-white/60 font-body min-w-[60px] text-right">{current.speedCustom}s</span>
+              </div>
+            )}
+            <p className="text-[10px] text-white/25 font-body mt-1.5">
+              Duur per kaartje: {durMin.toFixed(0)}–{durMax.toFixed(0)} seconden
+            </p>
+          </div>
+
+          {/* Density */}
+          <div>
+            <label className="flex items-center gap-1.5 text-xs font-medium text-white/45 font-body tracking-wide uppercase mb-2">
+              <LayoutGrid className="w-3.5 h-3.5" /> Aantal kaartjes
+            </label>
+            <div className="flex gap-2 flex-wrap">
+              {(['calm', 'balanced', 'full'] as HelpWallDensity[]).map(d => (
+                <button
+                  key={d}
+                  onClick={() => setDraft(dd => dd ? { ...dd, density: d } : dd)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-body font-medium border transition-all ${
+                    current.density === d
+                      ? 'bg-help-600 border-help-500 text-white'
+                      : 'border-white/[0.08] text-white/40 hover:text-white/70 hover:border-white/18'
+                  }`}
+                >
+                  {d === 'calm' ? 'Rustig' : d === 'balanced' ? 'Gebalanceerd' : 'Vol'}
+                </button>
+              ))}
+            </div>
+            <p className="text-[10px] text-white/25 font-body mt-1.5">
+              Desktop: {desktopCount} kaartjes · Tablet: {Math.max(4, Math.round(desktopCount * 0.7))} · Mobiel: 3
+            </p>
+          </div>
+
+          {/* Spawn interval */}
+          <div>
+            <label className="flex items-center gap-1.5 text-xs font-medium text-white/45 font-body tracking-wide uppercase mb-2">
+              <Clock className="w-3.5 h-3.5" /> Tijd tussen nieuwe kaartjes
+            </label>
+            <div className="flex items-center gap-3">
+              <input
+                type="range"
+                min={2}
+                max={10}
+                step={0.5}
+                value={current.spawnInterval}
+                onChange={e => setDraft(d => d ? { ...d, spawnInterval: Number(e.target.value) } : d)}
+                className="flex-1 accent-help-500"
+              />
+              <span className="text-xs text-white/60 font-body min-w-[60px] text-right">{current.spawnInterval}s</span>
+            </div>
+          </div>
+
+          {/* Stars */}
+          <div>
+            <label className="flex items-center gap-1.5 text-xs font-medium text-white/45 font-body tracking-wide uppercase mb-2">
+              <Star className="w-3.5 h-3.5" /> Sterren op de achtergrond
+            </label>
+            <div className="flex gap-2 flex-wrap">
+              {(['off', 'subtle', 'visible'] as HelpWallStars[]).map(s => (
+                <button
+                  key={s}
+                  onClick={() => setDraft(d => d ? { ...d, stars: s } : d)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-body font-medium border transition-all ${
+                    current.stars === s
+                      ? 'bg-help-600 border-help-500 text-white'
+                      : 'border-white/[0.08] text-white/40 hover:text-white/70 hover:border-white/18'
+                  }`}
+                >
+                  {s === 'off' ? 'Uit' : s === 'subtle' ? 'Subtiel' : 'Zichtbaar'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Preview */}
+          <div>
+            <label className="flex items-center gap-1.5 text-xs font-medium text-white/45 font-body tracking-wide uppercase mb-2">
+              <Sparkles className="w-3.5 h-3.5" /> Voorbeeld
+            </label>
+            <div className="rounded-xl border border-white/[0.06] bg-[#030508] p-4 text-xs text-white/35 font-body leading-relaxed">
+              <p>De Help Wall toont momenteel:</p>
+              <ul className="mt-2 space-y-1 pl-4 list-disc">
+                <li>{current.speed === 'custom' ? `${current.speedCustom}s per kaartje (aangepast)` : `${current.speed === 'slow' ? 'traag' : current.speed === 'fast' ? 'snel' : 'normaal'} (${durMin.toFixed(0)}–${durMax.toFixed(0)}s)`} bewegingssnelheid</li>
+                <li>{desktopCount} kaartjes op desktop, {Math.max(4, Math.round(desktopCount * 0.7))} op tablet, 3 op mobiel</li>
+                <li>Eén nieuw kaartje elke ~{current.spawnInterval}s per baan</li>
+                <li>Sterren: {current.stars === 'off' ? 'uitgeschakeld' : current.stars === 'subtle' ? 'subtiel' : 'zichtbaar'}</li>
+              </ul>
+            </div>
+          </div>
+
+          {/* Save */}
+          <div className="flex items-center gap-3 pt-2 border-t border-white/[0.04]">
+            <button
+              onClick={handleSave}
+              disabled={saving || !draft}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-help-600 hover:bg-help-500 disabled:opacity-40 text-white text-sm font-body font-medium transition-all"
+            >
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              Instellingen opslaan
+            </button>
+            {saveMsg && (
+              <span className={`text-xs font-body ${saveMsg.includes('mislukt') ? 'text-red-400' : 'text-green-400'}`}>
+                {saveMsg}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 // ─── Review card ───────────────────────────────────────────────
 
@@ -427,6 +631,9 @@ export default function HelpWallAdminPage() {
             </div>
           }
         />
+
+        {/* Motion settings panel */}
+        <HelpWallMotionSettings />
 
         {/* Tabs */}
         <div className="flex gap-1 p-1 rounded-xl bg-white/[0.03] border border-white/[0.06] w-fit">

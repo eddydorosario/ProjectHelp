@@ -128,6 +128,7 @@ export function HelpWallFloatingCard({
   layoutId,
   index,
   onExitComplete,
+  onProgress,
 }: {
   config: FloatingCardConfig;
   liked: boolean;
@@ -137,6 +138,7 @@ export function HelpWallFloatingCard({
   layoutId: string;
   index: number;
   onExitComplete: () => void;
+  onProgress?: (progress: number) => void;
 }) {
   const { post, x, startY, endY, rotation, duration, drift, type, width, instanceId } = config;
   const prefersReducedMotion = useReducedMotion();
@@ -144,6 +146,7 @@ export function HelpWallFloatingCard({
   const progress = useRef(0);
   const animRef = useRef<ReturnType<typeof animate> | null>(null);
   const pausedAtRef = useRef<number | null>(null);
+  const lastProgressReportRef = useRef(0);
 
   const yMotion = useMotionValue(0);
   const xMotion = useMotionValue(0);
@@ -174,6 +177,12 @@ export function HelpWallFloatingCard({
       scale = 1 - 0.02 * ((p - 0.88) / 0.12);
     }
     scaleMotion.set(scale);
+
+    // Report progress to parent for overlap spawning (throttled)
+    if (onProgress && p - lastProgressReportRef.current > 0.05) {
+      lastProgressReportRef.current = p;
+      onProgress(p);
+    }
   }
 
   useEffect(() => {
@@ -221,7 +230,7 @@ export function HelpWallFloatingCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPaused]);
 
-  // Recalculate Y on viewport resize (handles both paused and active states)
+  // Recalculate Y on viewport resize
   useEffect(() => {
     function onResize() {
       yMotion.set(computeY(progress.current));

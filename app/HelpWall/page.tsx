@@ -13,6 +13,7 @@ import { HelpWallStats } from '@/components/helpwall/HelpWallStats';
 import { HelpWallLivingCanvas } from '@/components/helpwall/HelpWallLivingCanvas';
 import { HelpWallOverlay } from '@/components/helpwall/HelpWallOverlay';
 import { useHelpWallData, getVisitorId } from '@/components/helpwall/useHelpWallData';
+import { useHelpWallSettings } from '@/components/helpwall/useHelpWallSettings';
 import { supabase } from '@/lib/supabase';
 
 function HeroAurora() {
@@ -95,6 +96,7 @@ export default function HelpWallPage() {
     totalPartners,
   } = useHelpWallData();
 
+  const { settings: motionSettings, loading: settingsLoading } = useHelpWallSettings();
   const [openPost, setOpenPost] = useState<HelpWallPost | null>(null);
   const [openCardIndex, setOpenCardIndex] = useState<number | undefined>(undefined);
   const [showEncourage, setShowEncourage] = useState(false);
@@ -209,7 +211,7 @@ export default function HelpWallPage() {
 
   return (
     <AppLayout>
-      <HelpWallBackground starsY={starsY} />
+      <HelpWallBackground starsY={starsY} starsMode={motionSettings.stars} />
 
       {/* ── Hero ── */}
       <section className="relative z-10 pt-28 pb-4 sm:pt-36 sm:pb-6 px-4 overflow-hidden">
@@ -286,6 +288,7 @@ export default function HelpWallPage() {
           onOpen={(p, i) => handleOpenPost(p, i)}
           isPaused={!!openPost}
           openPostId={openPost?.id ?? null}
+          settings={motionSettings}
         />
       </section>
 
