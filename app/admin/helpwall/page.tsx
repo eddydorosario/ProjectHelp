@@ -7,6 +7,7 @@ import {
   Heart, Eye, EyeOff, Loader as Loader2,
   Image as ImageIcon, Upload, Sparkles,
   RotateCcw, Settings, Gauge, LayoutGrid, Clock, Save,
+  Globe, Languages, Flag, Filter, ChevronRight, MessageSquare,
 } from 'lucide-react';
 import AdminShell from '@/components/admin/AdminShell';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
@@ -22,11 +23,20 @@ import {
   speedToDurationRange,
   densityToDesktopCount,
 } from '@/components/helpwall/useHelpWallSettings';
+import {
+  LANGUAGE_DISPLAY_NAMES,
+  type PostTranslation,
+} from '@/components/helpwall/useHelpWallTranslations';
+import type { Country } from '@/lib/types';
+
+const TARGET_LANGUAGES = ['nl', 'en', 'fr', 'de', 'es', 'pt', 'it', 'pl', 'ro'];
 
 // ─── Types ─────────────────────────────────────────────────────
 
 type Status = 'pending' | 'approved' | 'rejected';
-type TabKey  = 'pending' | 'approved' | 'rejected';
+type TabKey  = 'pending' | 'approved' | 'rejected' | 'translations' | 'countries';
+
+type AdminTabKey = TabKey;
 
 interface Post {
   id: string;
@@ -41,6 +51,9 @@ interface Post {
   category: string | null;
   template: string | null;
   background_theme: string | null;
+  original_language: string | null;
+  country_code: string | null;
+  city: string | null;
   created_at: string;
 }
 
@@ -296,6 +309,7 @@ function ReviewCard({
   onEdit,
   onDelete,
   onFeature,
+  onOpenDetail,
   index,
 }: {
   post: Post;
@@ -306,6 +320,7 @@ function ReviewCard({
   onEdit: () => void;
   onDelete: () => void;
   onFeature?: () => void;
+  onOpenDetail?: () => void;
   index: number;
 }) {
   return (
@@ -384,6 +399,16 @@ function ReviewCard({
                 {BG_LABELS[post.background_theme] ?? post.background_theme}
               </span>
             )}
+            {post.country_code && (
+              <span className="text-[11px] text-white/20 font-body flex items-center gap-0.5">
+                <Flag className="w-2.5 h-2.5" /> {post.country_code}
+              </span>
+            )}
+            {post.original_language && (
+              <span className="text-[11px] text-white/18 font-body flex items-center gap-0.5">
+                <Globe className="w-2.5 h-2.5" /> {post.original_language}
+              </span>
+            )}
             <span className="text-[11px] text-white/18 font-body">{formatDate(post.created_at)}</span>
             <span className="flex items-center gap-0.5 text-[11px] text-white/18 font-body">
               <Heart className="w-2.5 h-2.5" /> {post.likes_count}
@@ -443,6 +468,9 @@ function ReviewCard({
 
         {/* Always available */}
         <ActionBtn onClick={onEdit} icon={<Pencil className="w-3.5 h-3.5" />} label="Bewerken" variant="ghost" />
+        {onOpenDetail && (
+          <ActionBtn onClick={onOpenDetail} icon={<MessageSquare className="w-3.5 h-3.5" />} label="Details" variant="ghost" />
+        )}
         <ActionBtn onClick={onDelete} icon={<Trash2 className="w-3.5 h-3.5" />} label="Verwijderen" variant="red-ghost" />
       </div>
     </motion.div>
@@ -481,6 +509,7 @@ function ActionBtn({
 
 export default function HelpWallAdminPage() {
   const [posts, setPosts] = useState<Post[]>([]);
+  const [countries, setCountries] = useState<Country[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TabKey>('pending');
   const [modalPost, setModalPost] = useState<Post | null>(null);
@@ -490,6 +519,11 @@ export default function HelpWallAdminPage() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const [countryFilter, setCountryFilter] = useState<string>('all');
+  const [detailPost, setDetailPost] = useState<Post | null>(null);
+  const [detailTranslations, setDetailTranslations] = useState<PostTranslation[]>([]);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [editingTranslation, setEditingTranslation] = useState<{ lang: string; message: string } | null>(null);
 
   const fetchPosts = useCallback(async () => {
     setLoading(true);
@@ -501,13 +535,80 @@ export default function HelpWallAdminPage() {
     setLoading(false);
   }, []);
 
-  useEffect(() => { fetchPosts(); }, [fetchPosts]);
+  const fetchCountries = useCallback(async () => {
+    const { data } = await supabase
+      .from('countries')
+      .select('*')
+      .order('display_order', { ascending: true });
+    setCountries((data as Country[]) ?? []);
+  }, []);
+
+  useEffect(() => { fetchPosts(); fetchCountries(); }, [fetchPosts, fetchCountries]);
 
   const byStatus = (s: Status) => posts.filter(p => p.status === s);
+  const filteredPosts = countryFilter === 'all'
+    ? posts
+    : posts.filter(p => p.country_code === countryFilter);
+  const filteredByStatus = (s: Status) => filteredPosts.filter(p => p.status === s);
 
   async function setStatus(id: string, status: Status) {
     await supabase.from('help_wall_posts').update({ status } as never).eq('id', id);
     setPosts(prev => prev.map(p => p.id === id ? { ...p, status } : p));
+
+    // Trigger auto-translation when approved
+    if (status === 'approved') {
+      const post = posts.find(p => p.id === id);
+      if (post) {
+        triggerAutoTranslate(post);
+      }
+    }
+  }
+
+  async function triggerAutoTranslate(post: Post) {
+    try {
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const res = await fetch(`${supabaseUrl}/functions/v1/auto-translate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          post_id: post.id,
+          message: post.message,
+          original_language: post.original_language ?? 'nl',
+        }),
+      });
+      if (res.ok) {
+        const result = await res.json();
+        console.log(`Auto-translated ${post.id}: ${result.count} translations`);
+      }
+    } catch (err) {
+      console.error('Auto-translate failed:', err);
+    }
+  }
+
+  async function openDetail(post: Post) {
+    setDetailPost(post);
+    setDetailLoading(true);
+    setDetailTranslations([]);
+    const { data } = await supabase
+      .from('help_wall_translations')
+      .select('id, post_id, language_code, translated_message, provider, created_at, updated_at, translation_status')
+      .eq('post_id', post.id)
+      .order('language_code', { ascending: true });
+    setDetailTranslations((data as PostTranslation[] | null) ?? []);
+    setDetailLoading(false);
+  }
+
+  async function saveTranslation(postId: string, lang: string, message: string) {
+    await supabase.from('help_wall_translations').upsert({
+      post_id: postId,
+      language_code: lang,
+      translated_message: message,
+      provider: 'manual',
+      translation_status: 'approved',
+    } as never, { onConflict: 'post_id,language_code' });
+    setEditingTranslation(null);
+    // Refetch translations
+    if (detailPost) openDetail(detailPost);
   }
 
   async function toggleFeatured(post: Post) {
@@ -602,9 +703,13 @@ export default function HelpWallAdminPage() {
     { key: 'pending',  label: 'In behandeling', dotCls: 'bg-amber-400' },
     { key: 'approved', label: 'Goedgekeurd',    dotCls: 'bg-green-400' },
     { key: 'rejected', label: 'Afgewezen',      dotCls: 'bg-red-400/60' },
+    { key: 'translations', label: 'Vertalingen', dotCls: 'bg-blue-400' },
+    { key: 'countries', label: 'Landen', dotCls: 'bg-help-400' },
   ];
 
-  const visiblePosts = byStatus(activeTab);
+  const visiblePosts = activeTab === 'translations' || activeTab === 'countries'
+    ? []
+    : filteredByStatus(activeTab as Status);
 
   return (
     <AdminShell>
@@ -635,10 +740,40 @@ export default function HelpWallAdminPage() {
         {/* Motion settings panel */}
         <HelpWallMotionSettings />
 
+        {/* Country filter */}
+        {(activeTab === 'pending' || activeTab === 'approved' || activeTab === 'rejected') && (
+          <div className="flex items-center gap-2 flex-wrap">
+            <Filter className="w-3.5 h-3.5 text-white/30" />
+            <button
+              onClick={() => setCountryFilter('all')}
+              className={`px-2.5 py-1 rounded-lg text-xs font-body border transition-all ${
+                countryFilter === 'all'
+                  ? 'bg-white/[0.08] text-white border-white/[0.12]'
+                  : 'text-white/35 border-white/[0.06] hover:text-white/60'
+              }`}
+            >
+              Alle landen
+            </button>
+            {countries.map(c => (
+              <button
+                key={c.code}
+                onClick={() => setCountryFilter(c.code)}
+                className={`px-2.5 py-1 rounded-lg text-xs font-body border transition-all ${
+                  countryFilter === c.code
+                    ? 'bg-white/[0.08] text-white border-white/[0.12]'
+                    : 'text-white/35 border-white/[0.06] hover:text-white/60'
+                }`}
+              >
+                {c.code} {c.name}
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* Tabs */}
         <div className="flex gap-1 p-1 rounded-xl bg-white/[0.03] border border-white/[0.06] w-fit">
           {TABS.map(tab => {
-            const count  = byStatus(tab.key).length;
+            const count  = tab.key === 'translations' || tab.key === 'countries' ? 0 : filteredByStatus(tab.key as Status).length;
             const active = activeTab === tab.key;
             return (
               <button
@@ -661,7 +796,11 @@ export default function HelpWallAdminPage() {
         </div>
 
         {/* Cards */}
-        {loading ? (
+        {activeTab === 'translations' ? (
+          <TranslationsTab posts={filteredPosts.filter(p => p.status === 'approved')} onOpenDetail={openDetail} />
+        ) : activeTab === 'countries' ? (
+          <CountriesTab countries={countries} posts={posts} onReorder={fetchCountries} />
+        ) : loading ? (
           <div className="py-14 text-center text-white/28 font-body text-sm flex items-center justify-center gap-2">
             <Loader2 className="w-4 h-4 animate-spin" /> Laden...
           </div>
@@ -693,6 +832,7 @@ export default function HelpWallAdminPage() {
                   onFeature={() => toggleFeatured(post)}
                   onEdit={() => openEdit(post)}
                   onDelete={() => setDeleteId(post.id)}
+                  onOpenDetail={() => openDetail(post)}
                 />
               ))}
             </div>
@@ -732,6 +872,21 @@ export default function HelpWallAdminPage() {
               </button>
             </div>
           </SimpleModal>
+        )}
+      </AnimatePresence>
+
+      {/* Message detail modal with translations */}
+      <AnimatePresence>
+        {detailPost && (
+          <MessageDetailModal
+            post={detailPost}
+            translations={detailTranslations}
+            loading={detailLoading}
+            onClose={() => { setDetailPost(null); setDetailTranslations([]); }}
+            editingTranslation={editingTranslation}
+            setEditingTranslation={setEditingTranslation}
+            onSaveTranslation={(lang, msg) => saveTranslation(detailPost.id, lang, msg)}
+          />
         )}
       </AnimatePresence>
     </AdminShell>
@@ -877,6 +1032,308 @@ function PostModal({
         >
           {saving ? 'Opslaan...' : isNew ? 'Toevoegen' : 'Opslaan'}
         </button>
+      </div>
+    </SimpleModal>
+  );
+}
+
+// ─── Translations tab ──────────────────────────────────────────
+
+function TranslationsTab({ posts, onOpenDetail }: { posts: Post[]; onOpenDetail: (p: Post) => void }) {
+  const [translationStatuses, setTranslationStatuses] = useState<Record<string, number>>({});
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    (async () => {
+      const postIds = posts.map(p => p.id);
+      if (!postIds.length) { setLoading(false); return; }
+      const { data } = await supabase
+        .from('help_wall_translations')
+        .select('post_id, translation_status')
+        .in('post_id', postIds);
+      const counts: Record<string, number> = {};
+      for (const t of (data as { post_id: string; translation_status: string }[] | null) ?? []) {
+        if (t.translation_status === 'translated' || t.translation_status === 'approved') {
+          counts[t.post_id] = (counts[t.post_id] ?? 0) + 1;
+        }
+      }
+      setTranslationStatuses(counts);
+      setLoading(false);
+    })();
+  }, [posts.map(p => p.id).join(',')]);
+
+  if (loading) {
+    return (
+      <div className="py-14 text-center text-white/28 font-body text-sm flex items-center justify-center gap-2">
+        <Loader2 className="w-4 h-4 animate-spin" /> Vertalingen laden...
+      </div>
+    );
+  }
+
+  if (!posts.length) {
+    return <p className="py-16 text-center text-white/22 font-body text-sm">Geen goedgekeurde boodschappen.</p>;
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2 text-xs text-white/30 font-body mb-2">
+        <Languages className="w-3.5 h-3.5" />
+        Vertaalstatus per boodschap (doeltalen: {TARGET_LANGUAGES.join(', ')})
+      </div>
+      {posts.map((post, i) => {
+        const translatedCount = translationStatuses[post.id] ?? 0;
+        const totalNeeded = TARGET_LANGUAGES.filter(l => l !== post.original_language).length;
+        const pct = totalNeeded > 0 ? Math.round((translatedCount / totalNeeded) * 100) : 100;
+        return (
+          <div
+            key={post.id}
+            className="rounded-2xl border border-white/[0.07] bg-white/[0.025] hover:border-help-500/20 transition-all duration-300 overflow-hidden cursor-pointer"
+            onClick={() => onOpenDetail(post)}
+          >
+            <div className="flex gap-4 p-4">
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="text-sm font-semibold text-white/85 font-body truncate">{post.author_name}</span>
+                  {post.country_code && (
+                    <span className="text-[10px] text-white/25 font-body flex items-center gap-0.5">
+                      <Flag className="w-2.5 h-2.5" /> {post.country_code}
+                    </span>
+                  )}
+                </div>
+                <p className="text-sm text-white/50 font-body line-clamp-2 mb-2">&ldquo;{post.message}&rdquo;</p>
+                <div className="flex items-center gap-3">
+                  <div className="flex-1 max-w-[200px] h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all ${pct === 100 ? 'bg-green-500/60' : pct > 0 ? 'bg-help-500/60' : 'bg-white/10'}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <span className="text-[10px] text-white/30 font-body">{translatedCount}/{totalNeeded} vertaald</span>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-white/20 flex-shrink-0 mt-1" />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ─── Countries tab ──────────────────────────────────────────────
+
+function CountriesTab({ countries, posts, onReorder }: { countries: Country[]; posts: Post[]; onReorder: () => void }) {
+  const [editingCode, setEditingCode] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState<{ name: string; default_language: string; is_active: boolean; display_order: number }>({ name: '', default_language: '', is_active: true, display_order: 0 });
+  const [saving, setSaving] = useState(false);
+
+  function startEdit(c: Country) {
+    setEditingCode(c.code);
+    setEditForm({ name: c.name, default_language: c.default_language, is_active: c.is_active, display_order: c.display_order ?? 0 });
+  }
+
+  async function saveCountry(code: string) {
+    setSaving(true);
+    await supabase.from('countries').update({
+      name: editForm.name,
+      default_language: editForm.default_language,
+      is_active: editForm.is_active,
+      display_order: editForm.display_order,
+    } as never).eq('code', code);
+    setSaving(false);
+    setEditingCode(null);
+    onReorder();
+  }
+
+  const postCountByCountry = posts.reduce<Record<string, number>>((acc, p) => {
+    if (p.country_code) acc[p.country_code] = (acc[p.country_code] ?? 0) + 1;
+    return acc;
+  }, {});
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2 text-xs text-white/30 font-body mb-2">
+        <Flag className="w-3.5 h-3.5" />
+        Beheer Europese landen en hun standaardtaal
+      </div>
+      {countries.map(c => {
+        const isEditing = editingCode === c.code;
+        const postCount = postCountByCountry[c.code] ?? 0;
+        return (
+          <div key={c.code} className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4">
+            {isEditing ? (
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <AdminField label="Land code">
+                    <span className="text-sm text-white/60 font-body">{c.code}</span>
+                  </AdminField>
+                  <AdminField label="Naam">
+                    <AdminInput value={editForm.name} onChange={e => setEditForm(f => ({ ...f, name: e.target.value }))} />
+                  </AdminField>
+                  <AdminField label="Standaardtaal">
+                    <select
+                      value={editForm.default_language}
+                      onChange={e => setEditForm(f => ({ ...f, default_language: e.target.value }))}
+                      className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/85 font-body text-sm outline-none focus:border-help-500/40"
+                    >
+                      {TARGET_LANGUAGES.map(l => (
+                        <option key={l} value={l} className="bg-[#0c0f18]">{LANGUAGE_DISPLAY_NAMES[l]} ({l})</option>
+                      ))}
+                    </select>
+                  </AdminField>
+                  <AdminField label="Weergave volgorde">
+                    <AdminInput
+                      type="number"
+                      value={editForm.display_order}
+                      onChange={e => setEditForm(f => ({ ...f, display_order: Number(e.target.value) }))}
+                    />
+                  </AdminField>
+                </div>
+                <div className="flex items-center gap-3">
+                  <label className="flex items-center gap-2 text-sm text-white/50 font-body">
+                    <input type="checkbox" checked={editForm.is_active} onChange={e => setEditForm(f => ({ ...f, is_active: e.target.checked }))} className="accent-help-500" />
+                    Actief
+                  </label>
+                </div>
+                <div className="flex gap-2">
+                  <button onClick={() => saveCountry(c.code)} disabled={saving} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-help-600 hover:bg-help-500 disabled:opacity-40 text-white text-xs font-body font-medium transition-all">
+                    {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />} Opslaan
+                  </button>
+                  <button onClick={() => setEditingCode(null)} className="px-3 py-2 rounded-lg border border-white/[0.08] text-white/40 hover:text-white/70 text-xs font-body transition-all">
+                    Annuleer
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="text-xs font-bold text-white/40 font-body w-8">{c.code}</span>
+                  <div>
+                    <p className="text-sm font-semibold text-white/80 font-body">{c.name}</p>
+                    <p className="text-[11px] text-white/30 font-body">
+                      {LANGUAGE_DISPLAY_NAMES[c.default_language] ?? c.default_language} · {postCount} boodschappen · {c.is_active ? 'Actief' : 'Inactief'}
+                    </p>
+                  </div>
+                </div>
+                <button onClick={() => startEdit(c)} className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-white/[0.07] text-white/30 hover:text-white/70 hover:border-white/18 text-[11px] font-body transition-all">
+                  <Pencil className="w-3 h-3" /> Bewerken
+                </button>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ─── Message detail modal with translations ─────────────────────
+
+function MessageDetailModal({
+  post, translations, loading, onClose, editingTranslation, setEditingTranslation, onSaveTranslation,
+}: {
+  post: Post;
+  translations: PostTranslation[];
+  loading: boolean;
+  onClose: () => void;
+  editingTranslation: { lang: string; message: string } | null;
+  setEditingTranslation: (v: { lang: string; message: string } | null) => void;
+  onSaveTranslation: (lang: string, message: string) => void;
+}) {
+  return (
+    <SimpleModal title="Boodschap details" onClose={onClose}>
+      <div className="space-y-4 max-h-[68vh] overflow-y-auto pr-1">
+        {/* Original message */}
+        <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <Globe className="w-3.5 h-3.5 text-help-400/60" />
+            <span className="text-xs font-semibold text-white/50 font-body uppercase tracking-wide">Origineel ({post.original_language ?? 'nl'})</span>
+          </div>
+          <p className="text-sm text-white/80 font-body leading-relaxed">&ldquo;{post.message}&rdquo;</p>
+          <p className="text-xs text-white/30 font-body mt-2">— {post.author_name}</p>
+          {(post.city || post.country_code) && (
+            <p className="text-[11px] text-white/20 font-body mt-1">{[post.city, post.country_code].filter(Boolean).join(', ')}</p>
+          )}
+        </div>
+
+        {/* Translations */}
+        <div>
+          <div className="flex items-center gap-2 mb-3">
+            <Languages className="w-3.5 h-3.5 text-blue-400/60" />
+            <span className="text-xs font-semibold text-white/50 font-body uppercase tracking-wide">Vertalingen</span>
+          </div>
+          {loading ? (
+            <div className="flex items-center gap-2 text-white/28 text-sm font-body py-4">
+              <Loader2 className="w-4 h-4 animate-spin" /> Laden...
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {TARGET_LANGUAGES.map(lang => {
+                const tr = translations.find(t => t.language_code === lang);
+                const isEditing = editingTranslation?.lang === lang;
+                const isOriginal = post.original_language === lang;
+
+                return (
+                  <div key={lang} className="rounded-lg border border-white/[0.05] bg-white/[0.015] p-3">
+                    {isEditing ? (
+                      <div className="space-y-2">
+                        <textarea
+                          value={editingTranslation!.message}
+                          onChange={e => setEditingTranslation({ lang, message: e.target.value })}
+                          rows={3}
+                          className="w-full px-3 py-2 rounded-lg bg-white/[0.04] border border-white/[0.08] text-white/85 font-body text-sm outline-none focus:border-help-500/40 resize-none"
+                        />
+                        <div className="flex gap-2">
+                          <button onClick={() => onSaveTranslation(lang, editingTranslation!.message)} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-help-600 hover:bg-help-500 text-white text-xs font-body font-medium transition-all">
+                            <Check className="w-3 h-3" /> Opslaan
+                          </button>
+                          <button onClick={() => setEditingTranslation(null)} className="px-2.5 py-1.5 rounded-lg border border-white/[0.08] text-white/40 hover:text-white/70 text-xs font-body transition-all">
+                            Annuleer
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="text-xs font-semibold text-white/50 font-body">{LANGUAGE_DISPLAY_NAMES[lang]} ({lang})</span>
+                            {isOriginal && <span className="text-[9px] text-help-400/50 font-body">(origineel)</span>}
+                            {tr && (
+                              <span className={`text-[9px] font-body px-1.5 py-0.5 rounded-full ${
+                                tr.translation_status === 'approved' ? 'bg-green-500/10 text-green-400/70' :
+                                tr.translation_status === 'translated' ? 'bg-blue-500/10 text-blue-400/70' :
+                                tr.translation_status === 'pending' ? 'bg-amber-500/10 text-amber-400/70' :
+                                'bg-red-500/10 text-red-400/70'
+                              }`}>
+                                {tr.translation_status}
+                              </span>
+                            )}
+                          </div>
+                          {tr ? (
+                            <p className="text-sm text-white/65 font-body leading-relaxed">&ldquo;{tr.translated_message}&rdquo;</p>
+                          ) : (
+                            <p className="text-xs text-white/20 font-body italic">Geen vertaling</p>
+                          )}
+                          {tr && (
+                            <p className="text-[10px] text-white/15 font-body mt-1">Provider: {tr.provider ?? '-'} · {formatDate(tr.updated_at)}</p>
+                          )}
+                        </div>
+                        {!isOriginal && (
+                          <button
+                            onClick={() => setEditingTranslation({ lang, message: tr?.translated_message ?? post.message })}
+                            className="flex-shrink-0 flex items-center gap-1 px-2 py-1 rounded-lg border border-white/[0.06] text-white/25 hover:text-white/55 hover:border-white/15 text-[10px] font-body transition-all"
+                          >
+                            <Pencil className="w-3 h-3" /> Bewerken
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
     </SimpleModal>
   );

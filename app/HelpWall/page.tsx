@@ -14,6 +14,7 @@ import { HelpWallLivingCanvas } from '@/components/helpwall/HelpWallLivingCanvas
 import { HelpWallOverlay } from '@/components/helpwall/HelpWallOverlay';
 import { useHelpWallData, getVisitorId } from '@/components/helpwall/useHelpWallData';
 import { useHelpWallSettings } from '@/components/helpwall/useHelpWallSettings';
+import { usePostTranslations, detectVisitorLanguage } from '@/components/helpwall/useHelpWallTranslations';
 import { supabase } from '@/lib/supabase';
 
 function HeroAurora() {
@@ -81,7 +82,7 @@ function EncourageCTA({ labels, onDismiss }: { labels: { heading: string; body: 
 export default function HelpWallPage() {
   const { scrollYProgress } = useScroll();
   const starsY = useTransform(scrollYProgress, [0, 1], ['0%', '22%']);
-  const { t } = usePublicLocale();
+  const { t, locale } = usePublicLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -97,10 +98,13 @@ export default function HelpWallPage() {
   } = useHelpWallData();
 
   const { settings: motionSettings, loading: settingsLoading } = useHelpWallSettings();
+  const visitorLanguage = detectVisitorLanguage(locale);
   const [openPost, setOpenPost] = useState<HelpWallPost | null>(null);
   const [openCardIndex, setOpenCardIndex] = useState<number | undefined>(undefined);
   const [showEncourage, setShowEncourage] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
+  const { allTranslations } = usePostTranslations(openPost?.id ?? null);
+  const openPostTranslation = allTranslations.find(t => t.language_code === visitorLanguage);
   const encourageTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasClosedCard = useRef(false);
   const shareLockRef = useRef(false);
@@ -328,6 +332,9 @@ export default function HelpWallPage() {
         onShare={handleShare}
         shareCopied={shareCopied}
         cardIndex={openCardIndex}
+        translatedMessage={openPostTranslation?.translated_message}
+        translationStatus={openPostTranslation?.translation_status}
+        visitorLanguage={visitorLanguage}
       />
 
       {/* ── Delayed encouragement CTA ── */}

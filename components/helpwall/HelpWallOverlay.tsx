@@ -1,10 +1,16 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Heart, X, MapPin, Globe, Sparkles, Share2 } from 'lucide-react';
+import { Heart, X, MapPin, Globe, Sparkles, Share2, ChevronDown } from 'lucide-react';
 import type { HelpWallPost } from '@/lib/types';
 import { getCinematicImage } from './card-types';
+import {
+  getOriginalLanguageLabel,
+  getViewOriginalLabel,
+  getTranslationPendingLabel,
+  LANGUAGE_DISPLAY_NAMES,
+} from './useHelpWallTranslations';
 
 export function HelpWallOverlay({
   post,
@@ -17,6 +23,9 @@ export function HelpWallOverlay({
   onShare,
   shareCopied,
   cardIndex,
+  translatedMessage,
+  translationStatus,
+  visitorLanguage,
 }: {
   post: HelpWallPost | null;
   liked: boolean;
@@ -37,9 +46,24 @@ export function HelpWallOverlay({
   onShare?: () => void;
   shareCopied: boolean;
   cardIndex?: number;
+  translatedMessage?: string | null;
+  translationStatus?: string | null;
+  visitorLanguage?: string;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const [showOriginal, setShowOriginal] = useState(false);
+
+  const visLang = visitorLanguage ?? 'en';
+  const hasTranslation = translatedMessage && translationStatus === 'translated' && translatedMessage !== post?.message;
+  const isPending = translationStatus === 'pending';
+  const originalLang = post?.original_language ?? '';
+  const showTranslationToggle = hasTranslation && originalLang && originalLang !== visLang;
+
+  // Reset original toggle when post changes
+  useEffect(() => {
+    setShowOriginal(false);
+  }, [post?.id]);
 
   // Escape to close
   useEffect(() => {
@@ -87,11 +111,13 @@ export function HelpWallOverlay({
   const isCinematic = !post?.image_url && cardIndex !== undefined && (cardIndex % 10 === 3 || cardIndex % 10 === 7);
   const isFeatured = post?.is_featured;
 
+  const displayMessage = showOriginal ? post?.message : (hasTranslation ? translatedMessage : post?.message);
+
   return (
     <AnimatePresence>
       {post && (
         <>
-          {/* Backdrop: dim + soft blur, not fully black */}
+          {/* Backdrop */}
           <motion.div
             className="fixed inset-0 z-50"
             style={{ background: 'rgba(4,6,12,0.78)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' }}
@@ -102,7 +128,7 @@ export function HelpWallOverlay({
             onClick={onClose}
           />
 
-          {/* Vignette around card */}
+          {/* Vignette */}
           <motion.div
             className="fixed inset-0 z-50 pointer-events-none flex items-center justify-center"
             initial={{ opacity: 0 }}
@@ -144,9 +170,7 @@ export function HelpWallOverlay({
                   : '0 0 0 1px rgba(255,255,255,0.04), 0 40px 120px rgba(0,0,0,0.75), 0 0 60px rgba(255,180,40,0.04)',
               }}
             >
-              {/* Inner highlight */}
               <div className="pointer-events-none absolute inset-x-0 top-0 h-px" style={{ background: 'linear-gradient(to right, transparent, rgba(255,255,255,0.08), transparent)' }} />
-              {/* Warm glow */}
               <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse at 30% 15%, rgba(255,180,40,0.035) 0%, transparent 55%)' }} />
 
               {/* Mobile swipe handle */}
@@ -181,23 +205,48 @@ export function HelpWallOverlay({
               )}
 
               <div className="relative z-10 p-6 sm:p-8 lg:p-10">
-                {/* Quote — the hero */}
+                {/* Quote */}
                 <blockquote
-                  className="font-body font-medium text-white/90 leading-[1.7] mb-6"
+                  className="font-body font-medium text-white/90 leading-[1.7] mb-2"
                   style={{
                     fontSize: 'clamp(1.05rem, 2.2vw, 1.5rem)',
                     maxWidth: '42ch',
                   }}
                 >
-                  &ldquo;{post.message}&rdquo;
+                  &ldquo;{displayMessage}&rdquo;
                 </blockquote>
 
-                {/* Author — secondary, ~35% smaller */}
+                {/* Translation pending notice */}
+                {isPending && !showOriginal && originalLang && originalLang !== visLang && (
+                  <p className="text-[11px] text-white/25 font-body italic mb-2">
+                    {getTranslationPendingLabel(visLang)}
+                  </p>
+                )}
+
+                {/* Original language toggle */}
+                {showTranslationToggle && (
+                  <div className="mb-2">
+                    <button
+                      onClick={() => setShowOriginal(s => !s)}
+                      className="inline-flex items-center gap-1 text-[11px] text-help-400/60 hover:text-help-400 font-body transition-colors"
+                    >
+                      <Globe className="w-3 h-3" />
+                      {getOriginalLanguageLabel(originalLang, visLang)}
+                      <span className="text-white/20">·</span>
+                      {showOriginal
+                        ? getViewOriginalLabel(visLang).replace('View original', 'View translation').replace('Bekijk origineel', 'Bekijk vertaling')
+                        : getViewOriginalLabel(visLang)}
+                      <ChevronDown className={`w-3 h-3 transition-transform ${showOriginal ? 'rotate-180' : ''}`} />
+                    </button>
+                  </div>
+                )}
+
+                {/* Author */}
                 <p className="text-sm font-semibold text-white/55 font-body mb-0.5">— {post.author_name}</p>
                 {post.organization && <p className="text-xs text-white/30 font-body mb-3">{post.organization}</p>}
 
-                {/* Metadata only when available */}
-                {(post.city || post.country_code || post.original_language) && (
+                {/* Metadata */}
+                {(post.city || post.country_code || originalLang) && (
                   <div className="flex flex-wrap items-center gap-4 mt-4 text-[11px] text-white/30 font-body">
                     {(post.city || post.country_code) && (
                       <div className="flex items-center gap-1">
@@ -205,16 +254,16 @@ export function HelpWallOverlay({
                         <span>{[post.city, post.country_code].filter(Boolean).join(', ')}</span>
                       </div>
                     )}
-                    {post.original_language && (
+                    {originalLang && (
                       <div className="flex items-center gap-1">
                         <Globe className="w-3 h-3" />
-                        <span>{labels.originalLanguage}: {post.original_language}</span>
+                        <span>{labels.originalLanguage}: {LANGUAGE_DISPLAY_NAMES[originalLang] ?? originalLang}</span>
                       </div>
                     )}
                   </div>
                 )}
 
-                {/* Elegant separation line */}
+                {/* Separator */}
                 <div className="mt-6 pt-5 border-t border-white/[0.06]" />
 
                 {/* Actions */}
@@ -258,7 +307,6 @@ export function HelpWallOverlay({
                     </button>
                   )}
 
-                  {/* Close — circular, clear hover */}
                   <button
                     ref={closeBtnRef}
                     onClick={onClose}
@@ -269,7 +317,6 @@ export function HelpWallOverlay({
                   </button>
                 </div>
 
-                {/* Hope confirmation */}
                 {liked && (
                   <motion.p
                     initial={{ opacity: 0, y: -4 }}

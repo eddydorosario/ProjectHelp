@@ -72,6 +72,7 @@ export interface Country {
   default_language: string;
   region: string | null;
   is_active: boolean;
+  display_order: number;
   created_at: string;
 }
 
