@@ -14,8 +14,6 @@ import {
 type Viewport = 'mobile' | 'tablet' | 'desktop';
 
 interface LaneState {
-  activeCard: ActiveCard | null;
-  nextSpawnAt: number;
   cycle: number;
   earlySpawnTriggered: boolean;
   lastSpawnAt: number;
@@ -24,10 +22,31 @@ interface LaneState {
 interface ActiveCard {
   config: FloatingCardConfig;
   laneIndex: number;
-  cycleNumber: number;
   spawnedAt: number;
-  earlySpawnTriggered?: boolean;
+  earlySpawnTriggered: boolean;
+  progress: number;
 }
+
+// Per-lane initial phase offsets (percentages). Each lane starts at a different Y
+// so initial cards spread across the full canvas height instead of clustering.
+const LANE_PHASES: Record<Viewport, number[]> = {
+  mobile: [10],
+  tablet: [6, 40, 72],
+  desktop: [5, 28, 52, 76],
+};
+
+// Y range for new stream cards entering from the top.
+// Starting at 0–4% places the card immediately in the upper zone so there
+// is no gap between the old card leaving upper and the new card entering.
+const SPAWN_START_Y_MIN = 0;
+const SPAWN_START_Y_MAX = 4;
+
+// Y range for card exit (past the bottom edge)
+const EXIT_END_Y_MIN = 108;
+const EXIT_END_Y_MAX = 115;
+
+// Reference travel distance used to scale durations proportionally
+const FULL_TRAVEL = 125; // -10 to 115
 
 function getViewport(): Viewport {
   if (typeof window === 'undefined') return 'desktop';
@@ -59,12 +78,6 @@ function pickDuration(settings: HelpWallSettings): number {
   return min + Math.random() * (max - min);
 }
 
-function computeEndY(startY: number, vp: Viewport): number {
-  const canvasH = vp === 'mobile' ? 120 : 100;
-  return canvasH + 10 + Math.random() * 10;
-}
-
-/** Derive lane count, card targets, per-lane max, and Y phases from viewport + density setting. */
 function getLayoutConfig(vp: Viewport, settings: HelpWallSettings) {
   const desktopCount = densityToDesktopCount(settings.density);
 
@@ -75,9 +88,8 @@ function getLayoutConfig(vp: Viewport, settings: HelpWallSettings) {
       minCards: 2,
       maxPerLane: 3,
       xLanes: [0],
-      yPhases: [8, 40, 72],
-      initialVisible: 1,
-      staggerRange: [1500, 2500] as [number, number],
+      initialVisible: 2,
+      staggerRange: [800, 1500] as [number, number],
       canvasHeight: '120vh',
     };
   }
@@ -90,25 +102,52 @@ function getLayoutConfig(vp: Viewport, settings: HelpWallSettings) {
       minCards: 4,
       maxPerLane: 2,
       xLanes: [4, 38, 68],
-      yPhases: [5, 22, 39, 56, 73, 90],
-      initialVisible: Math.min(3, tabletCount),
+      initialVisible: 3,
       staggerRange: [1000, 2000] as [number, number],
       canvasHeight: '100vh',
     };
   }
 
-  // Desktop
   return {
     laneCount: 4,
     targetCards: desktopCount,
     minCards: 5,
     maxPerLane: 2,
     xLanes: [4, 28, 52, 72],
-    yPhases: [5, 18, 32, 46, 60, 74, 88, -8],
-    initialVisible: Math.min(4, desktopCount),
+    initialVisible: 4,
     staggerRange: [800, 1500] as [number, number],
     canvasHeight: '100vh',
   };
+}
+
+/** Current Y position of a card based on its last reported progress. */
+function getCardCurrentY(card: ActiveCard): number {
+  return card.config.startY + (card.config.endY - card.config.startY) * card.progress;
+}
+
+/**
+ * Pick the best lane for a new spawn.
+ * Priority 1: any completely empty lane.
+ * Priority 2: the lane whose highest card is furthest down — so the new
+ * card at the top and the old card at the bottom create vertical spread.
+ */
+function pickLaneForSpawn(cards: ActiveCard[], laneCount: number, maxPerLane: number): number {
+  for (let i = 0; i < laneCount; i++) {
+    if (cards.filter((c) => c.laneIndex === i).length === 0) return i;
+  }
+
+  let bestLane = -1;
+  let bestMaxY = -Infinity;
+  for (let i = 0; i < laneCount; i++) {
+    const laneCards = cards.filter((c) => c.laneIndex === i);
+    if (laneCards.length >= maxPerLane) continue;
+    const maxY = Math.max(...laneCards.map((c) => getCardCurrentY(c)));
+    if (maxY > bestMaxY) {
+      bestMaxY = maxY;
+      bestLane = i;
+    }
+  }
+  return bestLane;
 }
 
 export function HelpWallLivingCanvas({
@@ -140,7 +179,6 @@ export function HelpWallLivingCanvas({
 
   const [activeCards, setActiveCards] = useState<ActiveCard[]>([]);
 
-  // Keep ref in sync with state for use inside callbacks without stale closures
   useEffect(() => {
     activeCardsRef.current = activeCards;
   }, [activeCards]);
@@ -157,14 +195,11 @@ export function HelpWallLivingCanvas({
     const available = availablePostsRef.current;
     if (!available.length) return null;
 
-    // Exclude ALL currently active posts (including same lane) to prevent duplicates
     const activeIds = new Set(currentActive.map((c) => c.config.post.id));
-
     const used = usedPostIdsRef.current;
     let candidates = available.filter((p) => !activeIds.has(p.id) && !used.has(p.id));
 
     if (candidates.length === 0) {
-      // Reset used set, keeping only the current lane's exiting post to avoid immediate repeat
       const currentLanePost = currentActive.find((c) => c.laneIndex === laneIndex)?.config.post.id;
       usedPostIdsRef.current = new Set(currentLanePost ? [currentLanePost] : []);
       candidates = available.filter((p) => !activeIds.has(p.id) && !usedPostIdsRef.current.has(p.id));
@@ -181,26 +216,44 @@ export function HelpWallLivingCanvas({
     return post;
   }, []);
 
-  const spawnCardForLane = useCallback((
+  const createCard = useCallback((
     laneIndex: number,
-    cardSlotIndex: number,
     currentActive: ActiveCard[],
     viewport: Viewport,
     currentSettings: HelpWallSettings,
+    isInitial: boolean,
+    phaseOffset: number,
   ): ActiveCard | null => {
     const post = pickNextPost(laneIndex, currentActive);
     if (!post) return null;
 
-    const type = getCardType(post, cardSlotIndex);
+    const lane = lanesRef.current[laneIndex];
+    const cardIndex = lane.cycle;
+    lane.cycle += 1;
+
+    const type = getCardType(post, cardIndex);
     const width = getCardWidth(type, viewport);
-    const duration = pickDuration(currentSettings);
+    const baseDuration = pickDuration(currentSettings);
+
+    let startY: number;
+    let endY: number;
+
+    if (isInitial) {
+      // Place at per-lane phase offset — spread across full height
+      startY = phaseOffset + (Math.random() * 3 - 1.5);
+      endY = EXIT_END_Y_MIN + Math.random() * (EXIT_END_Y_MAX - EXIT_END_Y_MIN);
+    } else {
+      // Stream card — always enter from the top
+      startY = SPAWN_START_Y_MIN + Math.random() * (SPAWN_START_Y_MAX - SPAWN_START_Y_MIN);
+      endY = EXIT_END_Y_MIN + Math.random() * (EXIT_END_Y_MAX - EXIT_END_Y_MIN);
+    }
+
+    // Scale duration proportionally so all cards travel at the same speed
+    const travel = endY - startY;
+    const duration = baseDuration * (travel / FULL_TRAVEL);
 
     const xLane = layout.xLanes[laneIndex % layout.xLanes.length];
     let x = xLane + (Math.random() * 2 - 1);
-
-    const yPhaseBase = layout.yPhases[cardSlotIndex % layout.yPhases.length] ?? 50;
-    const startY = yPhaseBase + (Math.random() * 4 - 2);
-    const endY = computeEndY(startY, viewport);
 
     if (viewport === 'mobile') {
       x = mobileCenterX(width);
@@ -208,15 +261,14 @@ export function HelpWallLivingCanvas({
 
     const drift = -6 + Math.random() * 12;
     const rotation = -2 + Math.random() * 4;
-    const instanceId = `${post.id}-${laneIndex}-${cardSlotIndex}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const instanceId = `${post.id}-${laneIndex}-${cardIndex}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
     return {
-      config: {
-        post, x, startY, endY, rotation, duration, drift, type, width, instanceId,
-      },
+      config: { post, x, startY, endY, rotation, duration, drift, type, width, instanceId },
       laneIndex,
-      cycleNumber: cardSlotIndex,
       spawnedAt: Date.now(),
+      earlySpawnTriggered: false,
+      progress: 0,
     };
   }, [pickNextPost, layout]);
 
@@ -225,7 +277,6 @@ export function HelpWallLivingCanvas({
       allTimersRef.current.delete(timer);
 
       if (isPausedRef.current) {
-        // Reschedule for later when unpaused — check again in 2s
         const retry = setTimeout(() => {
           allTimersRef.current.delete(retry);
           scheduleNextSpawn(laneIndex, 100);
@@ -235,20 +286,13 @@ export function HelpWallLivingCanvas({
       }
 
       setActiveCards((prev) => {
-        // Per-lane cap only — no global cap blocking lane refilling
         const laneCards = prev.filter((c) => c.laneIndex === laneIndex);
         if (laneCards.length >= layout.maxPerLane) return prev;
 
-        const lane = lanesRef.current[laneIndex];
-        if (!lane) return prev;
-
-        const cardSlotIndex = lane.cycle;
-        lane.cycle += 1;
-
-        const newCard = spawnCardForLane(laneIndex, cardSlotIndex, prev, vp, settings);
+        const newCard = createCard(laneIndex, prev, vp, settings, false, 0);
         if (!newCard) return prev;
 
-        lane.activeCard = newCard;
+        const lane = lanesRef.current[laneIndex];
         lane.earlySpawnTriggered = false;
         lane.lastSpawnAt = Date.now();
 
@@ -256,69 +300,58 @@ export function HelpWallLivingCanvas({
       });
     }, delay);
     allTimersRef.current.add(timer);
-  }, [layout, spawnCardForLane, vp, settings]);
+  }, [layout, createCard, vp, settings]);
 
-  // Pause spawning when tab is hidden (performance)
+  // Pause spawning when tab is hidden
   useEffect(() => {
     function onVisibility() {
       if (document.hidden) {
         allTimersRef.current.forEach((t) => clearTimeout(t));
         allTimersRef.current.clear();
       } else {
-        lanesRef.current.forEach((lane, i) => {
-          if (!lane.activeCard) {
+        const cards = activeCardsRef.current;
+        for (let i = 0; i < layout.laneCount; i++) {
+          if (cards.filter((c) => c.laneIndex === i).length === 0) {
             scheduleNextSpawn(i, 500 + Math.random() * 1000);
           }
-        });
+        }
       }
     }
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, [scheduleNextSpawn]);
+  }, [layout.laneCount, scheduleNextSpawn]);
 
-  // Initialize lanes + initial cards
+  // Initialize lanes + initial cards at per-lane phase offsets
   useEffect(() => {
     if (!posts.length) return;
 
-    // Clear all timers
     allTimersRef.current.forEach((t) => clearTimeout(t));
     allTimersRef.current.clear();
 
-    // Reset state
     usedPostIdsRef.current = new Set();
     lanesRef.current = Array.from({ length: layout.laneCount }, () => ({
-      activeCard: null,
-      nextSpawnAt: 0,
       cycle: 0,
       earlySpawnTriggered: false,
       lastSpawnAt: 0,
     }));
 
-    // Spawn initial visible cards, distributed across lanes and Y phases
+    const phases = LANE_PHASES[vp];
     const initial: ActiveCard[] = [];
-    for (let i = 0; i < layout.initialVisible && i < layout.targetCards; i++) {
-      const laneIndex = i % layout.laneCount;
-      const lane = lanesRef.current[laneIndex];
-      const cardSlotIndex = lane.cycle;
-      lane.cycle += 1;
-
-      const card = spawnCardForLane(laneIndex, cardSlotIndex, initial, vp, settings);
+    for (let i = 0; i < layout.initialVisible && i < layout.laneCount; i++) {
+      const card = createCard(i, initial, vp, settings, true, phases[i % phases.length]);
       if (card) {
-        lane.activeCard = card;
-        lane.earlySpawnTriggered = false;
-        lane.lastSpawnAt = Date.now();
+        lanesRef.current[i].lastSpawnAt = Date.now();
         initial.push(card);
       }
     }
     setActiveCards(initial);
 
-    // Schedule remaining cards with staggered delays, one per lane at a time
+    // Schedule remaining cards to enter from the top with staggered delays
     const remaining = layout.targetCards - initial.length;
     for (let i = 0; i < remaining; i++) {
-      const laneIndex = (layout.initialVisible + i) % layout.laneCount;
+      const laneIndex = i % layout.laneCount;
       const [minDelay, maxDelay] = layout.staggerRange;
-      const delay = minDelay + Math.random() * (maxDelay - minDelay);
-      scheduleNextSpawn(laneIndex, delay);
+      scheduleNextSpawn(laneIndex, minDelay + Math.random() * (maxDelay - minDelay));
     }
 
     return () => {
@@ -328,7 +361,42 @@ export function HelpWallLivingCanvas({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [posts.length, vp, settings.speed, settings.speedCustom, settings.density, settings.spawnInterval]);
 
-  // Handle card exit: remove and schedule replacement for that lane
+  // Track progress + trigger early overlap spawn based on Y position.
+  // When the card's current Y reaches ~30% (leaving the upper zone), spawn
+  // the next card from the top so the upper zone never goes empty.
+  const handleProgress = useCallback((instanceId: string, progress: number) => {
+    const card = activeCardsRef.current.find((c) => c.config.instanceId === instanceId);
+    if (card) card.progress = progress;
+    if (!card || card.earlySpawnTriggered) return;
+
+    const currentY = card.config.startY + (card.config.endY - card.config.startY) * progress;
+
+    // Trigger when the card reaches a Y threshold — it's leaving the upper zone.
+    // Higher spawnInterval = trigger earlier (more overlap).
+    // For single-lane mobile, trigger even earlier to keep the stream flowing.
+    const triggerY = vp === 'mobile'
+      ? Math.max(15, 25 - settings.spawnInterval * 2)
+      : Math.max(20, 35 - settings.spawnInterval * 2);
+    if (currentY < triggerY || currentY > triggerY + 5) return;
+
+    const laneIdx = card.laneIndex;
+    const lane = lanesRef.current[laneIdx];
+    if (!lane) return;
+
+    const laneCards = activeCardsRef.current.filter((c) => c.laneIndex === laneIdx);
+    if (laneCards.length >= layout.maxPerLane) return;
+
+    card.earlySpawnTriggered = true;
+    lane.earlySpawnTriggered = true;
+
+    const cooldown = Math.max(400, settings.spawnInterval * 150);
+    const sinceLast = Date.now() - (lane.lastSpawnAt || 0);
+    const baseDelay = 100 + Math.random() * 300;
+    const delay = Math.max(baseDelay, cooldown - sinceLast + baseDelay);
+    scheduleNextSpawn(laneIdx, delay);
+  }, [layout.maxPerLane, scheduleNextSpawn, settings.spawnInterval, vp]);
+
+  // Handle card exit: remove and refill lane if empty
   const handleExitComplete = useCallback((instanceId: string) => {
     setActiveCards((prev) => {
       const exiting = prev.find((c) => c.config.instanceId === instanceId);
@@ -337,72 +405,74 @@ export function HelpWallLivingCanvas({
       const laneIndex = exiting.laneIndex;
       const without = prev.filter((c) => c.config.instanceId !== instanceId);
 
-      // Clear lane's active card reference and reset early-spawn flag
       const lane = lanesRef.current[laneIndex];
-      if (lane) {
-        lane.activeCard = null;
-        lane.earlySpawnTriggered = false;
-      }
+      if (lane) lane.earlySpawnTriggered = false;
 
-      // Check if lane still has remaining cards
-      const remainingInLane = without.filter((c) => c.laneIndex === laneIndex).length;
-      if (remainingInLane === 0) {
-        // Lane is empty — spawn replacement immediately (no spawnInterval delay)
+      if (without.filter((c) => c.laneIndex === laneIndex).length === 0) {
         scheduleNextSpawn(laneIndex, 100);
+      } else if (without.length < layout.minCards) {
+        // Below minimum visible count — spawn immediately in the emptiest lane
+        const lane = pickLaneForSpawn(without, layout.laneCount, layout.maxPerLane);
+        if (lane >= 0) scheduleNextSpawn(lane, 50);
       }
 
       return without;
     });
-  }, [scheduleNextSpawn]);
+  }, [scheduleNextSpawn, layout.laneCount, layout.minCards, layout.maxPerLane]);
 
-  // Early overlap spawn: when a card reaches ~55-65% progress, pre-spawn the next in its lane
-  const handleProgress = useCallback((instanceId: string, progress: number) => {
-    if (progress < 0.55 || progress > 0.65) return;
-
-    const cards = activeCardsRef.current;
-    const card = cards.find((c) => c.config.instanceId === instanceId);
-    if (!card) return;
-    if (card.earlySpawnTriggered) return;
-
-    const laneIdx = card.laneIndex;
-    const lane = lanesRef.current[laneIdx];
-    if (!lane) return;
-
-    // Per-lane check only — no global cap
-    const laneCards = cards.filter((c) => c.laneIndex === laneIdx);
-    if (laneCards.length >= layout.maxPerLane) return;
-
-    // Mark this card as having triggered its early spawn
-    card.earlySpawnTriggered = true;
-    lane.earlySpawnTriggered = true;
-
-    // Enforce per-lane cooldown to prevent mass spawning when multiple lanes trigger simultaneously.
-    // Each lane gets its own staggered delay so cards enter at different moments.
-    const sinceLast = Date.now() - (lane.lastSpawnAt || 0);
-    const minCooldown = 1500; // 1.5s minimum between spawns in the same lane
-    const baseDelay = 200 + Math.random() * 400;
-    const delay = Math.max(baseDelay, minCooldown - sinceLast + baseDelay);
-    scheduleNextSpawn(laneIdx, delay);
-  }, [layout.maxPerLane, scheduleNextSpawn]);
-
-  // Per-lane safety net: independently check each lane for empty lanes every 3 seconds.
-  // This is NOT a global spawn timer — each lane is evaluated and refilled independently.
+  // Safety net: every 2s check for empty lanes, minimum visible count, and empty zones.
+  // Uses emptiest-lane and emptiest-zone logic to decide where to spawn.
   useEffect(() => {
     const interval = setInterval(() => {
       if (isPausedRef.current) return;
 
       const cards = activeCardsRef.current;
+
+      // Priority 1: refill any completely empty lane
       for (let i = 0; i < layout.laneCount; i++) {
-        const laneCards = cards.filter((c) => c.laneIndex === i);
-        if (laneCards.length === 0) {
-          // Lane is empty — spawn immediately with small jitter
+        if (cards.filter((c) => c.laneIndex === i).length === 0) {
           scheduleNextSpawn(i, 100 + Math.random() * 300);
+          return;
         }
       }
-    }, 3000);
+
+      // Priority 2: enforce minimum visible count — spawn immediately
+      if (cards.length < layout.minCards) {
+        const lane = pickLaneForSpawn(cards, layout.laneCount, layout.maxPerLane);
+        if (lane >= 0) {
+          scheduleNextSpawn(lane, 50);
+        }
+        return;
+      }
+
+      // Priority 3: zone balancing — if upper zone is empty, spawn a new card
+      // (new cards enter from the top, so they immediately populate the upper zone).
+      // If middle or lower zone is empty and we have room, spawn into the lane
+      // whose highest card is lowest (so the overlap card starts near top and
+      // the existing card is in the lower zone).
+      let upperCount = 0, middleCount = 0, lowerCount = 0;
+      for (const c of cards) {
+        const y = getCardCurrentY(c);
+        if (y < 33) upperCount++;
+        else if (y < 66) middleCount++;
+        else lowerCount++;
+      }
+
+      if (upperCount === 0) {
+        const lane = pickLaneForSpawn(cards, layout.laneCount, layout.maxPerLane);
+        if (lane >= 0) scheduleNextSpawn(lane, 100 + Math.random() * 300);
+        return;
+      }
+
+      // If middle or lower is empty and we're below target, spawn to fill
+      if ((middleCount === 0 || lowerCount === 0) && cards.length < layout.targetCards) {
+        const lane = pickLaneForSpawn(cards, layout.laneCount, layout.maxPerLane);
+        if (lane >= 0) scheduleNextSpawn(lane, 100 + Math.random() * 300);
+      }
+    }, 1000);
 
     return () => clearInterval(interval);
-  }, [layout.laneCount, scheduleNextSpawn]);
+  }, [layout.laneCount, layout.minCards, layout.maxPerLane, layout.targetCards, scheduleNextSpawn]);
 
   if (!activeCards.length) return null;
 

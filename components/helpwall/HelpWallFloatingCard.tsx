@@ -178,8 +178,8 @@ export function HelpWallFloatingCard({
     }
     scaleMotion.set(scale);
 
-    // Report progress to parent for overlap spawning (throttled)
-    if (onProgress && p - lastProgressReportRef.current > 0.05) {
+    // Report progress to parent for overlap spawning (throttled to 3% steps)
+    if (onProgress && p - lastProgressReportRef.current > 0.03) {
       lastProgressReportRef.current = p;
       onProgress(p);
     }
