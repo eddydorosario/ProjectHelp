@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import type { HelpWallPost } from '@/lib/types';
 import { HelpWallFloatingCard, type FloatingCardConfig } from './HelpWallFloatingCard';
 import { getCardType, getCardWidth } from './card-types';
@@ -58,44 +58,20 @@ function useSlotMap(vp: Viewport): Slot[] {
   return DESKTOP_SLOTS;
 }
 
-function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReduced(mq.matches);
-    const handler = () => setReduced(mq.matches);
-    mq.addEventListener('change', handler);
-    return () => mq.removeEventListener('change', handler);
-  }, []);
-  return reduced;
+interface ActiveCard {
+  config: FloatingCardConfig;
+  laneIndex: number;
+  cycleNumber: number;
 }
 
-function buildConfigs(posts: HelpWallPost[], slots: Slot[], vp: Viewport): FloatingCardConfig[] {
-  if (!posts.length || !slots.length) return [];
-  const configs: FloatingCardConfig[] = [];
-  // Duration ranges: desktop 18-28s, tablet 20-30s, mobile 22-32s
-  const durMin = vp === 'desktop' ? 18 : vp === 'tablet' ? 20 : 22;
-  const durMax = vp === 'desktop' ? 28 : vp === 'tablet' ? 30 : 32;
-  for (let i = 0; i < slots.length; i++) {
-    const post = posts[i % posts.length];
-    const slot = slots[i];
-    const type = getCardType(post, i);
-    const width = getCardWidth(type, vp);
-    const duration = durMin + Math.random() * (durMax - durMin);
-    const phaseFraction = i / slots.length;
-    configs.push({
-      post,
-      x: slot.x + (Math.random() * 2 - 1),
-      y: slot.y + (Math.random() * 2 - 1),
-      rotation: -2 + Math.random() * 4,
-      duration,
-      delay: -(duration * phaseFraction),
-      drift: -6 + Math.random() * 12,
-      type,
-      width,
-    });
-  }
-  return configs;
+function pickDuration(vp: Viewport): number {
+  const ranges: Record<Viewport, [number, number]> = {
+    desktop: [24, 34],
+    tablet: [26, 36],
+    mobile: [28, 38],
+  };
+  const [min, max] = ranges[vp];
+  return min + Math.random() * (max - min);
 }
 
 export function HelpWallLivingCanvas({
@@ -115,26 +91,146 @@ export function HelpWallLivingCanvas({
 }) {
   const vp = useViewport();
   const slots = useSlotMap(vp);
-  const reducedMotion = useReducedMotion();
-  const configs = useMemo(() => buildConfigs(posts, slots, vp), [posts, slots, vp]);
 
-  if (!configs.length) return null;
+  // Post rotation state
+  const availablePostsRef = useRef<HelpWallPost[]>([]);
+  const usedPostIdsRef = useRef<Set<string>>(new Set());
+  const cycleCountersRef = useRef<number[]>([]);
+
+  const [activeCards, setActiveCards] = useState<ActiveCard[]>([]);
+
+  // Keep available posts ref updated
+  useEffect(() => {
+    availablePostsRef.current = posts;
+  }, [posts]);
+
+  // Pick next post for a lane, avoiding duplicates in active set
+  const pickNextPost = useCallback((laneIndex: number, currentActive: ActiveCard[]): HelpWallPost | null => {
+    const available = availablePostsRef.current;
+    if (!available.length) return null;
+
+    // IDs currently active (excluding the lane we're replacing)
+    const activeIds = new Set(
+      currentActive
+        .filter((c) => c.laneIndex !== laneIndex)
+        .map((c) => c.config.post.id)
+    );
+
+    // Posts not yet used in this shuffle cycle and not currently active
+    const used = usedPostIdsRef.current;
+    let candidates = available.filter((p) => !activeIds.has(p.id) && !used.has(p.id));
+
+    // If all posts have been used, reshuffle
+    if (candidates.length === 0) {
+      // Only keep the just-exited post's ID in used (avoid immediate repeat)
+      const justExited = currentActive.find((c) => c.laneIndex === laneIndex)?.config.post.id;
+      usedPostIdsRef.current = new Set(justExited ? [justExited] : []);
+      candidates = available.filter((p) => !activeIds.has(p.id) && !usedPostIdsRef.current.has(p.id));
+    }
+
+    // If still empty (very few posts), fall back to any non-active post
+    if (candidates.length === 0) {
+      candidates = available.filter((p) => !activeIds.has(p.id));
+    }
+
+    if (!candidates.length) return null;
+
+    const post = candidates[Math.floor(Math.random() * candidates.length)];
+    usedPostIdsRef.current.add(post.id);
+    return post;
+  }, []);
+
+  // Spawn a card in a lane
+  const spawnCard = useCallback((laneIndex: number, cycleNumber: number, currentActive: ActiveCard[]): ActiveCard | null => {
+    const post = pickNextPost(laneIndex, currentActive);
+    if (!post) return null;
+
+    const slot = slots[laneIndex];
+    if (!slot) return null;
+
+    const type = getCardType(post, laneIndex);
+    const width = getCardWidth(type, vp);
+    const duration = pickDuration(vp);
+    const drift = -6 + Math.random() * 12;
+    const rotation = -2 + Math.random() * 4;
+
+    const instanceId = `${post.id}-${laneIndex}-${cycleNumber}`;
+
+    return {
+      laneIndex,
+      cycleNumber,
+      config: {
+        post,
+        x: slot.x + (Math.random() * 2 - 1),
+        y: slot.y,
+        rotation,
+        duration,
+        drift,
+        type,
+        width,
+        instanceId,
+      },
+    };
+  }, [pickNextPost, slots, vp]);
+
+  // Initialize cards when posts first load
+  const initializedRef = useRef(false);
+  useEffect(() => {
+    if (initializedRef.current) return;
+    if (!posts.length || !slots.length) return;
+    initializedRef.current = true;
+
+    cycleCountersRef.current = slots.map(() => 0);
+
+    const initial: ActiveCard[] = [];
+    for (let i = 0; i < slots.length; i++) {
+      const card = spawnCard(i, 0, initial);
+      if (card) {
+        initial.push(card);
+        cycleCountersRef.current[i]++;
+      }
+    }
+    setActiveCards(initial);
+  }, [posts, slots, spawnCard]);
+
+  // Handle card exit: replace with a new post in the same lane
+  const handleExitComplete = useCallback((instanceId: string) => {
+    setActiveCards((prev) => {
+      const exiting = prev.find((c) => c.config.instanceId === instanceId);
+      if (!exiting) return prev;
+
+      const laneIndex = exiting.laneIndex;
+      const nextCycle = (cycleCountersRef.current[laneIndex] ?? 0);
+      cycleCountersRef.current[laneIndex] = nextCycle + 1;
+
+      const newCard = spawnCard(laneIndex, nextCycle, prev);
+      if (!newCard) return prev.filter((c) => c.config.instanceId !== instanceId);
+
+      return prev.map((c) => c.config.instanceId === instanceId ? newCard : c);
+    });
+  }, [spawnCard]);
+
+  if (!activeCards.length) return null;
 
   return (
     <div className="relative w-full h-[65vh] lg:h-[72vh] overflow-hidden">
-      {configs.map((cfg, i) => (
-        <HelpWallFloatingCard
-          key={`${cfg.post.id}-${i}`}
-          config={cfg}
-          index={i}
-          liked={likedIds.has(cfg.post.id)}
-          onLike={() => onLike(cfg.post.id)}
-          onOpen={() => onOpen(cfg.post, i)}
-          isPaused={isPaused}
-          layoutId={`hw-card-${cfg.post.id}`}
-          reducedMotion={reducedMotion}
-        />
-      ))}
+      {activeCards.map((card) => {
+        const cfg = card.config;
+        const isCurrentlyOpen = openPostId === cfg.post.id;
+        return (
+          <HelpWallFloatingCard
+            key={cfg.instanceId}
+            config={cfg}
+            index={card.laneIndex}
+            liked={likedIds.has(cfg.post.id)}
+            onLike={() => onLike(cfg.post.id)}
+            onOpen={() => onOpen(cfg.post, card.laneIndex)}
+            isPaused={isPaused || isCurrentlyOpen}
+            layoutId={`hw-card-${cfg.post.id}-${cfg.instanceId}`}
+            onExitComplete={() => handleExitComplete(cfg.instanceId)}
+          />
+        );
+      })}
     </div>
   );
 }

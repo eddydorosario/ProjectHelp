@@ -485,7 +485,7 @@ export const en: TranslationDict = {
       openDrawer: 'My highlights',
       remove:     'Remove',
     },
-    shareCopied: 'Copied!',
+    shareCopied: 'Link copied',
     encourage: {
       heading: 'Would you like to encourage someone today?',
       body: 'Your words might be exactly what someone else needs right now.',

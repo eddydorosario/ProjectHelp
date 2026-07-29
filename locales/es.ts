@@ -485,7 +485,7 @@ export const es: TranslationDict = {
       openDrawer: 'Mis momentos de luz',
       remove:     'Quitar',
     },
-    shareCopied: '¡Copiado!',
+    shareCopied: 'Enlace copiado',
     encourage: {
       heading: '¿Quieres animar a alguien hoy?',
       body: 'Tus palabras pueden ser exactamente lo que alguien necesita ahora.',

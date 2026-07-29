@@ -483,7 +483,7 @@ export const nl = {
       openDrawer: 'Mijn lichtpuntjes',
       remove:     'Verwijderen',
     },
-    shareCopied: 'Gekopieerd!',
+    shareCopied: 'Link gekopieerd',
     encourage: {
       heading: 'Wil jij vandaag iemand bemoedigen?',
       body: 'Jouw woorden kunnen precies zijn wat iemand nodig heeft.',

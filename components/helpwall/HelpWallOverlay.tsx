@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Heart, X, MapPin, Globe, Sparkles } from 'lucide-react';
+import { Heart, X, MapPin, Globe, Sparkles, Share2 } from 'lucide-react';
 import type { HelpWallPost } from '@/lib/types';
 import { getCinematicImage } from './card-types';
 
@@ -250,8 +250,10 @@ export function HelpWallOverlay({
                   {onShare && (
                     <button
                       onClick={onShare}
-                      className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-white/[0.14] text-white/50 hover:text-white/70 hover:border-white/20 font-body text-sm transition-all"
+                      aria-label={labels.share}
+                      className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-white/[0.14] text-white/50 hover:text-white/70 hover:border-white/20 font-body text-sm transition-all focus:outline-none focus:ring-2 focus:ring-help-500/40"
                     >
+                      <Share2 className="w-4 h-4" />
                       {shareCopied ? labels.shareCopied : labels.share}
                     </button>
                   )}

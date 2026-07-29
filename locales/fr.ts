@@ -485,7 +485,7 @@ export const fr: TranslationDict = {
       openDrawer: 'Mes lueurs d\'espoir',
       remove:     'Retirer',
     },
-    shareCopied: 'Copié !',
+    shareCopied: 'Lien copié',
     encourage: {
       heading: 'Veux-tu encourager quelqu\'un aujourd\'hui ?',
       body: 'Tes mots pourraient être exactement ce dont quelqu\'un a besoin maintenant.',

@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion';
 import { Heart, Plus, ChevronDown, X, Feather } from 'lucide-react';
 import Link from 'next/link';
@@ -80,6 +81,8 @@ export default function HelpWallPage() {
   const { scrollYProgress } = useScroll();
   const starsY = useTransform(scrollYProgress, [0, 1], ['0%', '22%']);
   const { t } = usePublicLocale();
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
   const {
     posts, setPosts,
@@ -95,15 +98,59 @@ export default function HelpWallPage() {
   const [openPost, setOpenPost] = useState<HelpWallPost | null>(null);
   const [openCardIndex, setOpenCardIndex] = useState<number | undefined>(undefined);
   const [showEncourage, setShowEncourage] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
   const encourageTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasClosedCard = useRef(false);
+  const shareLockRef = useRef(false);
 
   // Escape to close overlay
   useEffect(() => {
     if (!openPost) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpenPost(null); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') handleClosePost(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
+  }, [openPost]);
+
+  // Auto-open card from ?card=<POST_ID> query param
+  useEffect(() => {
+    if (loading || openPost) return;
+    const cardId = searchParams.get('card');
+    if (!cardId) return;
+
+    const source = allApproved.length > 0 ? allApproved : posts;
+    const found = source.find((p) => p.id === cardId);
+    if (found) {
+      setOpenPost(found);
+      const idx = source.findIndex((p) => p.id === cardId);
+      setOpenCardIndex(idx >= 0 ? idx : undefined);
+    }
+  }, [loading, searchParams, allApproved, posts, openPost]);
+
+  // Sharing handler
+  const handleShare = useCallback(async () => {
+    if (!openPost || shareLockRef.current) return;
+    shareLockRef.current = true;
+
+    const cardUrl = `${window.location.origin}/HelpWall?card=${openPost.id}`;
+    const shareText = `“${openPost.message}”\n\n— Project HELP\n${cardUrl}`;
+
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        await navigator.share({
+          title: 'Project HELP — Help Wall',
+          text: shareText,
+          url: cardUrl,
+        });
+      } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
+        await navigator.clipboard.writeText(shareText);
+        setShareCopied(true);
+        setTimeout(() => setShareCopied(false), 2500);
+      }
+    } catch {
+      // User cancelling the share sheet is not an error — do nothing.
+    } finally {
+      setTimeout(() => { shareLockRef.current = false; }, 300);
+    }
   }, [openPost]);
 
   // Delayed encouragement CTA after closing a card
@@ -114,6 +161,13 @@ export default function HelpWallPage() {
 
   function handleClosePost() {
     setOpenPost(null);
+    setOpenCardIndex(undefined);
+
+    // Remove ?card= query param cleanly without reloading
+    if (searchParams.get('card')) {
+      router.replace('/HelpWall', { scroll: false });
+    }
+
     if (hasClosedCard.current) return;
     hasClosedCard.current = true;
     if (encourageTimer.current) clearTimeout(encourageTimer.current);
@@ -268,7 +322,8 @@ export default function HelpWallPage() {
         }}
         onClose={handleClosePost}
         onLike={() => openPost && handleLike(openPost.id)}
-        shareCopied={false}
+        onShare={handleShare}
+        shareCopied={shareCopied}
         cardIndex={openCardIndex}
       />
 

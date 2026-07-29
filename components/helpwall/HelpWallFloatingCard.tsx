@@ -1,6 +1,7 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { useRef, useEffect } from 'react';
+import { motion, useMotionValue, useTransform, animate, useReducedMotion } from 'framer-motion';
 import { Heart, Sparkles } from 'lucide-react';
 import type { HelpWallPost } from '@/lib/types';
 import { getCinematicImage } from './card-types';
@@ -11,10 +12,10 @@ export interface FloatingCardConfig {
   y: number;
   rotation: number;
   duration: number;
-  delay: number;
   drift: number;
   type: 'quote' | 'photo' | 'cinematic' | 'featured';
   width: number;
+  instanceId: string;
 }
 
 const CARD_SURFACE = 'linear-gradient(160deg, #0e1118 0%, #0a0c13 100%)';
@@ -119,8 +120,8 @@ export function HelpWallFloatingCard({
   onOpen,
   isPaused,
   layoutId,
-  reducedMotion,
   index,
+  onExitComplete,
 }: {
   config: FloatingCardConfig;
   liked: boolean;
@@ -128,63 +129,163 @@ export function HelpWallFloatingCard({
   onOpen: () => void;
   isPaused: boolean;
   layoutId: string;
-  reducedMotion: boolean;
   index: number;
+  onExitComplete: () => void;
 }) {
-  const { post, x, y, rotation, duration, delay, drift, type, width } = config;
+  const { post, x, y, rotation, duration, drift, type, width, instanceId } = config;
+  const prefersReducedMotion = useReducedMotion();
+
+  // Progress 0→1 drives the entire lifecycle (entry, travel, exit)
+  const progress = useRef(0);
+  const animRef = useRef<ReturnType<typeof animate> | null>(null);
+  const pausedAtRef = useRef<number | null>(null);
+
+  // Visual values derived from progress
+  const yMotion = useMotionValue(0);
+  const xMotion = useMotionValue(0);
+  const opacityMotion = useMotionValue(0);
+  const scaleMotion = useMotionValue(0.97);
+
+  // Start Y: -15% to 5% of viewport, End Y: 105% to 120%
+  const startY = useRef(0);
+  const endY = useRef(0);
+  const driftX = useRef(0);
+
+  useEffect(() => {
+    startY.current = -15 + Math.random() * 20; // -15% to 5%
+    endY.current = 105 + Math.random() * 15; // 105% to 120%
+    driftX.current = drift;
+  }, [drift]);
+
+  useEffect(() => {
+    function updateVisuals(p: number) {
+      progress.current = p;
+
+      // Y travel: linear interpolation from startY to endY (in vh)
+      const yVal = startY.current + (endY.current - startY.current) * p;
+      yMotion.set(yVal);
+
+      // X drift: gentle sinusoidal sway
+      const xVal = Math.sin(p * Math.PI) * driftX.current;
+      xMotion.set(xVal);
+
+      // Opacity lifecycle
+      let opacity = 1;
+      if (p < 0.06) {
+        // Entry fade-in during first ~6% of travel (~1.5-2s)
+        opacity = p / 0.06;
+      } else if (p > 0.88) {
+        // Exit fade-out during final ~12% of travel
+        opacity = (1 - p) / 0.12;
+      }
+      opacityMotion.set(Math.max(0, Math.min(1, opacity)));
+
+      // Scale: 0.97 → 1 during entry, 1 → 0.98 during exit
+      let scale = 1;
+      if (p < 0.06) {
+        scale = 0.97 + 0.03 * (p / 0.06);
+      } else if (p > 0.88) {
+        scale = 1 - 0.02 * ((p - 0.88) / 0.12);
+      }
+      scaleMotion.set(scale);
+    }
+
+    // Initialize at progress=0
+    updateVisuals(0);
+
+    // Start the animation
+    const controls = animate(0, 1, {
+      duration: prefersReducedMotion ? duration * 1.5 : duration,
+      ease: 'linear',
+      onUpdate: (v) => updateVisuals(v),
+      onComplete: () => {
+        onExitComplete();
+      },
+    });
+    animRef.current = controls;
+
+    return () => {
+      controls.stop();
+      animRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [instanceId, duration, prefersReducedMotion]);
+
+  // Pause/resume without resetting
+  useEffect(() => {
+    if (!animRef.current) return;
+
+    if (isPaused) {
+      pausedAtRef.current = progress.current;
+      animRef.current.stop();
+    } else if (pausedAtRef.current !== null) {
+      // Resume from where we paused
+      const resumeFrom = pausedAtRef.current;
+      pausedAtRef.current = null;
+
+      const remaining = (1 - resumeFrom) * (prefersReducedMotion ? duration * 1.5 : duration);
+      if (remaining > 0.1) {
+        const controls = animate(resumeFrom, 1, {
+          duration: remaining,
+          ease: 'linear',
+          onUpdate: (v) => {
+            progress.current = v;
+            const yVal = startY.current + (endY.current - startY.current) * v;
+            yMotion.set(yVal);
+            const xVal = Math.sin(v * Math.PI) * driftX.current;
+            xMotion.set(xVal);
+
+            let opacity = 1;
+            if (v < 0.06) opacity = v / 0.06;
+            else if (v > 0.88) opacity = (1 - v) / 0.12;
+            opacityMotion.set(Math.max(0, Math.min(1, opacity)));
+
+            let scale = 1;
+            if (v < 0.06) scale = 0.97 + 0.03 * (v / 0.06);
+            else if (v > 0.88) scale = 1 - 0.02 * ((v - 0.88) / 0.12);
+            scaleMotion.set(scale);
+          },
+          onComplete: () => onExitComplete(),
+        });
+        animRef.current = controls;
+      } else {
+        onExitComplete();
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPaused]);
 
   return (
-    // Outer wrapper: positioning + continuous downward drift (never touches opacity)
     <motion.div
       layoutId={layoutId}
       className="absolute cursor-pointer"
-      style={{ left: `${x}%`, top: `${y}%`, width }}
-      initial={{ y: 0 }}
-      animate={
-        isPaused
-          ? { y: 0 }
-          : reducedMotion
-            ? { y: ['0vh', '16vh'] }
-            : {
-                y: ['0vh', '26vh'],
-                x: [0, drift, 0],
-              }
-      }
-      transition={
-        isPaused
-          ? { duration: 0.3 }
-          : reducedMotion
-            ? { y: { duration, delay, repeat: Infinity, ease: 'linear' } }
-            : {
-                y: { duration, delay, repeat: Infinity, ease: 'linear' },
-                x: { duration, delay, repeat: Infinity, ease: 'easeInOut' },
-              }
-      }
+      style={{
+        left: `${x}%`,
+        top: 0,
+        width,
+        y: yMotion,
+        x: xMotion,
+        opacity: opacityMotion,
+        scale: scaleMotion,
+        rotate: rotation,
+      }}
       onClick={onOpen}
-      whileHover={isPaused ? undefined : { scale: 1.02 }}
+      whileHover={isPaused ? undefined : { scale: 1.03 }}
     >
-      {/* Inner wrapper: fade-in + scale entry (separate from drift so it never gets overwritten) */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.97, y: -12 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+      <div
+        className="relative rounded-2xl overflow-hidden transition-all duration-300 hover:border-white/[0.12]"
+        style={{
+          background: CARD_SURFACE,
+          border: CARD_BORDER,
+          boxShadow: type === 'featured' ? FEATURED_SHADOW : CARD_SHADOW,
+        }}
       >
-        <div
-          className="relative rounded-2xl overflow-hidden transition-all duration-300 hover:border-white/[0.12]"
-          style={{
-            transform: `rotate(${rotation}deg)`,
-            background: CARD_SURFACE,
-            border: CARD_BORDER,
-            boxShadow: type === 'featured' ? FEATURED_SHADOW : CARD_SHADOW,
-          }}
-        >
-          <InnerHighlight />
-          {type === 'quote' && <QuoteCard post={post} liked={liked} />}
-          {type === 'photo' && <PhotoCard post={post} liked={liked} />}
-          {type === 'cinematic' && <CinematicCard post={post} liked={liked} index={index} />}
-          {type === 'featured' && <FeaturedCard post={post} liked={liked} />}
-        </div>
-      </motion.div>
+        <InnerHighlight />
+        {type === 'quote' && <QuoteCard post={post} liked={liked} />}
+        {type === 'photo' && <PhotoCard post={post} liked={liked} />}
+        {type === 'cinematic' && <CinematicCard post={post} liked={liked} index={index} />}
+        {type === 'featured' && <FeaturedCard post={post} liked={liked} />}
+      </div>
     </motion.div>
   );
 }
