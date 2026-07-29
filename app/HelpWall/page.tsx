@@ -277,10 +277,10 @@ export default function HelpWallPage() {
         {showEncourage && (
           <EncourageCTA
             labels={{
-              heading: t('helpwall.overlay.encourage.heading'),
-              body: t('helpwall.overlay.encourage.body'),
-              cta: t('helpwall.overlay.encourage.cta'),
-              later: t('helpwall.overlay.encourage.later'),
+              heading: t('helpwall.encourage.heading'),
+              body: t('helpwall.encourage.body'),
+              cta: t('helpwall.encourage.cta'),
+              later: t('helpwall.encourage.later'),
             }}
             onDismiss={() => setShowEncourage(false)}
           />

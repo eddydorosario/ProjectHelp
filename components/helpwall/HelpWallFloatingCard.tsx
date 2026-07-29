@@ -134,51 +134,57 @@ export function HelpWallFloatingCard({
   const { post, x, y, rotation, duration, delay, drift, type, width } = config;
 
   return (
+    // Outer wrapper: positioning + continuous downward drift (never touches opacity)
     <motion.div
       layoutId={layoutId}
       className="absolute cursor-pointer"
       style={{ left: `${x}%`, top: `${y}%`, width }}
-      initial={{ y: 0, opacity: 0 }}
+      initial={{ y: 0 }}
       animate={
         isPaused
-          ? { y: 0, opacity: 1 }
+          ? { y: 0 }
           : reducedMotion
-            ? { y: ['0vh', '18vh'], opacity: [1, 1] }
+            ? { y: ['0vh', '16vh'] }
             : {
-                y: ['0vh', '28vh'],
+                y: ['0vh', '26vh'],
                 x: [0, drift, 0],
-                opacity: [0, 1, 1, 0],
               }
       }
       transition={
         isPaused
           ? { duration: 0.3 }
           : reducedMotion
-            ? { y: { duration, delay, repeat: Infinity, ease: 'linear' }, opacity: { duration: 0.4 } }
+            ? { y: { duration, delay, repeat: Infinity, ease: 'linear' } }
             : {
                 y: { duration, delay, repeat: Infinity, ease: 'linear' },
                 x: { duration, delay, repeat: Infinity, ease: 'easeInOut' },
-                opacity: { duration, delay, times: [0, 0.08, 0.88, 1], repeat: Infinity, ease: 'linear' },
               }
       }
       onClick={onOpen}
       whileHover={isPaused ? undefined : { scale: 1.02 }}
     >
-      <div
-        className="relative rounded-2xl overflow-hidden transition-all duration-300 hover:border-white/[0.12]"
-        style={{
-          transform: `rotate(${rotation}deg)`,
-          background: CARD_SURFACE,
-          border: CARD_BORDER,
-          boxShadow: type === 'featured' ? FEATURED_SHADOW : CARD_SHADOW,
-        }}
+      {/* Inner wrapper: fade-in + scale entry (separate from drift so it never gets overwritten) */}
+      <motion.div
+        initial={{ opacity: 0, scale: 0.97, y: -12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
       >
-        <InnerHighlight />
-        {type === 'quote' && <QuoteCard post={post} liked={liked} />}
-        {type === 'photo' && <PhotoCard post={post} liked={liked} />}
-        {type === 'cinematic' && <CinematicCard post={post} liked={liked} index={index} />}
-        {type === 'featured' && <FeaturedCard post={post} liked={liked} />}
-      </div>
+        <div
+          className="relative rounded-2xl overflow-hidden transition-all duration-300 hover:border-white/[0.12]"
+          style={{
+            transform: `rotate(${rotation}deg)`,
+            background: CARD_SURFACE,
+            border: CARD_BORDER,
+            boxShadow: type === 'featured' ? FEATURED_SHADOW : CARD_SHADOW,
+          }}
+        >
+          <InnerHighlight />
+          {type === 'quote' && <QuoteCard post={post} liked={liked} />}
+          {type === 'photo' && <PhotoCard post={post} liked={liked} />}
+          {type === 'cinematic' && <CinematicCard post={post} liked={liked} index={index} />}
+          {type === 'featured' && <FeaturedCard post={post} liked={liked} />}
+        </div>
+      </motion.div>
     </motion.div>
   );
 }

@@ -485,8 +485,8 @@ export const nl = {
     },
     shareCopied: 'Gekopieerd!',
     encourage: {
-      heading: 'Wil jij vandaag iemand moed inspreken?',
-      body: 'Jouw woorden kunnen precies degene zijn die iemand anders vandaag nodig heeft.',
+      heading: 'Wil jij vandaag iemand bemoedigen?',
+      body: 'Jouw woorden kunnen precies zijn wat iemand nodig heeft.',
       cta: 'Deel een boodschap',
       later: 'Misschien later',
     },

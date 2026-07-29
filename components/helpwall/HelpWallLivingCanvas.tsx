@@ -73,12 +73,15 @@ function useReducedMotion(): boolean {
 function buildConfigs(posts: HelpWallPost[], slots: Slot[], vp: Viewport): FloatingCardConfig[] {
   if (!posts.length || !slots.length) return [];
   const configs: FloatingCardConfig[] = [];
+  // Duration ranges: desktop 18-28s, tablet 20-30s, mobile 22-32s
+  const durMin = vp === 'desktop' ? 18 : vp === 'tablet' ? 20 : 22;
+  const durMax = vp === 'desktop' ? 28 : vp === 'tablet' ? 30 : 32;
   for (let i = 0; i < slots.length; i++) {
     const post = posts[i % posts.length];
     const slot = slots[i];
     const type = getCardType(post, i);
     const width = getCardWidth(type, vp);
-    const duration = 30 + Math.random() * 15;
+    const duration = durMin + Math.random() * (durMax - durMin);
     const phaseFraction = i / slots.length;
     configs.push({
       post,

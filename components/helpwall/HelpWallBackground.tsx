@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import type { MotionValue } from 'framer-motion';
 
 export function HelpWallBackground({ starsY }: { starsY: MotionValue<string> }) {
-  const stars = useMemo(() => Array.from({ length: 120 }, (_, i) => ({
+  const stars = useMemo(() => Array.from({ length: 60 }, (_, i) => ({
     id: i,
     x: Math.random() * 100,
     y: Math.random() * 100,
@@ -14,7 +14,7 @@ export function HelpWallBackground({ starsY }: { starsY: MotionValue<string> }) 
     delay: Math.random() * 10,
   })), []);
 
-  const drifters = useMemo(() => Array.from({ length: 24 }, (_, i) => ({
+  const drifters = useMemo(() => Array.from({ length: 12 }, (_, i) => ({
     id: i,
     x: Math.random() * 100,
     y: Math.random() * 100,
@@ -25,7 +25,7 @@ export function HelpWallBackground({ starsY }: { starsY: MotionValue<string> }) 
     dy: (Math.random() - 0.5) * 8,
   })), []);
 
-  const orbs = useMemo(() => Array.from({ length: 6 }, (_, i) => ({
+  const orbs = useMemo(() => Array.from({ length: 3 }, (_, i) => ({
     id: i,
     x: 15 + Math.random() * 70,
     y: 10 + Math.random() * 80,
@@ -99,7 +99,6 @@ export function HelpWallBackground({ starsY }: { starsY: MotionValue<string> }) 
             left: `${o.x}%`, top: `${o.y}%`,
             width: o.size * 4, height: o.size * 4,
             background: 'radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 70%)',
-            filter: 'blur(4px)',
           }}
           animate={{ opacity: [0.04, 0.14, 0.04], scale: [1, 1.4, 1] }}
           transition={{ duration: o.dur, repeat: Infinity, delay: o.delay, ease: 'easeInOut' }}
