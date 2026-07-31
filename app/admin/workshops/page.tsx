@@ -234,7 +234,7 @@ export default function WorkshopsAdmin() {
     if (!editing.id) {
       const insertPayload = isGlobal ? payload : { ...payload, organization_id: ownOrgId };
       const { data, error } = await table.insert(insertPayload).select().single();
-      if (error || !data) { setSaving(false); showToast(`Opslaan mislukt: ${error?.message ?? 'onbekend'}`, 'error'); return; }
+      if (error || !data) { setSaving(false); console.error('[WorkshopsAdmin] save failed:', error); showToast('Opslaan mislukt. Probeer het opnieuw.', 'error'); return; }
     } else {
       // Ownership guard
       const target = workshops.find(w => w.id === editing.id);
@@ -242,7 +242,7 @@ export default function WorkshopsAdmin() {
         setSaving(false); showToast('Geen toegang: deze workshop behoort tot een andere organisatie.', 'error'); return;
       }
       const { data, error } = await table.update(payload).eq('id', editing.id).select().single();
-      if (error || !data) { setSaving(false); showToast(`Opslaan mislukt: ${error?.message ?? 'onbekend'}`, 'error'); return; }
+      if (error || !data) { setSaving(false); console.error('[WorkshopsAdmin] save failed:', error); showToast('Opslaan mislukt. Probeer het opnieuw.', 'error'); return; }
     }
     setSaving(false);
     showToast(!editing.id ? 'Workshop aangemaakt.' : 'Wijzigingen opgeslagen.');
@@ -287,7 +287,7 @@ export default function WorkshopsAdmin() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error } = await (supabase.from('workshops') as any).delete().eq('id', deleteId);
     setDeleting(false);
-    if (error) { showToast(`Verwijderen mislukt: ${error.message}`, 'error'); return; }
+    if (error) { console.error('[WorkshopsAdmin] delete failed:', error); showToast('Verwijderen mislukt. Probeer het opnieuw.', 'error'); return; }
     setWorkshops(prev => prev.filter(w => w.id !== deleteId));
     setDeleteId(null);
     showToast('Workshop verwijderd.');

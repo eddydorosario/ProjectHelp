@@ -1,42 +1,41 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+/**
+ * IDE admin access gate.
+ *
+ * Requires a real Supabase Auth session. The former shared PIN was compared in
+ * the browser, so anyone reading the page source could unlock this area.
+ */
 
-const IDE_ADMIN_PIN = process.env.NEXT_PUBLIC_IDE_ADMIN_PIN ?? '2525';
-const SESSION_KEY   = 'ide_admin_auth';
+import { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import Link from 'next/link';
+import { supabase } from '@/lib/supabase';
 
-export function ideAdminLogout() {
-  sessionStorage.removeItem(SESSION_KEY);
-  window.location.reload();
+export async function ideAdminLogout() {
+  await supabase.auth.signOut();
+  window.location.href = '/admin/login';
 }
 
 export default function IdeAdminPinGate({ children }: { children: React.ReactNode }) {
-  const [authed, setAuthed] = useState(false);
-  const [pin, setPin]       = useState('');
-  const [error, setError]   = useState(false);
-  const [shake, setShake]   = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [status, setStatus] = useState<'loading' | 'authed' | 'anon'>('loading');
 
   useEffect(() => {
-    if (sessionStorage.getItem(SESSION_KEY) === 'true') setAuthed(true);
+    let active = true;
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      setStatus(data.session ? 'authed' : 'anon');
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setStatus(session ? 'authed' : 'anon');
+    });
+
+    return () => { active = false; subscription.unsubscribe(); };
   }, []);
 
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (pin.toUpperCase() === IDE_ADMIN_PIN.toUpperCase()) {
-      sessionStorage.setItem(SESSION_KEY, 'true');
-      setAuthed(true);
-    } else {
-      setError(true);
-      setShake(true);
-      setPin('');
-      setTimeout(() => { setShake(false); setError(false); }, 700);
-      inputRef.current?.focus();
-    }
-  }
-
-  if (authed) return <>{children}</>;
+  if (status === 'authed') return <>{children}</>;
 
   return (
     <div className="ide-ap-root">
@@ -53,47 +52,25 @@ export default function IdeAdminPinGate({ children }: { children: React.ReactNod
         transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
         className="ide-ap-wrap"
       >
-        {/* Logo */}
         <div className="ide-ap-logo">
-          <span className="ide-ap-logo-text">IDE 💙</span>
+          <span className="ide-ap-logo-text">IDE</span>
           <span className="ide-ap-logo-sub">Admin</span>
         </div>
 
-        <motion.div
-          animate={shake ? { x: [-8, 8, -5, 5, -2, 2, 0] } : {}}
-          transition={{ duration: 0.45 }}
-          className="ide-ap-card"
-        >
+        <div className="ide-ap-card">
           <h1 className="ide-ap-title">Toegang vereist</h1>
-          <p className="ide-ap-body">Voer de IDE admin PIN in om verder te gaan.</p>
+          <p className="ide-ap-body">
+            {status === 'loading'
+              ? 'Sessie controleren…'
+              : 'Meld je aan met je persoonlijke account om verder te gaan.'}
+          </p>
 
-          <form onSubmit={handleSubmit} className="ide-ap-form">
-            <input
-              ref={inputRef}
-              type="password"
-              value={pin}
-              onChange={e => setPin(e.target.value)}
-              placeholder="Voer PIN in"
-              autoFocus
-              className={`ide-ap-input${error ? ' ide-ap-input-error' : ''}`}
-            />
-            <AnimatePresence>
-              {error && (
-                <motion.p
-                  className="ide-ap-error"
-                  initial={{ opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                >
-                  Onjuiste pincode
-                </motion.p>
-              )}
-            </AnimatePresence>
-            <button type="submit" className="ide-ap-btn">
-              Toegang
-            </button>
-          </form>
-        </motion.div>
+          {status === 'anon' && (
+            <Link href="/admin/login" className="ide-ap-btn" style={{ display: 'block', textAlign: 'center' }}>
+              Inloggen
+            </Link>
+          )}
+        </div>
 
         <p className="ide-ap-footer">IDE Outreach Platform · Project HELP</p>
       </motion.div>

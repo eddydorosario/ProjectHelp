@@ -199,14 +199,18 @@ export default function HelpWallPage() {
     setTotalLikes(v => Math.max(0, v + delta));
     if (openPost?.id === postId) setOpenPost(prev => prev ? { ...prev, likes_count: Math.max(0, prev.likes_count + delta) } : prev);
 
-    if (alreadyLiked) {
-      const { error: delErr } = await supabase.from('help_wall_likes').delete().eq('post_id', postId).eq('visitor_id', vid);
-      if (delErr) return;
-      await supabase.rpc('decrement_help_wall_likes', { post_id: postId } as never);
-    } else {
-      const { error: insErr } = await supabase.from('help_wall_likes').insert({ post_id: postId, visitor_id: vid } as never);
-      if (insErr) return;
-      await supabase.rpc('increment_help_wall_likes', { post_id: postId } as never);
+    // The server owns the counter: it records this visitor's heart and returns
+    // the recomputed total, so the number can never be pushed out of step.
+    const { data: serverCount } = await supabase.rpc(
+      alreadyLiked ? 'unlike_help_wall_post' : 'like_help_wall_post',
+      { p_post_id: postId, p_visitor_id: vid } as never,
+    );
+
+    if (typeof serverCount === 'number') {
+      const sync = (p: HelpWallPost) => p.id === postId ? { ...p, likes_count: serverCount } : p;
+      setPosts(prev => prev.map(sync));
+      setAllApproved(prev => prev.map(sync));
+      if (openPost?.id === postId) setOpenPost(prev => prev ? { ...prev, likes_count: serverCount } : prev);
     }
   }
 

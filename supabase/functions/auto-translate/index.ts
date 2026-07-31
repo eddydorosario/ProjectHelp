@@ -26,17 +26,40 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const { post_id, message, original_language } = await req.json();
+    const body = await req.json();
+    const post_id: unknown = body?.post_id;
 
-    if (!post_id || !message) {
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (typeof post_id !== "string" || !UUID_RE.test(post_id)) {
       return new Response(
-        JSON.stringify({ error: "post_id and message are required" }),
+        JSON.stringify({ error: "A valid post_id is required" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+
+    // The text to translate is read from the stored post, never taken from the
+    // caller: otherwise anyone could publish arbitrary text as a translation of
+    // someone else's message.
+    const postRes = await fetch(
+      `${supabaseUrl}/rest/v1/help_wall_posts?id=eq.${post_id}&select=id,message,language_code,status`,
+      { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } }
+    );
+    const posts: { id: string; message: string; language_code: string | null; status: string }[] =
+      postRes.ok ? await postRes.json() : [];
+    const post = posts[0];
+
+    if (!post || post.status !== "approved") {
+      return new Response(
+        JSON.stringify({ error: "Post not available for translation" }),
+        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const message = post.message;
+    const original_language = post.language_code ?? "nl";
 
     // Check which translations already exist
     const existingRes = await fetch(
@@ -142,9 +165,9 @@ Deno.serve(async (req: Request) => {
       );
 
       if (!insertRes.ok) {
-        const errText = await insertRes.text();
+        console.error("translation insert failed", await insertRes.text());
         return new Response(
-          JSON.stringify({ error: "Failed to insert translations", details: errText }),
+          JSON.stringify({ error: "Failed to insert translations" }),
           { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
@@ -159,8 +182,9 @@ Deno.serve(async (req: Request) => {
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err) {
+    console.error("auto-translate failed", err);
     return new Response(
-      JSON.stringify({ error: err instanceof Error ? err.message : "Unknown error" }),
+      JSON.stringify({ error: "Unknown error" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }

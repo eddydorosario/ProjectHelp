@@ -595,7 +595,8 @@ export default function HelpWallCreatorPage() {
     } as never);
     setSaving(false);
     if (error) {
-      setSaveError(error.message || 'Opslaan mislukt.');
+      console.error('[HelpWallCreator] save failed:', error);
+      setSaveError('Opslaan mislukt. Probeer het opnieuw.');
     } else {
       setSaved(true);
       setTimeout(() => setSaved(false), 3500);

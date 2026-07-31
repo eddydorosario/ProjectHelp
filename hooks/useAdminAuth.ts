@@ -22,8 +22,6 @@ import { supabase } from '@/lib/supabase';
 import type { UserProfile, UserRole } from '@/lib/types';
 import type { Session, User } from '@supabase/supabase-js';
 
-const PIN_SESSION_KEY = 'help_admin_auth';
-
 export type AdminMode = 'pin' | 'auth' | 'none';
 
 export interface AdminAuthState {
@@ -65,25 +63,22 @@ export function useAdminAuth(): AdminAuthState {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
-  const [pinActive, setPinActive] = useState(false);
 
   async function loadProfile(uid: string) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('user_profiles')
       .select('*')
       .eq('id', uid)
       .maybeSingle();
+
+    if (error && process.env.NODE_ENV !== 'production') {
+      console.warn('[admin] profile lookup failed:', error.code, error.message);
+    }
+
     setProfile((data as unknown as UserProfile) ?? null);
   }
 
   useEffect(() => {
-    // Check PIN gate (synchronous sessionStorage read)
-    try {
-      setPinActive(sessionStorage.getItem(PIN_SESSION_KEY) === 'true');
-    } catch {
-      setPinActive(false);
-    }
-
     // Resolve Supabase Auth session
     supabase.auth.getSession().then(({ data }) => {
       const s = data.session;
@@ -122,12 +117,12 @@ export function useAdminAuth(): AdminAuthState {
   }, []);
 
   const isAuthenticated = !!user;
-  const mode: AdminMode = isAuthenticated ? 'auth' : pinActive ? 'pin' : 'none';
+  const mode: AdminMode = isAuthenticated ? 'auth' : 'none';
   const role = profile?.role as UserRole | undefined;
 
   return {
     mode,
-    isAdminUnlocked: isAuthenticated || pinActive,
+    isAdminUnlocked: isAuthenticated,
     isAuthenticated,
     loading,
     user,

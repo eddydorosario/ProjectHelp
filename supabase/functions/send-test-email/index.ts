@@ -17,8 +17,9 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    const body = await req.json();
-    const to = body.to ?? "info@projecthelp.nl";
+    // The recipient is fixed: accepting one from the request body turned this
+    // endpoint into an open relay that could send mail as info@projecthelp.nl.
+    const to = "info@projecthelp.nl";
 
     if (!RESEND_API_KEY) {
       return new Response(JSON.stringify({ ok: false, error: "RESEND_API_KEY niet geconfigureerd." }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -42,8 +43,8 @@ Deno.serve(async (req: Request) => {
     });
 
     if (!res.ok) {
-      const errBody = await res.text();
-      return new Response(JSON.stringify({ ok: false, error: errBody }), { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      console.error("resend error", res.status, await res.text());
+      return new Response(JSON.stringify({ ok: false, error: "E-mail kon niet worden verzonden." }), { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     return new Response(JSON.stringify({ ok: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });

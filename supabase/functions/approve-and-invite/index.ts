@@ -10,8 +10,15 @@ const corsHeaders = {
 interface RequestBody {
   requestId: string;
   action: "approve_invite" | "resend_invite";
-  adminId?: string;
-  adminEmail?: string;
+}
+
+/** Roles this function is ever allowed to grant. Anything else becomes "viewer". */
+const GRANTABLE_ROLES = new Set(["viewer", "editor", "country_director"]);
+
+function clampRole(requested: unknown): string {
+  return typeof requested === "string" && GRANTABLE_ROLES.has(requested)
+    ? requested
+    : "viewer";
 }
 
 Deno.serve(async (req: Request) => {
@@ -42,10 +49,49 @@ Deno.serve(async (req: Request) => {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
+    // ─── Authorize the caller: must be an active super_admin ─────────────────
+
+    const authHeader = req.headers.get("Authorization") ?? "";
+    const bearer = authHeader.toLowerCase().startsWith("bearer ")
+      ? authHeader.slice(7).trim()
+      : "";
+
+    if (!bearer) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
+    const { data: callerData, error: callerErr } = await adminClient.auth.getUser(bearer);
+    const caller = callerData?.user ?? null;
+
+    if (callerErr || !caller) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
+    const { data: callerProfile } = await adminClient
+      .from("user_profiles")
+      .select("id, role, is_active")
+      .eq("id", caller.id)
+      .maybeSingle();
+
+    if (!callerProfile || callerProfile.is_active !== true || callerProfile.role !== "super_admin") {
+      return new Response(
+        JSON.stringify({ error: "Forbidden" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
+    const actingAdminId = caller.id;
+
     const body: RequestBody = await req.json();
     const { requestId, action } = body;
 
-    if (!requestId || !action) {
+    if (!requestId || (action !== "approve_invite" && action !== "resend_invite")) {
       return new Response(
         JSON.stringify({ error: "Missing requestId or action" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -84,14 +130,14 @@ Deno.serve(async (req: Request) => {
         status: "invite_sent",
         invite_user_id: existingUser.id,
         invite_sent_at: accessRequest.invite_sent_at ?? new Date().toISOString(),
-        approved_by: body.adminId ?? accessRequest.reviewed_by ?? null,
+        approved_by: actingAdminId,
         approved_at: accessRequest.approved_at ?? new Date().toISOString(),
       }).eq("id", requestId);
 
       await adminClient.from("access_request_audit").insert({
         request_id: requestId,
         action: "invite_sent",
-        performed_by: body.adminId ?? null,
+        performed_by: actingAdminId,
         ip_address: ip,
         details: { note: "User already existed in auth.users, invite skipped", user_id: existingUser.id },
       });
@@ -113,12 +159,14 @@ Deno.serve(async (req: Request) => {
 
     // ─── Build user_metadata ────────────────────────────────────────────────
 
+    const grantedRole = clampRole(accessRequest.requested_admin_role);
+
     const userMetadata = {
       organization_id: accessRequest.organization_id,
       country:          accessRequest.country,
       language:         accessRequest.admin_language,
       public_language:  accessRequest.public_language,
-      role:             accessRequest.requested_admin_role,
+      role:             grantedRole,
       full_name:        accessRequest.full_name,
     };
 
@@ -134,13 +182,13 @@ Deno.serve(async (req: Request) => {
       await adminClient.from("access_request_audit").insert({
         request_id: requestId,
         action: action === "resend_invite" ? "invite_resent" : "invite_sent",
-        performed_by: body.adminId ?? null,
+        performed_by: actingAdminId,
         ip_address: ip,
         details: { error: inviteErr.message },
       });
 
       return new Response(
-        JSON.stringify({ error: `Invite failed: ${inviteErr.message}` }),
+        JSON.stringify({ error: "Could not send the invitation. Please try again." }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
@@ -156,7 +204,7 @@ Deno.serve(async (req: Request) => {
         full_name:        accessRequest.full_name,
         organization_id:  accessRequest.organization_id,
         country:          accessRequest.country,
-        role:             accessRequest.requested_admin_role,
+        role:             grantedRole,
         language:         accessRequest.admin_language,
         is_active:        true,
         updated_at:       new Date().toISOString(),
@@ -166,7 +214,7 @@ Deno.serve(async (req: Request) => {
         await adminClient.from("access_request_audit").insert({
           request_id: requestId,
           action: action === "resend_invite" ? "invite_resent" : "invite_sent",
-          performed_by: body.adminId ?? null,
+          performed_by: actingAdminId,
           ip_address: ip,
           details: { error: `Profile upsert failed: ${profileErr.message}`, invite_user_id: invitedUserId },
         });
@@ -186,10 +234,10 @@ Deno.serve(async (req: Request) => {
     if (isResend) {
       updateData.invite_resent_at = now;
     } else {
-      updateData.approved_by = body.adminId ?? accessRequest.reviewed_by ?? null;
+      updateData.approved_by = actingAdminId;
       updateData.approved_at = accessRequest.approved_at ?? now;
       updateData.invite_sent_at = now;
-      updateData.reviewed_by = body.adminId ?? accessRequest.reviewed_by ?? null;
+      updateData.reviewed_by = actingAdminId;
       updateData.reviewed_at = now;
     }
 
@@ -200,14 +248,14 @@ Deno.serve(async (req: Request) => {
     await adminClient.from("access_request_audit").insert({
       request_id: requestId,
       action: isResend ? "invite_resent" : "invite_sent",
-      performed_by: body.adminId ?? null,
+      performed_by: actingAdminId,
       ip_address: ip,
       details: {
         email: accessRequest.email,
         user_id: invitedUserId,
         organization_id: accessRequest.organization_id,
         country: accessRequest.country,
-        role: accessRequest.requested_admin_role,
+        role: grantedRole,
       },
     });
 
@@ -215,7 +263,7 @@ Deno.serve(async (req: Request) => {
       await adminClient.from("access_request_audit").insert({
         request_id: requestId,
         action: "approved",
-        performed_by: body.adminId ?? null,
+        performed_by: actingAdminId,
         ip_address: ip,
         details: { email: accessRequest.email },
       });
@@ -226,8 +274,9 @@ Deno.serve(async (req: Request) => {
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (err) {
+    console.error("approve-and-invite failed", err);
     return new Response(
-      JSON.stringify({ error: err.message ?? "Internal server error" }),
+      JSON.stringify({ error: "Internal server error" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }

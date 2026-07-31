@@ -568,14 +568,16 @@ export default function HelpWallAdminPage() {
   async function triggerAutoTranslate(post: Post) {
     try {
       const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch(`${supabaseUrl}/functions/v1/auto-translate`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          post_id: post.id,
-          message: post.message,
-          original_language: post.original_language ?? 'nl',
-        }),
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '',
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        },
+        // The message text is read from the stored post server-side.
+        body: JSON.stringify({ post_id: post.id }),
       });
       if (res.ok) {
         const result = await res.json();

@@ -132,7 +132,7 @@ export default function MediaAdmin() {
 
       if (uploadError) {
         console.error('[MediaAdmin] upload error:', uploadError);
-        showToast(`Upload mislukt: ${uploadError.message}`, 'error');
+        showToast('Uploaden mislukt. Controleer het bestand en probeer opnieuw.', 'error');
         continue;
       }
 
@@ -212,7 +212,7 @@ export default function MediaAdmin() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error } = await (supabase.from('media_library') as any).delete().eq('id', deleteId);
     setDeleting(false);
-    if (error) { showToast(`Verwijderen mislukt: ${error.message}`, 'error'); return; }
+    if (error) { console.error('[MediaAdmin] delete failed:', error); showToast('Verwijderen mislukt. Probeer het opnieuw.', 'error'); return; }
     setItems(prev => prev.filter(i => i.id !== deleteId));
     setDeleteId(null);
     showToast('Media verwijderd.');

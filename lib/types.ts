@@ -308,6 +308,14 @@ export interface Database {
         Args: { post_id: string };
         Returns: void;
       };
+      like_help_wall_post: {
+        Args: { p_post_id: string; p_visitor_id: string };
+        Returns: number;
+      };
+      unlike_help_wall_post: {
+        Args: { p_post_id: string; p_visitor_id: string };
+        Returns: number;
+      };
     };
     Enums: Record<string, never>;
   };

@@ -212,7 +212,7 @@ export default function VideosAdmin() {
     const filename = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
 
     const { data: uploadData, error } = await supabase.storage.from('videos').upload(filename, file, { cacheControl: '3600', upsert: false });
-    if (error || !uploadData) { setUploading(false); showToast(`Upload mislukt: ${error?.message}`, 'error'); return; }
+    if (error || !uploadData) { setUploading(false); console.error('[VideosAdmin] upload failed:', error); showToast('Uploaden mislukt. Controleer het bestand en probeer opnieuw.', 'error'); return; }
 
     const { data: urlData } = supabase.storage.from('videos').getPublicUrl(uploadData.path);
     const fileUrl = urlData.publicUrl;
@@ -236,7 +236,7 @@ export default function VideosAdmin() {
     const ext = file.name.split('.').pop()?.toLowerCase() ?? 'jpg';
     const filename = `thumb-${Date.now()}.${ext}`;
     const { data: uploadData, error } = await supabase.storage.from('images').upload(filename, file, { cacheControl: '3600', upsert: false });
-    if (error || !uploadData) { setUploading(false); showToast(`Upload mislukt: ${error?.message}`, 'error'); return; }
+    if (error || !uploadData) { setUploading(false); console.error('[VideosAdmin] upload failed:', error); showToast('Uploaden mislukt. Controleer het bestand en probeer opnieuw.', 'error'); return; }
     const { data: urlData } = supabase.storage.from('images').getPublicUrl(uploadData.path);
     set({ cover_image: urlData.publicUrl });
     setUploading(false);
@@ -313,7 +313,7 @@ export default function VideosAdmin() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error } = await (supabase.from('stories') as any).delete().eq('id', deleteId).eq('format', 'video');
     setDeleting(false);
-    if (error) { showToast(`Verwijderen mislukt: ${error.message}`, 'error'); return; }
+    if (error) { console.error('[VideosAdmin] delete failed:', error); showToast('Verwijderen mislukt. Probeer het opnieuw.', 'error'); return; }
     setStories(prev => prev.filter(s => s.id !== deleteId));
     setDeleteId(null);
     showToast('Video verhaal verwijderd.');

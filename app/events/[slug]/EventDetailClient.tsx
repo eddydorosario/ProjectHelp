@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import AppLayout from '@/components/layout/AppLayout';
 import { supabase } from '@/lib/supabase';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
+import { sanitizeRichText } from '@/lib/sanitize-html';
 import {
   CalendarDays, MapPin, Users, ArrowLeft, ExternalLink,
   Share2, Check, Loader as Loader2, CircleAlert as AlertCircle,
@@ -93,7 +94,7 @@ function RichText({ html }: { html: string }) {
     return (
       <div
         className="rich-content"
-        dangerouslySetInnerHTML={{ __html: html }}
+        dangerouslySetInnerHTML={{ __html: sanitizeRichText(html) }}
       />
     );
   }

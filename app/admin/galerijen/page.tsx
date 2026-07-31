@@ -232,7 +232,7 @@ export default function GalerijenAdmin() {
     if (!editing.id) {
       const insertPayload = isGlobal ? payload : { ...payload, organization_id: ownOrgId };
       const { data, error } = await table.insert(insertPayload).select().single();
-      if (error || !data) { setSaving(false); showToast(`Fout: ${error?.message}`, 'error'); return; }
+      if (error || !data) { setSaving(false); console.error('[GalerijenAdmin] save failed:', error); showToast('Opslaan mislukt. Probeer het opnieuw.', 'error'); return; }
     } else {
       // Ownership guard
       const target = albums.find(a => a.id === editing.id);
@@ -240,7 +240,7 @@ export default function GalerijenAdmin() {
         setSaving(false); showToast('Geen toegang: dit album behoort tot een andere organisatie.', 'error'); return;
       }
       const { error } = await table.update(payload).eq('id', editing.id);
-      if (error) { setSaving(false); showToast(`Fout: ${error?.message}`, 'error'); return; }
+      if (error) { setSaving(false); console.error('[GalerijenAdmin] save failed:', error); showToast('Opslaan mislukt. Probeer het opnieuw.', 'error'); return; }
     }
     setSaving(false);
     showToast(editing.id ? 'Album opgeslagen.' : 'Album aangemaakt.');
@@ -304,7 +304,7 @@ export default function GalerijenAdmin() {
         .from(bucket)
         .upload(filename, file, { cacheControl: '3600', upsert: false });
 
-      if (uploadError) { showToast(`Upload fout: ${uploadError.message}`, 'error'); continue; }
+      if (uploadError) { console.error('[GalerijenAdmin] upload failed:', uploadError); showToast('Uploaden mislukt. Controleer het bestand en probeer opnieuw.', 'error'); continue; }
 
       const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(uploadData.path);
       const fileUrl = urlData.publicUrl;

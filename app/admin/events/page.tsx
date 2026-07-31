@@ -373,11 +373,11 @@ export default function AdminEventsPage() {
         return;
       }
       const { error } = await sb.from('events').update(payload).eq('id', editingId);
-      if (error) { setSaveError(error.message); setSaving(false); return; }
+      if (error) { console.error('[EventsAdmin] save failed:', error); setSaveError('Opslaan mislukt. Probeer het opnieuw.'); setSaving(false); return; }
     } else {
       const insertPayload = isGlobal ? payload : { ...payload, organization_id: ownOrgId };
       const { error } = await sb.from('events').insert(insertPayload);
-      if (error) { setSaveError(error.message); setSaving(false); return; }
+      if (error) { console.error('[EventsAdmin] save failed:', error); setSaveError('Opslaan mislukt. Probeer het opnieuw.'); setSaving(false); return; }
     }
 
     setSaving(false); closeEditor(); load();
