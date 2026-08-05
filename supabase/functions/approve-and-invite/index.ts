@@ -142,6 +142,7 @@ Deno.serve(async (req: Request) => {
         p_country_code: accessRequest.country,
         p_language: accessRequest.public_language ?? accessRequest.admin_language ?? "en",
         p_org_name: `Project HELP ${accessRequest.country}`,
+        p_intl_domain: "projecthelpeu.com",
       },
     );
 
