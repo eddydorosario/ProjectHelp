@@ -19,6 +19,11 @@ export default function AdminLoginPage() {
   const [loading, setLoading]   = useState(false);
   const [error, setError]       = useState('');
 
+  // Support ?redirect= for Super Admin gate
+  const redirectTarget = typeof window !== 'undefined'
+    ? new URLSearchParams(window.location.search).get('redirect')
+    : null;
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password.trim() || loading) return;
@@ -55,7 +60,7 @@ export default function AdminLoginPage() {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           await (supabase as any).rpc('mark_access_request_accepted', { p_email: email.trim().toLowerCase() });
 
-          router.push('/admin/start');
+          router.push(redirectTarget || '/admin/start');
           return;
         }
       }
@@ -63,7 +68,7 @@ export default function AdminLoginPage() {
       // If profile check fails, default to /admin
     }
 
-    router.push('/admin');
+    router.push(redirectTarget || '/admin');
   };
 
   return (

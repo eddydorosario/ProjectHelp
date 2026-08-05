@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server';
 import { DEFAULT_LOCALE, isValidLocale } from '@/lib/i18n/config';
 
 // Paths that should never be rewritten
-const BYPASS_PREFIXES = ['/admin', '/api', '/_next', '/static', '/fonts', '/images'];
+const BYPASS_PREFIXES = ['/admin', '/super-admin', '/api', '/_next', '/static', '/fonts', '/images'];
 const BYPASS_EXACT = ['/robots.txt', '/sitemap.xml', '/favicon.ico'];
 
 // International domain — country routes are served here.
