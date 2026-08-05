@@ -483,8 +483,6 @@ function ReviewPageBody() {
       body: JSON.stringify({
         requestId,
         action,
-        adminId: user?.id ?? null,
-        adminEmail: user?.email ?? null,
       }),
     });
 

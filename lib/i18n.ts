@@ -16,7 +16,7 @@ import type { TranslationDict } from '@/locales/nl';
 
 const STORAGE_KEY = 'ph_locale';
 
-const DICTIONARIES: Record<Locale, TranslationDict> = {
+const DICTIONARIES: Partial<Record<string, TranslationDict>> = {
   nl,
   fr,
   en,

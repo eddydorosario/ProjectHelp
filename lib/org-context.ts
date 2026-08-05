@@ -41,6 +41,10 @@ const LOCALE_TO_ORG: Record<string, string> = {
   en: 'project-help-en',
   pt: 'project-help-pt',
   es: 'project-help-es',
+  pl: 'project-help-pl',
+  de: 'project-help-de',
+  it: 'project-help-it',
+  ro: 'project-help-ro',
 };
 
 /** Reverse map: organization_id → locale */
@@ -50,6 +54,10 @@ const ORG_TO_LOCALE: Record<string, Locale> = {
   'project-help-en': 'en',
   'project-help-pt': 'pt',
   'project-help-es': 'es',
+  'project-help-pl': 'pl',
+  'project-help-de': 'de',
+  'project-help-it': 'it',
+  'project-help-ro': 'ro',
 };
 
 /** Map: organization_id → ISO country code */
@@ -60,6 +68,10 @@ const ORG_TO_COUNTRY: Record<string, string> = {
   'project-help-pt': 'PT',
   'project-help-es': 'ES',
   'project-help-be': 'BE',
+  'project-help-pl': 'PL',
+  'project-help-de': 'DE',
+  'project-help-it': 'IT',
+  'project-help-ro': 'RO',
 };
 
 /**

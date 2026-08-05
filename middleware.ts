@@ -30,9 +30,11 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(url, { status: 308 });
   }
 
-  // /en/* or /pt/* → rewrite internally to the Dutch path so no 404 occurs.
-  // The locale prefix is preserved in the browser URL; the page detects it via
-  // usePathname() and the LocaleContext, which then shows the ComingSoonOverlay.
+  // Any non-default locale prefix (/fr/*, /pl/*, /de/*, etc.) is rewritten
+  // internally to the Dutch path so no 404 occurs. The locale prefix is
+  // preserved in the browser URL; the page detects it via usePathname() and
+  // the LocaleContext. isValidLocale accepts any 2-letter code so newly
+  // created countries work immediately without a code deployment.
   if (isValidLocale(firstSegment) && firstSegment !== DEFAULT_LOCALE) {
     const dutchPath = '/' + segments.slice(1).join('/') || '/';
     const url = request.nextUrl.clone();

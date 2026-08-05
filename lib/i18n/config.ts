@@ -1,8 +1,17 @@
-// i18n configuration — add new locales here to extend support
+// i18n configuration — locales are derived dynamically so new countries
+// created by the onboarding flow never 404. The built-in list covers the
+// known locales; any other 2-letter code is accepted as a valid locale and
+// served via the ComingSoonOverlay until translations are added.
 
-export const LOCALES = ['nl', 'fr', 'en', 'pt', 'es'] as const;
-export type Locale = (typeof LOCALES)[number];
-export const DEFAULT_LOCALE: Locale = 'nl';
+const BUILTIN_LOCALES = ['nl', 'fr', 'en', 'pt', 'es', 'pl', 'de', 'it', 'ro'] as const;
+type BuiltinLocale = (typeof BUILTIN_LOCALES)[number];
+
+export type Locale = BuiltinLocale | (string & {});
+
+export const DEFAULT_LOCALE = 'nl';
+
+/** Array of known locales, for components that iterate over a fixed list. */
+export const LOCALES: readonly string[] = BUILTIN_LOCALES;
 
 /** Fallback locale for admin UI when no user preference is set. */
 export const ADMIN_FALLBACK_LOCALE: Locale = 'pt';
@@ -10,41 +19,79 @@ export const ADMIN_FALLBACK_LOCALE: Locale = 'pt';
 /** Fallback locale for public website. */
 export const PUBLIC_FALLBACK_LOCALE: Locale = 'en';
 
-export const LOCALE_LABELS: Record<Locale, string> = {
+export const LOCALE_LABELS: Record<string, string> = {
   nl: 'Nederlands',
   fr: 'Français',
   en: 'English',
   pt: 'Português',
   es: 'Español',
+  pl: 'Polski',
+  de: 'Deutsch',
+  it: 'Italiano',
+  ro: 'Română',
 };
 
-export const LOCALE_SHORT: Record<Locale, string> = {
+export const LOCALE_SHORT: Record<string, string> = {
   nl: 'NL',
   fr: 'FR',
   en: 'EN',
   pt: 'PT',
   es: 'ES',
+  pl: 'PL',
+  de: 'DE',
+  it: 'IT',
+  ro: 'RO',
 };
 
-export const LOCALE_FLAGS: Record<Locale, string> = {
+export const LOCALE_FLAGS: Record<string, string> = {
   nl: '🇳🇱',
   fr: '🇫🇷',
   en: '🇬🇧',
   pt: '🇧🇷',
   es: '🇪🇸',
+  pl: '🇵🇱',
+  de: '🇩🇪',
+  it: '🇮🇹',
+  ro: '🇷🇴',
 };
 
-/** Language tag used in <html lang=""> and hreflang attributes */
-export const LOCALE_LANG_TAG: Record<Locale, string> = {
+export const LOCALE_LANG_TAG: Record<string, string> = {
   nl: 'nl-NL',
   fr: 'fr-FR',
   en: 'en-GB',
   pt: 'pt-BR',
   es: 'es-ES',
+  pl: 'pl-PL',
+  de: 'de-DE',
+  it: 'it-IT',
+  ro: 'ro-RO',
 };
 
+export function getLocaleLabel(locale: string): string {
+  return LOCALE_LABELS[locale] ?? locale.toUpperCase();
+}
+
+export function getLocaleShort(locale: string): string {
+  return LOCALE_SHORT[locale] ?? locale.toUpperCase();
+}
+
+export function getLocaleFlag(locale: string): string {
+  return LOCALE_FLAGS[locale] ?? '🌐';
+}
+
+export function getLocaleLangTag(locale: string): string {
+  return LOCALE_LANG_TAG[locale] ?? locale;
+}
+
+/**
+ * A locale is valid if it is a known built-in locale OR any 2-letter code.
+ * This allows new countries created by the onboarding flow to resolve
+ * without requiring a code deployment.
+ */
 export function isValidLocale(value: unknown): value is Locale {
-  return LOCALES.includes(value as Locale);
+  if (typeof value !== 'string') return false;
+  if (BUILTIN_LOCALES.includes(value as BuiltinLocale)) return true;
+  return /^[a-z]{2}$/.test(value);
 }
 
 /**
