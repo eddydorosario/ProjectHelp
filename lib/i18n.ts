@@ -11,6 +11,7 @@ import { fr } from '@/locales/fr';
 import { en } from '@/locales/en';
 import { pt } from '@/locales/pt';
 import { es } from '@/locales/es';
+import { pl } from '@/locales/pl';
 import { DEFAULT_LOCALE, ADMIN_FALLBACK_LOCALE, isValidLocale, type Locale } from './i18n/config';
 import type { TranslationDict } from '@/locales/nl';
 
@@ -22,6 +23,7 @@ const DICTIONARIES: Partial<Record<string, TranslationDict>> = {
   en,
   pt,
   es,
+  pl,
 };
 
 /**
