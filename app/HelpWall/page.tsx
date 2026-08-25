@@ -10,7 +10,7 @@ import { usePublicLocale } from '@/hooks/usePublicLocale';
 import type { HelpWallPost } from '@/lib/types';
 import { HelpWallBackground } from '@/components/helpwall/HelpWallBackground';
 import { HelpWallStats } from '@/components/helpwall/HelpWallStats';
-import { HelpWallLivingCanvas } from '@/components/helpwall/HelpWallLivingCanvas';
+import { HelpWallInfiniteCanvas } from '@/components/helpwall/HelpWallInfiniteCanvas';
 import { HelpWallOverlay } from '@/components/helpwall/HelpWallOverlay';
 import { useHelpWallData, getVisitorId } from '@/components/helpwall/useHelpWallData';
 import { useHelpWallSettings } from '@/components/helpwall/useHelpWallSettings';
@@ -287,9 +287,9 @@ export default function HelpWallPage() {
         </div>
       </section>
 
-      {/* ── Living canvas ── */}
+      {/* ── Infinite canvas ── */}
       <section className="relative z-10">
-        <HelpWallLivingCanvas
+        <HelpWallInfiniteCanvas
           posts={canvasPosts}
           likedIds={likedIds}
           onLike={handleLike}

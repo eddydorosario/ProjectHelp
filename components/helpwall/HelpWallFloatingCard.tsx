@@ -129,6 +129,7 @@ export function HelpWallFloatingCard({
   index,
   onExitComplete,
   onProgress,
+  staticMode = false,
 }: {
   config: FloatingCardConfig;
   liked: boolean;
@@ -139,12 +140,14 @@ export function HelpWallFloatingCard({
   index: number;
   onExitComplete: () => void;
   onProgress?: (progress: number) => void;
+  staticMode?: boolean;
 }) {
   const { post, x, startY, endY, rotation, duration, drift, type, width, instanceId } = config;
   const prefersReducedMotion = useReducedMotion();
 
   const progress = useRef(0);
   const animRef = useRef<ReturnType<typeof animate> | null>(null);
+  const floatAnimRef = useRef<ReturnType<typeof animate> | null>(null);
   const pausedAtRef = useRef<number | null>(null);
   const lastProgressReportRef = useRef(0);
 
@@ -185,7 +188,35 @@ export function HelpWallFloatingCard({
     }
   }
 
+  // Static mode: card stays at its placed position with a tiny local float.
+  // No travel animation, no exit — the canvas drift handles all movement.
   useEffect(() => {
+    if (!staticMode) return;
+
+    yMotion.set(computeY(0));
+    opacityMotion.set(1);
+    scaleMotion.set(1);
+
+    if (prefersReducedMotion) return;
+
+    // Tiny local float: gentle x oscillation using the drift value.
+    const floatRange = Math.max(2, Math.abs(drift));
+    floatAnimRef.current = animate(0, floatRange, {
+      duration: 8 + (instanceId.charCodeAt(0) % 6),
+      ease: 'easeInOut',
+      repeat: Infinity,
+      repeatType: 'reverse',
+      onUpdate: (v) => xMotion.set(Math.sin(v * 0.3) * drift),
+    });
+
+    return () => { floatAnimRef.current?.stop(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [staticMode, prefersReducedMotion, instanceId]);
+
+  // Travel mode (original behavior): animate 0 → 1, fade in/out, exit.
+  useEffect(() => {
+    if (staticMode) return;
+
     updateVisuals(0);
 
     const controls = animate(0, 1, {
@@ -201,9 +232,11 @@ export function HelpWallFloatingCard({
       animRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [instanceId, duration, prefersReducedMotion]);
+  }, [instanceId, duration, prefersReducedMotion, staticMode]);
 
+  // Pause / resume for travel mode only (static mode has no travel to pause).
   useEffect(() => {
+    if (staticMode) return;
     if (!animRef.current) return;
 
     if (isPaused) {
@@ -228,7 +261,7 @@ export function HelpWallFloatingCard({
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isPaused]);
+  }, [isPaused, staticMode]);
 
   // Recalculate Y on viewport resize
   useEffect(() => {
@@ -246,9 +279,9 @@ export function HelpWallFloatingCard({
       className="absolute cursor-pointer"
       style={{
         left: `${x}%`,
-        top: 0,
+        top: staticMode ? `${startY}%` : 0,
         width,
-        y: yMotion,
+        y: staticMode ? 0 : yMotion,
         x: xMotion,
         opacity: opacityMotion,
         scale: scaleMotion,
