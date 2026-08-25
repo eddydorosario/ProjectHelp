@@ -1,13 +1,7 @@
 'use client';
 
-import { useState, useEffect, useRef, useMemo } from 'react';
-import {
-  motion,
-  useMotionValue,
-  useTransform,
-  useReducedMotion,
-  useAnimationFrame,
-} from 'framer-motion';
+import { useState, useEffect, useMemo } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import type { HelpWallPost } from '@/lib/types';
 import { HelpWallFloatingCard, type FloatingCardConfig } from './HelpWallFloatingCard';
 import { getCardType, getCardWidth } from './card-types';
@@ -18,46 +12,54 @@ import {
 
 type Viewport = 'mobile' | 'tablet' | 'desktop';
 
-// ── Tile dimensions (vw / vh) ──
-const TILE_W: Record<Viewport, number> = { mobile: 140, tablet: 135, desktop: 130 };
-const TILE_H: Record<Viewport, number> = { mobile: 140, tablet: 135, desktop: 130 };
+// ── Tile height per viewport (tile width is always 100vw) ──
+const TILE_H_CSS: Record<Viewport, string> = {
+  mobile: '110vh',
+  tablet: '105vh',
+  desktop: '100vh',
+};
+
+const CANVAS_HEIGHT: Record<Viewport, string> = {
+  mobile: '110vh',
+  tablet: '105vh',
+  desktop: '100vh',
+};
 
 // ── Cards per base tile ──
-const CARD_COUNT: Record<Viewport, number> = { mobile: 5, tablet: 7, desktop: 10 };
-
-// ── Camera velocity (px / sec) — world drifts left & down ──
-const VEL_X: Record<Viewport, number> = { mobile: 4, tablet: 6, desktop: 8 };
-const VEL_Y: Record<Viewport, number> = { mobile: -8, tablet: -10, desktop: -13 };
+const CARD_COUNT: Record<Viewport, number> = {
+  mobile: 5,
+  tablet: 7,
+  desktop: 9,
+};
 
 // ── Deterministic card positions (percentages inside one base tile) ──
 const CARD_POSITIONS: Record<Viewport, { x: number; y: number }[]> = {
   mobile: [
-    { x: 12, y: 15 },
+    { x: 15, y: 15 },
     { x: 55, y: 12 },
     { x: 20, y: 48 },
-    { x: 60, y: 52 },
+    { x: 55, y: 52 },
     { x: 30, y: 82 },
   ],
   tablet: [
-    { x: 10, y: 14 },
-    { x: 50, y: 10 },
-    { x: 78, y: 38 },
-    { x: 20, y: 46 },
-    { x: 58, y: 58 },
-    { x: 30, y: 80 },
+    { x: 12, y: 15 },
+    { x: 55, y: 12 },
+    { x: 80, y: 40 },
+    { x: 20, y: 48 },
+    { x: 55, y: 55 },
+    { x: 25, y: 78 },
     { x: 75, y: 82 },
   ],
   desktop: [
-    { x: 8, y: 12 },
-    { x: 36, y: 8 },
-    { x: 68, y: 17 },
-    { x: 84, y: 42 },
-    { x: 14, y: 48 },
-    { x: 46, y: 40 },
-    { x: 70, y: 65 },
-    { x: 25, y: 78 },
-    { x: 54, y: 82 },
-    { x: 88, y: 88 },
+    { x: 10, y: 15 },
+    { x: 45, y: 10 },
+    { x: 75, y: 18 },
+    { x: 15, y: 45 },
+    { x: 50, y: 50 },
+    { x: 80, y: 55 },
+    { x: 25, y: 75 },
+    { x: 55, y: 80 },
+    { x: 85, y: 85 },
   ],
 };
 
@@ -79,10 +81,6 @@ function mulberry32(seed: number) {
   };
 }
 
-function mod(n: number, m: number): number {
-  return ((n % m) + m) % m;
-}
-
 function getViewport(): Viewport {
   if (typeof window === 'undefined') return 'desktop';
   const w = window.innerWidth;
@@ -102,10 +100,13 @@ function useViewport(): Viewport {
   return vp;
 }
 
-function getCanvasHeight(vp: Viewport): string {
-  if (vp === 'mobile') return '110vh';
-  if (vp === 'tablet') return '105vh';
-  return '105vh';
+function getDriftDuration(settings: HelpWallSettings): string {
+  switch (settings.speed) {
+    case 'slow':   return '46s';
+    case 'fast':   return '24s';
+    case 'custom': return `${Math.max(8, Math.min(120, settings.speedCustom))}s`;
+    default:       return '34s';
+  }
 }
 
 function getStarCount(vp: Viewport): number {
@@ -141,11 +142,7 @@ interface PlacedCard {
   cardIndex: number;
 }
 
-function placeCards(
-  posts: HelpWallPost[],
-  vp: Viewport,
-  _settings: HelpWallSettings,
-): PlacedCard[] {
+function placeCards(posts: HelpWallPost[], vp: Viewport): PlacedCard[] {
   if (!posts.length) return [];
 
   const count = Math.min(CARD_COUNT[vp], posts.length);
@@ -212,100 +209,28 @@ export function HelpWallInfiniteCanvas({
   const vp = useViewport();
   const prefersReducedMotion = useReducedMotion();
 
-  const placedCards = useMemo(
-    () => placeCards(posts, vp, settings),
-    [posts, vp, settings],
-  );
+  const placedCards = useMemo(() => placeCards(posts, vp), [posts, vp]);
   const stars = useMemo(() => generateStars(getStarCount(vp), 7), [vp]);
+  const driftDuration = getDriftDuration(settings);
 
-  // ── Tile dimensions in pixels ──
-  const dimsRef = useRef({ tileW: 0, tileH: 0, vpW: 0, vpH: 0 });
-  const [dims, setDims] = useState({ tileW: 0, tileH: 0, vpW: 0, vpH: 0 });
-  const [ready, setReady] = useState(false);
-
+  const [docHidden, setDocHidden] = useState(false);
   useEffect(() => {
-    function compute() {
-      const vpW = window.innerWidth;
-      const vpH = window.innerHeight;
-      const tileW = (TILE_W[vp] / 100) * vpW;
-      const tileH = (TILE_H[vp] / 100) * vpH;
-      dimsRef.current = { tileW, tileH, vpW, vpH };
-      setDims({ tileW, tileH, vpW, vpH });
-      setReady(true);
-    }
-    compute();
-    window.addEventListener('resize', compute);
-    return () => window.removeEventListener('resize', compute);
-  }, [vp]);
+    const onVis = () => setDocHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
 
-  // ── Camera MotionValues (accumulate, never reset) ──
-  const cameraX = useMotionValue(0);
-  const cameraY = useMotionValue(0);
-
-  // ── World transform (wrapped each frame) ──
-  const worldX = useMotionValue(0);
-  const worldY = useMotionValue(0);
-
-  // Star parallax — 20% of world movement
-  const starX = useTransform(worldX, (v) => v * 0.2);
-  const starY = useTransform(worldY, (v) => v * 0.2);
-
-  // Initialize camera so center of tile (0,0) is at viewport center
-  useEffect(() => {
-    if (dims.tileW === 0) return;
-    const initX = (dims.tileW - dims.vpW) / 2;
-    const initY = (dims.tileH - dims.vpH) / 2;
-    cameraX.set(initX);
-    cameraY.set(initY);
-    worldX.set(-mod(initX, dims.tileW));
-    worldY.set(-mod(initY, dims.tileH));
-  }, [dims, cameraX, cameraY, worldX, worldY]);
-
-  // ── Pause state ref ──
-  const pausedRef = useRef(false);
-  useEffect(() => { pausedRef.current = isPaused; }, [isPaused]);
-
-  // ── Viewport ref for velocity lookup inside animation frame ──
-  const vpRef = useRef(vp);
-  useEffect(() => { vpRef.current = vp; }, [vp]);
-
-  const reducedRef = useRef(prefersReducedMotion);
-  useEffect(() => { reducedRef.current = prefersReducedMotion; }, [prefersReducedMotion]);
-
-  // ── Single authoritative movement engine ──
-  useAnimationFrame((_time, delta) => {
-    const { tileW, tileH } = dimsRef.current;
-    if (tileW <= 0 || tileH <= 0) return;
-
-    if (!reducedRef.current && !pausedRef.current && !document.hidden) {
-      const dt = Math.min(delta, 50) / 1000;
-      cameraX.set(cameraX.get() + VEL_X[vpRef.current] * dt);
-      cameraY.set(cameraY.get() + VEL_Y[vpRef.current] * dt);
-    }
-
-    worldX.set(-mod(cameraX.get(), tileW));
-    worldY.set(-mod(cameraY.get(), tileH));
-  });
+  const shouldPause = isPaused || docHidden;
 
   if (!placedCards.length) return null;
 
   return (
     <div
       className="relative w-full overflow-hidden"
-      style={{ height: getCanvasHeight(vp) }}
+      style={{ height: CANVAS_HEIGHT[vp] }}
     >
-      {/* ── Star background — separate full-viewport layer ── */}
-      <motion.div
-        className="absolute pointer-events-none"
-        style={{
-          left: '-15%',
-          top: '-15%',
-          width: '130%',
-          height: '130%',
-          x: starX,
-          y: starY,
-        }}
-      >
+      {/* ── Stars — separate fixed background layer, no world movement ── */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden">
         {stars.map((s, i) => (
           <motion.div
             key={`star-${i}`}
@@ -318,55 +243,56 @@ export function HelpWallInfiniteCanvas({
             }
           />
         ))}
-      </motion.div>
+      </div>
 
-      {/* ── 3×3 tiled world ── */}
-      {ready && dims.tileW > 0 && (
-        <motion.div
-          className="absolute"
-          style={{
-            left: -dims.tileW,
-            top: -dims.tileH,
-            width: dims.tileW * 3,
-            height: dims.tileH * 3,
-            x: worldX,
-            y: worldY,
-          }}
-        >
-          {TILES.map(([tx, ty]) => (
-            <div
-              key={`tile-${tx}-${ty}`}
-              className="absolute"
-              style={{
-                left: (tx + 1) * dims.tileW,
-                top: (ty + 1) * dims.tileH,
-                width: dims.tileW,
-                height: dims.tileH,
-              }}
-            >
-              {placedCards.map((card) => {
-                const c = card.config;
-                const isCurrentlyOpen = openPostId === c.post.id;
-                return (
-                  <HelpWallFloatingCard
-                    key={`${c.post.id}-${tx}-${ty}-${card.cardIndex}`}
-                    config={c}
-                    index={card.cardIndex}
-                    liked={likedIds.has(c.post.id)}
-                    onLike={() => onLike(c.post.id)}
-                    onOpen={() => onOpen(c.post, card.cardIndex)}
-                    isPaused={isPaused || isCurrentlyOpen}
-                    layoutId={`hw-clone-${c.post.id}-${tx}-${ty}`}
-                    onExitComplete={() => {}}
-                    onProgress={() => {}}
-                    staticMode
-                  />
-                );
-              })}
-            </div>
-          ))}
-        </motion.div>
-      )}
+      {/* ── 3×3 tiled world — CSS animation drives ALL world movement ── */}
+      {/* This is a plain div, NOT motion.div, so Framer Motion never overwrites its transform. */}
+      <div
+        className="helpwall-world-wrapper"
+        style={{
+          '--hw-tile-w': '100vw',
+          '--hw-tile-h': TILE_H_CSS[vp],
+          '--helpwall-drift-duration': driftDuration,
+          animationPlayState:
+            prefersReducedMotion || shouldPause ? 'paused' : 'running',
+        } as React.CSSProperties}
+      >
+        {TILES.map(([tx, ty]) => (
+          <div
+            key={`tile-${tx}-${ty}`}
+            className="helpwall-tile"
+            style={{
+              left: `calc(${tx + 1} * var(--hw-tile-w))`,
+              top: `calc(${ty + 1} * var(--hw-tile-h))`,
+              width: 'var(--hw-tile-w)',
+              height: 'var(--hw-tile-h)',
+            }}
+          >
+            {placedCards.map((card) => {
+              const c = card.config;
+              const isCurrentlyOpen = openPostId === c.post.id;
+              return (
+                <HelpWallFloatingCard
+                  key={`${c.post.id}-${tx}-${ty}-${card.cardIndex}`}
+                  config={c}
+                  index={card.cardIndex}
+                  liked={likedIds.has(c.post.id)}
+                  onLike={() => onLike(c.post.id)}
+                  onOpen={() => onOpen(c.post, card.cardIndex)}
+                  isPaused={isPaused || isCurrentlyOpen}
+                  layoutId={`hw-clone-${c.post.id}-${tx}-${ty}`}
+                  onExitComplete={() => {}}
+                  onProgress={() => {}}
+                  staticMode
+                />
+              );
+            })}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
+
+
+export { HelpWallInfiniteCanvas }

@@ -340,6 +340,38 @@
 .rich-content h2:first-child,
 .rich-content h3:first-child { margin-top: 0; }
 
+/* ── HelpWall infinite-canvas tiled world ─────────────────────────────── */
+/*
+  The world wrapper contains 9 identical tiles in a 3×3 grid.
+  The CSS animation translates the wrapper by exactly one tile width
+  left and one tile height down over the duration. Because the tiles
+  repeat, the animation restart is visually seamless — the neighboring
+  tile occupies the exact previous position.
+*/
+.helpwall-world-wrapper {
+  position: absolute;
+  top: calc(-1 * var(--hw-tile-h));
+  left: calc(-1 * var(--hw-tile-w));
+  width: calc(3 * var(--hw-tile-w));
+  height: calc(3 * var(--hw-tile-h));
+  animation: helpwallInfiniteDrift var(--helpwall-drift-duration, 34s) linear infinite;
+  will-change: transform;
+}
+
+.helpwall-tile {
+  position: absolute;
+  overflow: visible;
+}
+
+@keyframes helpwallInfiniteDrift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(calc(-1 * var(--hw-tile-w)), var(--hw-tile-h), 0);
+  }
+}
+
 @layer utilities {
   /* Ambient noise texture overlay */
   .noise-overlay::after {
