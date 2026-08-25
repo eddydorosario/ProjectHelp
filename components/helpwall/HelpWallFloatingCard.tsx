@@ -147,7 +147,8 @@ export function HelpWallFloatingCard({
 
   const progress = useRef(0);
   const animRef = useRef<ReturnType<typeof animate> | null>(null);
-  const floatAnimRef = useRef<ReturnType<typeof animate> | null>(null);
+  const floatXRef = useRef<ReturnType<typeof animate> | null>(null);
+  const floatYRef = useRef<ReturnType<typeof animate> | null>(null);
   const pausedAtRef = useRef<number | null>(null);
   const lastProgressReportRef = useRef(0);
 
@@ -194,35 +195,35 @@ export function HelpWallFloatingCard({
   useEffect(() => {
     if (!staticMode) return;
 
-    yMotion.set(computeY(0));
     opacityMotion.set(1);
     scaleMotion.set(1);
 
     if (prefersReducedMotion) return;
 
-    // Tiny local float: gentle X oscillation (2–5px range) using drift value.
-    const floatRange = Math.max(2, Math.abs(drift));
-    const xDur = 8 + (instanceId.charCodeAt(0) % 6);
-    floatAnimRef.current = animate(0, floatRange, {
+    // Deterministic per-card phase from instanceId hash.
+    const hash = instanceId.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+
+    // Tiny local X float: ±2–4px, 5–9s loop.
+    const xAmp = 2 + (hash % 3); // 2–4px
+    const xDur = 5 + (hash % 5); // 5–9s
+    floatXRef.current = animate(0, Math.PI * 2, {
       duration: xDur,
-      ease: 'easeInOut',
+      ease: 'linear',
       repeat: Infinity,
-      repeatType: 'reverse',
-      onUpdate: (v) => xMotion.set(Math.sin(v * 0.3) * drift),
+      onUpdate: (v) => xMotion.set(Math.sin(v) * xAmp),
     });
 
-    // Tiny local Y float (3–8px), slightly different period so it doesn't sync.
-    const yFloatRange = 3 + (instanceId.charCodeAt(instanceId.length - 1) % 5);
-    const yDur = 10 + (instanceId.charCodeAt(1) % 7);
-    const yFloatAnim = animate(0, yFloatRange, {
+    // Tiny local Y float: ±3–6px, slightly different period.
+    const yAmp = 3 + ((hash >> 2) % 4); // 3–6px
+    const yDur = 6 + ((hash >> 1) % 4); // 6–9s
+    floatYRef.current = animate(0, Math.PI * 2, {
       duration: yDur,
-      ease: 'easeInOut',
+      ease: 'linear',
       repeat: Infinity,
-      repeatType: 'reverse',
-      onUpdate: (v) => yFloatMotion.set(Math.sin(v * 0.25) * yFloatRange),
+      onUpdate: (v) => yFloatMotion.set(Math.sin(v) * yAmp),
     });
 
-    return () => { floatAnimRef.current?.stop(); yFloatAnim.stop(); };
+    return () => { floatXRef.current?.stop(); floatYRef.current?.stop(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [staticMode, prefersReducedMotion, instanceId]);
 

@@ -48,45 +48,64 @@ function useViewport(): Viewport {
   return vp;
 }
 
-const VIRTUAL_WIDTH = 200;
-const VIRTUAL_HEIGHT = 200;
+// World size — moderately larger than viewport to give camera room to travel.
+const WORLD_WIDTH: Record<Viewport, number> = { mobile: 135, tablet: 155, desktop: 165 };
+const WORLD_HEIGHT: Record<Viewport, number> = { mobile: 135, tablet: 155, desktop: 165 };
+
+// The world is centered, so it extends (WORLD - 100) / 2 % beyond each edge.
+// We clamp waypoint travel so the world edge never becomes visible.
+function getMaxTravel(vp: Viewport): { maxX: number; maxY: number } {
+  // maxTravel% = (WORLD - 100) / 2 * (viewportPx / 100) in px
+  // But we compute in px at runtime since we need viewport dimensions.
+  // We use percentages of the world layer and convert at call time.
+  // For safety we stay at 80% of the theoretical max.
+  const w = WORLD_WIDTH[vp];
+  const h = WORLD_HEIGHT[vp];
+  const maxPctX = ((w - 100) / 2) * 0.8;
+  const maxPctY = ((h - 100) / 2) * 0.8;
+  return { maxX: maxPctX, maxY: maxPctY };
+}
 
 interface Waypoint { x: number; y: number }
 
 function getWaypoints(vp: Viewport): Waypoint[] {
+  const { maxX, maxY } = getMaxTravel(vp);
+
   if (vp === 'mobile') {
     return [
       { x: 0, y: 0 },
-      { x: 50, y: 70 },
-      { x: 100, y: 120 },
-      { x: 70, y: 150 },
-      { x: 20, y: 90 },
-      { x: -30, y: 40 },
+      { x: -maxX * 0.7, y: -maxY * 0.4 },
+      { x: -maxX * 0.3, y: -maxY * 0.8 },
+      { x: maxX * 0.6, y: -maxY * 0.5 },
+      { x: maxX * 0.3, y: maxY * 0.6 },
+      { x: -maxX * 0.5, y: maxY * 0.3 },
     ];
   }
   if (vp === 'tablet') {
     return [
       { x: 0, y: 0 },
-      { x: 80, y: 60 },
-      { x: 160, y: 120 },
-      { x: 200, y: 100 },
-      { x: 120, y: 160 },
-      { x: 30, y: 80 },
+      { x: -maxX * 0.8, y: -maxY * 0.3 },
+      { x: -maxX * 0.2, y: -maxY * 0.7 },
+      { x: maxX * 0.7, y: -maxY * 0.5 },
+      { x: maxX * 0.2, y: maxY * 0.6 },
+      { x: -maxX * 0.6, y: maxY * 0.2 },
     ];
   }
   return [
     { x: 0, y: 0 },
-    { x: 120, y: 80 },
-    { x: 240, y: 160 },
-    { x: 300, y: 120 },
-    { x: 200, y: 220 },
-    { x: 60, y: 140 },
+    { x: -maxX * 0.85, y: -maxY * 0.35 },
+    { x: -maxX * 0.15, y: -maxY * 0.8 },
+    { x: maxX * 0.8, y: -maxY * 0.45 },
+    { x: maxX * 0.15, y: maxY * 0.7 },
+    { x: -maxX * 0.65, y: maxY * 0.15 },
   ];
 }
 
-function getSegmentDuration(settings: HelpWallSettings): number {
+function getSegmentDuration(vp: Viewport, settings: HelpWallSettings): number {
   const [minDur] = speedToDurationRange(settings.speed, settings.speedCustom);
-  return Math.max(18, Math.min(30, minDur));
+  if (vp === 'mobile') return Math.max(22, Math.min(32, minDur));
+  if (vp === 'tablet') return Math.max(20, Math.min(30, minDur));
+  return Math.max(18, Math.min(28, minDur));
 }
 
 function getCardCount(vp: Viewport, settings: HelpWallSettings): number {
@@ -129,6 +148,48 @@ function generateStars(count: number, seed: number): StarSeed[] {
   }));
 }
 
+// Deterministic visible-area positions (percentages of the viewport-sized
+// camera window). These guarantee cards are spread across the visible area
+// on initial load, not clustered in one corner or off-screen.
+const VISIBLE_POSITIONS: Record<Viewport, { x: number; y: number }[]> = {
+  mobile: [
+    { x: 8, y: 12 },
+    { x: 55, y: 8 },
+    { x: 20, y: 45 },
+    { x: 60, y: 52 },
+    { x: 12, y: 78 },
+    { x: 55, y: 82 },
+  ],
+  tablet: [
+    { x: 6, y: 10 },
+    { x: 38, y: 6 },
+    { x: 68, y: 14 },
+    { x: 14, y: 40 },
+    { x: 48, y: 46 },
+    { x: 76, y: 50 },
+    { x: 22, y: 72 },
+    { x: 58, y: 78 },
+    { x: 8, y: 88 },
+    { x: 82, y: 85 },
+  ],
+  desktop: [
+    { x: 8, y: 15 },
+    { x: 38, y: 8 },
+    { x: 68, y: 20 },
+    { x: 18, y: 45 },
+    { x: 52, y: 52 },
+    { x: 78, y: 48 },
+    { x: 30, y: 75 },
+    { x: 65, y: 78 },
+    { x: 10, y: 88 },
+    { x: 88, y: 82 },
+    { x: 45, y: 28 },
+    { x: 72, y: 65 },
+    { x: 25, y: 58 },
+    { x: 58, y: 88 },
+  ],
+};
+
 function placeCards(
   posts: HelpWallPost[],
   vp: Viewport,
@@ -141,31 +202,33 @@ function placeCards(
 
   const rng = mulberry32(42);
   const [minDur, maxDur] = speedToDurationRange(settings.speed, settings.speedCustom);
-
-  const cols = vp === 'mobile' ? 2 : vp === 'tablet' ? 3 : 4;
-  const rows = Math.ceil(count / cols);
-
-  const cellW = VIRTUAL_WIDTH / cols;
-  const cellH = VIRTUAL_HEIGHT / rows;
+  const positions = VISIBLE_POSITIONS[vp];
 
   const placed: PlacedCard[] = [];
 
   for (let i = 0; i < count; i++) {
     const post = posts[i % posts.length];
-    const col = i % cols;
-    const row = Math.floor(i / cols);
+    const base = positions[i % positions.length];
 
-    const jitterX = rng() * 0.6 + 0.2;
-    const jitterY = rng() * 0.6 + 0.2;
+    // Small controlled jitter so cards don't look grid-aligned.
+    const jitterX = (rng() - 0.5) * 6; // ±3%
+    const jitterY = (rng() - 0.5) * 6;
 
-    const xPct = col * cellW + cellW * jitterX;
-    const yPct = row * cellH + cellH * jitterY;
+    // Position as percentage of the world layer.
+    // The world layer is WORLD_WIDTH% of the viewport, centered.
+    // A card at viewport position V% maps to world position:
+    //   worldX% = V% + (WORLD_WIDTH - 100) / 2
+    const offsetX = (WORLD_WIDTH[vp] - 100) / 2;
+    const offsetY = (WORLD_HEIGHT[vp] - 100) / 2;
+
+    const xPct = base.x + jitterX + offsetX;
+    const yPct = base.y + jitterY + offsetY;
 
     const type = getCardType(post, i);
     const width = getCardWidth(type, vp);
-    const rotation = (rng() - 0.5) * 3;
+    const rotation = (rng() - 0.5) * 2; // ±1 deg
     const duration = minDur + rng() * (maxDur - minDur);
-    const drift = (rng() - 0.5) * 8;
+    const drift = (rng() - 0.5) * 6;
 
     const instanceId = `inf-${post.id}-${i}`;
 
@@ -207,34 +270,43 @@ export function HelpWallInfiniteCanvas({
 
   const stars = useMemo(() => generateStars(getStarCount(vp), 7), [vp]);
   const waypoints = useMemo(() => getWaypoints(vp), [vp]);
-  const segDur = useMemo(() => getSegmentDuration(settings), [settings.speed, settings.speedCustom]);
+  const segDur = useMemo(() => getSegmentDuration(vp, settings), [vp, settings.speed, settings.speedCustom]);
 
+  const worldW = WORLD_WIDTH[vp];
+  const worldH = WORLD_HEIGHT[vp];
+
+  // Canvas drift — the single source of truth for camera position.
   const driftX = useMotionValue(0);
   const driftY = useMotionValue(0);
 
-  // Parallax star layers via useTransform (declared before any early return).
+  // Parallax star layers.
   const farStarX = useTransform(driftX, (v) => v * 0.25);
   const farStarY = useTransform(driftY, (v) => v * 0.25);
   const nearStarX = useTransform(driftX, (v) => v * 0.45);
   const nearStarY = useTransform(driftY, (v) => v * 0.45);
 
+  // Single waypoint engine. Only ONE engine animates driftX/driftY at a time.
   const segmentIndexRef = useRef(0);
   const animXRef = useRef<ReturnType<typeof animate> | null>(null);
   const animYRef = useRef<ReturnType<typeof animate> | null>(null);
   const isPausedRef = useRef(false);
+  const startedRef = useRef(false);
+  const runSegmentRef = useRef<(fromX: number, fromY: number, toIdx: number, duration: number) => void>(() => {});
 
   useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
 
-  // Waypoint engine: animate from current position to the next waypoint,
-  // then advance and continue. Loops through all waypoints seamlessly.
-  const runSegment = useRef<(fromX: number, fromY: number, toIdx: number, duration: number) => void>(() => {});
-
+  // ── Main waypoint engine ──
+  // Defines runSegment and stores it in a ref so pause/resume can call it.
+  // Starts on mount, runs continuously via recursive onComplete calls.
   useEffect(() => {
     if (prefersReducedMotion) return;
 
-    runSegment.current = (fromX: number, fromY: number, toIdx: number, duration: number) => {
+    function runSegment(fromX: number, fromY: number, toIdx: number, duration: number) {
       const target = waypoints[toIdx];
       segmentIndexRef.current = toIdx;
+
+      animXRef.current?.stop();
+      animYRef.current?.stop();
 
       animXRef.current = animate(fromX, target.x, {
         duration,
@@ -243,7 +315,7 @@ export function HelpWallInfiniteCanvas({
         onComplete: () => {
           if (isPausedRef.current) return;
           const nextIdx = (toIdx + 1) % waypoints.length;
-          runSegment.current(target.x, target.y, nextIdx, segDur);
+          runSegment(target.x, target.y, nextIdx, segDur);
         },
       });
 
@@ -252,21 +324,28 @@ export function HelpWallInfiniteCanvas({
         ease: 'linear',
         onUpdate: (v) => driftY.set(v),
       });
-    };
+    }
 
-    // Start the engine: waypoint 0 → waypoint 1
-    const start = waypoints[0];
-    runSegment.current(start.x, start.y, 1, segDur);
+    runSegmentRef.current = runSegment;
+
+    if (!startedRef.current) {
+      startedRef.current = true;
+      runSegment(waypoints[0].x, waypoints[0].y, 1, segDur);
+    }
 
     return () => {
       animXRef.current?.stop();
       animYRef.current?.stop();
+      startedRef.current = false;
     };
-  }, [waypoints, segDur, prefersReducedMotion, driftX, driftY]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waypoints, segDur, prefersReducedMotion]);
 
-  // Pause / resume when overlay opens/closes.
+  // ── Pause / resume ──
+  // Calls the same runSegment function from the ref — no competing engine.
   useEffect(() => {
     if (prefersReducedMotion) return;
+    if (!startedRef.current) return;
 
     if (isPaused) {
       animXRef.current?.stop();
@@ -284,42 +363,43 @@ export function HelpWallInfiniteCanvas({
       const frac = Math.max(0.02, Math.min(1, remainingMag / totalMag));
       const remainingDuration = segDur * frac;
 
-      runSegment.current(currentX, currentY, (idx + 1) % waypoints.length, remainingDuration);
+      runSegmentRef.current(currentX, currentY, (idx + 1) % waypoints.length, remainingDuration);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPaused]);
 
-  // Pause when tab is hidden, resume when visible.
+  // ── Tab visibility ──
   useEffect(() => {
     function onVisibility() {
       if (document.hidden) {
         animXRef.current?.stop();
         animYRef.current?.stop();
-      } else if (!isPaused && !prefersReducedMotion) {
+      } else if (!isPausedRef.current && !prefersReducedMotion && startedRef.current) {
         const currentX = driftX.get();
         const currentY = driftY.get();
         const idx = segmentIndexRef.current;
         const target = waypoints[(idx + 1) % waypoints.length];
         const from = waypoints[idx];
+
         const totalMag = Math.abs(target.x - from.x) + Math.abs(target.y - from.y) || 1;
         const remainingMag = Math.abs(target.x - currentX) + Math.abs(target.y - currentY);
         const frac = Math.max(0.02, Math.min(1, remainingMag / totalMag));
         const remainingDuration = segDur * frac;
 
-        runSegment.current(currentX, currentY, (idx + 1) % waypoints.length, remainingDuration);
+        runSegmentRef.current(currentX, currentY, (idx + 1) % waypoints.length, remainingDuration);
       }
     }
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, [isPaused, prefersReducedMotion, waypoints, segDur, driftX, driftY]);
+  }, [prefersReducedMotion, waypoints, segDur, driftX, driftY]);
 
   if (!placedCards.length) return null;
 
   const layerStyle = {
-    width: `${VIRTUAL_WIDTH}%`,
-    height: `${VIRTUAL_HEIGHT}%`,
-    left: `${-(VIRTUAL_WIDTH - 100) / 2}%`,
-    top: `${-(VIRTUAL_HEIGHT - 100) / 2}%`,
+    width: `${worldW}%`,
+    height: `${worldH}%`,
+    left: `${-(worldW - 100) / 2}%`,
+    top: `${-(worldH - 100) / 2}%`,
   };
 
   return (
@@ -384,3 +464,6 @@ export function HelpWallInfiniteCanvas({
     </div>
   );
 }
+
+
+export { HelpWallInfiniteCanvas }
