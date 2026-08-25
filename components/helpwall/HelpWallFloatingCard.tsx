@@ -153,6 +153,7 @@ export function HelpWallFloatingCard({
 
   const yMotion = useMotionValue(0);
   const xMotion = useMotionValue(0);
+  const yFloatMotion = useMotionValue(0);
   const opacityMotion = useMotionValue(0);
   const scaleMotion = useMotionValue(0.97);
 
@@ -199,17 +200,29 @@ export function HelpWallFloatingCard({
 
     if (prefersReducedMotion) return;
 
-    // Tiny local float: gentle x oscillation using the drift value.
+    // Tiny local float: gentle X oscillation (2–5px range) using drift value.
     const floatRange = Math.max(2, Math.abs(drift));
+    const xDur = 8 + (instanceId.charCodeAt(0) % 6);
     floatAnimRef.current = animate(0, floatRange, {
-      duration: 8 + (instanceId.charCodeAt(0) % 6),
+      duration: xDur,
       ease: 'easeInOut',
       repeat: Infinity,
       repeatType: 'reverse',
       onUpdate: (v) => xMotion.set(Math.sin(v * 0.3) * drift),
     });
 
-    return () => { floatAnimRef.current?.stop(); };
+    // Tiny local Y float (3–8px), slightly different period so it doesn't sync.
+    const yFloatRange = 3 + (instanceId.charCodeAt(instanceId.length - 1) % 5);
+    const yDur = 10 + (instanceId.charCodeAt(1) % 7);
+    const yFloatAnim = animate(0, yFloatRange, {
+      duration: yDur,
+      ease: 'easeInOut',
+      repeat: Infinity,
+      repeatType: 'reverse',
+      onUpdate: (v) => yFloatMotion.set(Math.sin(v * 0.25) * yFloatRange),
+    });
+
+    return () => { floatAnimRef.current?.stop(); yFloatAnim.stop(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [staticMode, prefersReducedMotion, instanceId]);
 
@@ -281,7 +294,7 @@ export function HelpWallFloatingCard({
         left: `${x}%`,
         top: staticMode ? `${startY}%` : 0,
         width,
-        y: staticMode ? 0 : yMotion,
+        y: staticMode ? yFloatMotion : yMotion,
         x: xMotion,
         opacity: opacityMotion,
         scale: scaleMotion,

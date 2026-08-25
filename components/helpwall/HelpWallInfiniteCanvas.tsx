@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { motion, useMotionValue, useSpring, useReducedMotion, animate } from 'framer-motion';
+import { motion, useMotionValue, useTransform, useReducedMotion, animate } from 'framer-motion';
 import type { HelpWallPost } from '@/lib/types';
 import { HelpWallFloatingCard, type FloatingCardConfig } from './HelpWallFloatingCard';
 import { getCardType, getCardWidth } from './card-types';
@@ -18,8 +18,6 @@ interface PlacedCard {
   config: FloatingCardConfig;
 }
 
-// Deterministic pseudo-random generator (mulberry32) so card positions are
-// stable across renders — no Math.random() during render.
 function mulberry32(seed: number) {
   let a = seed >>> 0;
   return () => {
@@ -50,15 +48,46 @@ function useViewport(): Viewport {
   return vp;
 }
 
-// Virtual canvas is larger than the viewport. Cards live inside this space
-// and the whole space drifts slowly. We wrap coordinates so the drift loops
-// seamlessly without any visible snap.
-const VIRTUAL_WIDTH = 160;  // % of viewport width
-const VIRTUAL_HEIGHT = 180; // % of viewport height
+const VIRTUAL_WIDTH = 200;
+const VIRTUAL_HEIGHT = 200;
 
-// Drift distance in px — how far the canvas translates before wrapping.
-const DRIFT_DISTANCE_X = 32; // px
-const DRIFT_DISTANCE_Y = 28; // px
+interface Waypoint { x: number; y: number }
+
+function getWaypoints(vp: Viewport): Waypoint[] {
+  if (vp === 'mobile') {
+    return [
+      { x: 0, y: 0 },
+      { x: 50, y: 70 },
+      { x: 100, y: 120 },
+      { x: 70, y: 150 },
+      { x: 20, y: 90 },
+      { x: -30, y: 40 },
+    ];
+  }
+  if (vp === 'tablet') {
+    return [
+      { x: 0, y: 0 },
+      { x: 80, y: 60 },
+      { x: 160, y: 120 },
+      { x: 200, y: 100 },
+      { x: 120, y: 160 },
+      { x: 30, y: 80 },
+    ];
+  }
+  return [
+    { x: 0, y: 0 },
+    { x: 120, y: 80 },
+    { x: 240, y: 160 },
+    { x: 300, y: 120 },
+    { x: 200, y: 220 },
+    { x: 60, y: 140 },
+  ];
+}
+
+function getSegmentDuration(settings: HelpWallSettings): number {
+  const [minDur] = speedToDurationRange(settings.speed, settings.speedCustom);
+  return Math.max(18, Math.min(30, minDur));
+}
 
 function getCardCount(vp: Viewport, settings: HelpWallSettings): number {
   const desktopCount = densityToDesktopCount(settings.density);
@@ -100,11 +129,6 @@ function generateStars(count: number, seed: number): StarSeed[] {
   }));
 }
 
-/**
- * Place cards deterministically across the virtual canvas using a
- * stratified grid with jitter. This avoids clusters and empty zones
- * while keeping positions stable across re-renders.
- */
 function placeCards(
   posts: HelpWallPost[],
   vp: Viewport,
@@ -115,11 +139,9 @@ function placeCards(
   const count = Math.min(getCardCount(vp, settings), posts.length);
   if (!count) return [];
 
-  const rng = mulberry32(42); // fixed seed for deterministic placement
+  const rng = mulberry32(42);
   const [minDur, maxDur] = speedToDurationRange(settings.speed, settings.speedCustom);
 
-  // Stratified grid: divide canvas into cells, place one card per cell with jitter.
-  // Grid adapts to count so we always use the whole canvas.
   const cols = vp === 'mobile' ? 2 : vp === 'tablet' ? 3 : 4;
   const rows = Math.ceil(count / cols);
 
@@ -133,8 +155,7 @@ function placeCards(
     const col = i % cols;
     const row = Math.floor(i / cols);
 
-    // Jitter within each cell (deterministic via rng)
-    const jitterX = rng() * 0.6 + 0.2; // 0.2–0.8 of cell width
+    const jitterX = rng() * 0.6 + 0.2;
     const jitterY = rng() * 0.6 + 0.2;
 
     const xPct = col * cellW + cellW * jitterX;
@@ -142,29 +163,18 @@ function placeCards(
 
     const type = getCardType(post, i);
     const width = getCardWidth(type, vp);
-    const rotation = (rng() - 0.5) * 3; // -1.5 to +1.5 deg
+    const rotation = (rng() - 0.5) * 3;
     const duration = minDur + rng() * (maxDur - minDur);
-    const drift = (rng() - 0.5) * 8; // tiny local float
+    const drift = (rng() - 0.5) * 8;
 
-    // Convert percentage-based virtual coords to pixel offsets within the virtual layer.
-    // The virtual layer is sized as VIRTUAL_WIDTH% x VIRTUAL_HEIGHT% of the viewport.
-    // We store x/y as percentages of the virtual layer dimensions.
     const instanceId = `inf-${post.id}-${i}`;
 
-    const config: FloatingCardConfig = {
-      post,
-      x: xPct,
-      startY: yPct,
-      endY: yPct, // no vertical stream travel — canvas drifts instead
-      rotation,
-      duration,
-      drift,
-      type,
-      width,
-      instanceId,
-    };
-
-    placed.push({ config });
+    placed.push({
+      config: {
+        post, x: xPct, startY: yPct, endY: yPct,
+        rotation, duration, drift, type, width, instanceId,
+      },
+    });
   }
 
   return placed;
@@ -190,154 +200,154 @@ export function HelpWallInfiniteCanvas({
   const vp = useViewport();
   const prefersReducedMotion = useReducedMotion();
 
-  // Stable card placement — only recompute when posts or viewport change.
   const placedCards = useMemo(
     () => placeCards(posts, vp, settings),
     [posts, vp, settings.density, settings.speed, settings.speedCustom],
   );
 
   const stars = useMemo(() => generateStars(getStarCount(vp), 7), [vp]);
+  const waypoints = useMemo(() => getWaypoints(vp), [vp]);
+  const segDur = useMemo(() => getSegmentDuration(settings), [settings.speed, settings.speedCustom]);
 
-  // Canvas drift via motion values — no React state updates per frame.
-  // We animate a value from 0 to DRIFT_DISTANCE, then loop seamlessly by
-  // using a repeating linear animation. The virtual layer is larger than
-  // the viewport so the wrap is invisible.
   const driftX = useMotionValue(0);
   const driftY = useMotionValue(0);
-  const smoothDriftX = useSpring(driftX, { stiffness: 8, damping: 20 });
-  const smoothDriftY = useSpring(driftY, { stiffness: 8, damping: 20 });
 
-  const animRef = useRef<ReturnType<typeof animate> | null>(null);
+  // Parallax star layers via useTransform (declared before any early return).
+  const farStarX = useTransform(driftX, (v) => v * 0.25);
+  const farStarY = useTransform(driftY, (v) => v * 0.25);
+  const nearStarX = useTransform(driftX, (v) => v * 0.45);
+  const nearStarY = useTransform(driftY, (v) => v * 0.45);
+
+  const segmentIndexRef = useRef(0);
+  const animXRef = useRef<ReturnType<typeof animate> | null>(null);
   const animYRef = useRef<ReturnType<typeof animate> | null>(null);
-  const pausedXRef = useRef<number>(0);
-  const pausedYRef = useRef<number>(0);
+  const isPausedRef = useRef(false);
 
-  // Drift duration: 20–35 seconds for one cycle, derived from speed setting.
-  const driftDuration = useMemo(() => {
-    const [minDur] = speedToDurationRange(settings.speed, settings.speedCustom);
-    // Map card duration to drift: slower cards → slower drift
-    return Math.max(20, Math.min(35, minDur));
-  }, [settings.speed, settings.speedCustom]);
+  useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
+
+  // Waypoint engine: animate from current position to the next waypoint,
+  // then advance and continue. Loops through all waypoints seamlessly.
+  const runSegment = useRef<(fromX: number, fromY: number, toIdx: number, duration: number) => void>(() => {});
 
   useEffect(() => {
     if (prefersReducedMotion) return;
 
-    // Animate drift in a seamless loop: 0 → DRIFT_DISTANCE → 0 (ping-pong).
-    // Because the virtual canvas is much larger than the viewport and cards
-    // are spread across it, the ping-pong motion is imperceptible as a reset.
-    animRef.current = animate(0, DRIFT_DISTANCE_X, {
-      duration: driftDuration,
-      ease: 'easeInOut',
-      repeat: Infinity,
-      repeatType: 'reverse',
-      onUpdate: (v) => driftX.set(v),
-    });
+    runSegment.current = (fromX: number, fromY: number, toIdx: number, duration: number) => {
+      const target = waypoints[toIdx];
+      segmentIndexRef.current = toIdx;
 
-    animYRef.current = animate(0, DRIFT_DISTANCE_Y, {
-      duration: driftDuration * 1.3, // slightly different period so X/Y don't sync
-      ease: 'easeInOut',
-      repeat: Infinity,
-      repeatType: 'reverse',
-      onUpdate: (v) => driftY.set(v),
-    });
-
-    return () => {
-      animRef.current?.stop();
-      animYRef.current?.stop();
-    };
-  }, [driftDuration, prefersReducedMotion, driftX, driftY]);
-
-  // Pause / resume drift when overlay opens or tab hides.
-  useEffect(() => {
-    if (!animRef.current || !animYRef.current) return;
-
-    if (isPaused) {
-      pausedXRef.current = driftX.get();
-      pausedYRef.current = driftY.get();
-      animRef.current.stop();
-      animYRef.current.stop();
-    } else {
-      // Resume from current position — no reset.
-      const resumeX = pausedXRef.current;
-      const resumeY = pausedYRef.current;
-      const remainingFracX = 1 - resumeX / DRIFT_DISTANCE_X;
-      const remainingFracY = 1 - resumeY / DRIFT_DISTANCE_Y;
-
-      animRef.current = animate(resumeX, DRIFT_DISTANCE_X, {
-        duration: driftDuration * remainingFracX,
-        ease: 'easeInOut',
-        repeat: Infinity,
-        repeatType: 'reverse',
+      animXRef.current = animate(fromX, target.x, {
+        duration,
+        ease: 'linear',
         onUpdate: (v) => driftX.set(v),
+        onComplete: () => {
+          if (isPausedRef.current) return;
+          const nextIdx = (toIdx + 1) % waypoints.length;
+          runSegment.current(target.x, target.y, nextIdx, segDur);
+        },
       });
 
-      animYRef.current = animate(resumeY, DRIFT_DISTANCE_Y, {
-        duration: driftDuration * 1.3 * remainingFracY,
-        ease: 'easeInOut',
-        repeat: Infinity,
-        repeatType: 'reverse',
+      animYRef.current = animate(fromY, target.y, {
+        duration,
+        ease: 'linear',
         onUpdate: (v) => driftY.set(v),
       });
+    };
+
+    // Start the engine: waypoint 0 → waypoint 1
+    const start = waypoints[0];
+    runSegment.current(start.x, start.y, 1, segDur);
+
+    return () => {
+      animXRef.current?.stop();
+      animYRef.current?.stop();
+    };
+  }, [waypoints, segDur, prefersReducedMotion, driftX, driftY]);
+
+  // Pause / resume when overlay opens/closes.
+  useEffect(() => {
+    if (prefersReducedMotion) return;
+
+    if (isPaused) {
+      animXRef.current?.stop();
+      animYRef.current?.stop();
+    } else {
+      // Resume from current position toward the next waypoint.
+      const currentX = driftX.get();
+      const currentY = driftY.get();
+      const idx = segmentIndexRef.current;
+      const target = waypoints[(idx + 1) % waypoints.length];
+      const from = waypoints[idx];
+
+      const totalMag = Math.abs(target.x - from.x) + Math.abs(target.y - from.y) || 1;
+      const remainingMag = Math.abs(target.x - currentX) + Math.abs(target.y - currentY);
+      const frac = Math.max(0.02, Math.min(1, remainingMag / totalMag));
+      const remainingDuration = segDur * frac;
+
+      runSegment.current(currentX, currentY, (idx + 1) % waypoints.length, remainingDuration);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPaused]);
 
-  // Pause when tab is hidden.
+  // Pause when tab is hidden, resume when visible.
   useEffect(() => {
     function onVisibility() {
       if (document.hidden) {
-        animRef.current?.stop();
+        animXRef.current?.stop();
         animYRef.current?.stop();
       } else if (!isPaused && !prefersReducedMotion) {
-        // Resume from wherever we left off.
-        const resumeX = driftX.get();
-        const resumeY = driftY.get();
-        const remainingFracX = Math.max(0.01, 1 - resumeX / DRIFT_DISTANCE_X);
-        const remainingFracY = Math.max(0.01, 1 - resumeY / DRIFT_DISTANCE_Y);
+        const currentX = driftX.get();
+        const currentY = driftY.get();
+        const idx = segmentIndexRef.current;
+        const target = waypoints[(idx + 1) % waypoints.length];
+        const from = waypoints[idx];
+        const totalMag = Math.abs(target.x - from.x) + Math.abs(target.y - from.y) || 1;
+        const remainingMag = Math.abs(target.x - currentX) + Math.abs(target.y - currentY);
+        const frac = Math.max(0.02, Math.min(1, remainingMag / totalMag));
+        const remainingDuration = segDur * frac;
 
-        animRef.current = animate(resumeX, DRIFT_DISTANCE_X, {
-          duration: driftDuration * remainingFracX,
-          ease: 'easeInOut',
-          repeat: Infinity,
-          repeatType: 'reverse',
-          onUpdate: (v) => driftX.set(v),
-        });
-
-        animYRef.current = animate(resumeY, DRIFT_DISTANCE_Y, {
-          duration: driftDuration * 1.3 * remainingFracY,
-          ease: 'easeInOut',
-          repeat: Infinity,
-          repeatType: 'reverse',
-          onUpdate: (v) => driftY.set(v),
-        });
+        runSegment.current(currentX, currentY, (idx + 1) % waypoints.length, remainingDuration);
       }
     }
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, [isPaused, prefersReducedMotion, driftDuration, driftX, driftY]);
+  }, [isPaused, prefersReducedMotion, waypoints, segDur, driftX, driftY]);
 
   if (!placedCards.length) return null;
+
+  const layerStyle = {
+    width: `${VIRTUAL_WIDTH}%`,
+    height: `${VIRTUAL_HEIGHT}%`,
+    left: `${-(VIRTUAL_WIDTH - 100) / 2}%`,
+    top: `${-(VIRTUAL_HEIGHT - 100) / 2}%`,
+  };
 
   return (
     <div
       className="relative w-full overflow-hidden"
       style={{ height: getCanvasHeight(vp) }}
     >
-      {/* Stars layer — inside the drifting virtual space so they parallax subtly */}
-      <motion.div
-        className="absolute pointer-events-none"
-        style={{
-          width: `${VIRTUAL_WIDTH}%`,
-          height: `${VIRTUAL_HEIGHT}%`,
-          x: smoothDriftX,
-          y: smoothDriftY,
-          left: `${-(VIRTUAL_WIDTH - 100) / 2}%`,
-          top: `${-(VIRTUAL_HEIGHT - 100) / 2}%`,
-        }}
-      >
+      {/* Far stars — deepest parallax layer (25% of canvas drift) */}
+      <motion.div className="absolute pointer-events-none" style={{ ...layerStyle, x: farStarX, y: farStarY }}>
         {stars.map((s, i) => (
           <motion.div
-            key={`star-${i}`}
+            key={`fstar-${i}`}
+            className="absolute rounded-full bg-white"
+            style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.size * 0.7, height: s.size * 0.7 }}
+            animate={s.twinkles ? { opacity: [0.03, 0.25, 0.03] } : { opacity: 0.08 }}
+            transition={s.twinkles
+              ? { duration: s.twinkleDur, repeat: Infinity, delay: s.twinkleDelay, ease: 'easeInOut' }
+              : { duration: 0 }
+            }
+          />
+        ))}
+      </motion.div>
+
+      {/* Near stars — mid parallax layer (45% of canvas drift) */}
+      <motion.div className="absolute pointer-events-none" style={{ ...layerStyle, x: nearStarX, y: nearStarY }}>
+        {stars.map((s, i) => (
+          <motion.div
+            key={`nstar-${i}`}
             className="absolute rounded-full bg-white"
             style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.size, height: s.size }}
             animate={s.twinkles ? { opacity: [0.05, 0.4, 0.05] } : { opacity: 0.12 }}
@@ -349,18 +359,8 @@ export function HelpWallInfiniteCanvas({
         ))}
       </motion.div>
 
-      {/* Virtual canvas layer — drifts as a whole */}
-      <motion.div
-        className="absolute"
-        style={{
-          width: `${VIRTUAL_WIDTH}%`,
-          height: `${VIRTUAL_HEIGHT}%`,
-          x: smoothDriftX,
-          y: smoothDriftY,
-          left: `${-(VIRTUAL_WIDTH - 100) / 2}%`,
-          top: `${-(VIRTUAL_HEIGHT - 100) / 2}%`,
-        }}
-      >
+      {/* Virtual canvas layer — drifts as a whole (100% parallax) */}
+      <motion.div className="absolute" style={{ ...layerStyle, x: driftX, y: driftY }}>
         {placedCards.map((card, i) => {
           const c = card.config;
           const isCurrentlyOpen = openPostId === c.post.id;
