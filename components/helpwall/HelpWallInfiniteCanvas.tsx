@@ -293,6 +293,3 @@ export function HelpWallInfiniteCanvas({
     </div>
   );
 }
-
-
-export { HelpWallInfiniteCanvas }
