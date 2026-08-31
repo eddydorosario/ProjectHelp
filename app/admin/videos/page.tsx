@@ -7,6 +7,7 @@ import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import AdminCard from '@/components/admin/AdminCard';
 import { AdminInput, AdminTextarea, AdminSelect, AdminDivider } from '@/components/admin/AdminField';
 import { supabase } from '@/lib/supabase';
+import { useOrgFilter } from '@/hooks/useOrgFilter';
 import { CATEGORY_LABELS } from '@/lib/stories-data';
 import type { Story, StoryCategory, RevealPreset } from '@/lib/types';
 import {
@@ -170,17 +171,22 @@ export default function VideosAdmin() {
   const videoFileRef = useRef<HTMLInputElement>(null);
   const thumbFileRef = useRef<HTMLInputElement>(null);
 
+  const { orgId, isGlobal, ownOrgId, loading: orgLoading } = useOrgFilter();
+
   const load = useCallback(async () => {
+    if (orgLoading) return;
     setLoading(true);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data, error } = await (supabase.from('stories') as any)
+    let q = (supabase.from('stories') as any)
       .select('*')
       .eq('format', 'video')
       .order('created_at', { ascending: false });
-    console.log('[VideosAdmin] fetch:', { count: data?.length, error });
+    if (!isGlobal && orgId) q = q.eq('organization_id', orgId);
+    const { data, error } = await q;
+    console.log('[VideosAdmin] fetch:', { count: data?.length, error, orgId });
     setStories((data as Story[]) ?? []);
     setLoading(false);
-  }, []);
+  }, [orgLoading, isGlobal, orgId]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -273,11 +279,24 @@ export default function VideosAdmin() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const table = supabase.from('stories') as any;
     if (!editing.id) {
-      console.log('[VideosAdmin] insert:', payload.title);
+      // Auto-assign organization_id for non-global users
+      if (!isGlobal) {
+        (payload as Record<string, unknown>).organization_id = ownOrgId;
+      }
+      console.log('[VideosAdmin] insert:', payload.title, { org: isGlobal ? 'global' : ownOrgId });
       const { data, error } = await table.insert(payload).select().single();
       console.log('[VideosAdmin] insert result:', { id: data?.id, error: error?.message });
       if (error || !data) { setSaving(false); showToast(error?.message?.includes('duplicate') ? 'Slug bestaat al.' : 'Opslaan mislukt.', 'error'); return; }
     } else {
+      // Ownership guard: non-global users cannot update rows from other orgs
+      if (!isGlobal) {
+        const target = stories.find(s => s.id === editing.id);
+        if (target && (target as Story & { organization_id?: string }).organization_id && (target as Story & { organization_id?: string }).organization_id !== ownOrgId) {
+          setSaving(false);
+          showToast('Geen toegang: deze video behoort tot een andere organisatie.', 'error');
+          return;
+        }
+      }
       console.log('[VideosAdmin] update:', editing.id);
       const { data, error } = await table.update(payload).eq('id', editing.id).eq('format', 'video').select().single();
       console.log('[VideosAdmin] update result:', { id: data?.id, error: error?.message });
@@ -290,6 +309,14 @@ export default function VideosAdmin() {
   };
 
   const handleTogglePublish = async (story: Story) => {
+    // Ownership guard: non-global users cannot toggle rows from other orgs
+    if (!isGlobal) {
+      const target = story as Story & { organization_id?: string };
+      if (target.organization_id && target.organization_id !== ownOrgId) {
+        showToast('Geen toegang: deze video behoort tot een andere organisatie.', 'error');
+        return;
+      }
+    }
     const newVal = !story.published;
     setStories(prev => prev.map(s => s.id === story.id ? { ...s, published: newVal } : s));
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -308,6 +335,15 @@ export default function VideosAdmin() {
     if (!deleteId || deleting) return;
     const target = stories.find(s => s.id === deleteId);
     if (!target || target.format === 'written') { setDeleteId(null); return; }
+    // Ownership guard: non-global users cannot delete rows from other orgs
+    if (!isGlobal) {
+      const targetOrg = (target as Story & { organization_id?: string }).organization_id;
+      if (targetOrg && targetOrg !== ownOrgId) {
+        showToast('Geen toegang: deze video behoort tot een andere organisatie.', 'error');
+        setDeleteId(null);
+        return;
+      }
+    }
     setDeleting(true);
     await supabase.from('story_sections').delete().eq('story_id', deleteId);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
