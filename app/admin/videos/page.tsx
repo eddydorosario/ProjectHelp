@@ -8,6 +8,7 @@ import AdminCard from '@/components/admin/AdminCard';
 import { AdminInput, AdminTextarea, AdminSelect, AdminDivider } from '@/components/admin/AdminField';
 import { supabase } from '@/lib/supabase';
 import { useOrgFilter } from '@/hooks/useOrgFilter';
+import { useLanguage } from '@/hooks/useLanguage';
 import { CATEGORY_LABELS } from '@/lib/stories-data';
 import type { Story, StoryCategory, RevealPreset } from '@/lib/types';
 import {
@@ -24,11 +25,6 @@ interface MediaItem {
   size_bytes: number;
   created_at: string;
 }
-
-const CATEGORY_OPTIONS = [
-  { value: '', label: 'Kies categorie…' },
-  ...Object.entries(CATEGORY_LABELS).map(([v, l]) => ({ value: v, label: l })),
-];
 
 function slugify(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9\s-]/g, '').trim().replace(/\s+/g, '-').replace(/-+/g, '-');
@@ -67,6 +63,7 @@ function emptyVideo(): Partial<Story & { video_url: string }> {
 // ── Media Picker ─────────────────────────────────────────────────────────────
 
 function MediaPicker({ onSelect, onClose }: { onSelect: (item: MediaItem) => void; onClose: () => void }) {
+  const { t } = useLanguage();
   const [items, setItems] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -98,12 +95,12 @@ function MediaPicker({ onSelect, onClose }: { onSelect: (item: MediaItem) => voi
         transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] }}
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/7 flex-shrink-0">
-          <h3 className="font-heading font-bold text-white text-base">Media bibliotheek</h3>
+          <h3 className="font-heading font-bold text-white text-base">{t('adminVideos.mediaLibrary')}</h3>
           <div className="flex items-center gap-2">
-            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Zoeken…" className="px-3 py-1.5 bg-white/[0.05] border border-white/10 rounded-lg text-white text-xs font-body placeholder:text-white/25 outline-none focus:border-ember-500/40 w-36" />
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder={t('adminVideos.search')} className="px-3 py-1.5 bg-white/[0.05] border border-white/10 rounded-lg text-white text-xs font-body placeholder:text-white/25 outline-none focus:border-ember-500/40 w-36" />
             {(['all', 'video', 'image'] as const).map(f => (
               <button key={f} onClick={() => setFilter(f)} className={`px-2.5 py-1.5 rounded-lg text-xs font-body transition-all ${filter === f ? 'bg-ember-500/15 text-ember-300 border border-ember-500/25' : 'bg-white/[0.04] text-white/35 border border-white/8 hover:text-white/55'}`}>
-                {f === 'all' ? 'Alles' : f === 'video' ? 'Video' : 'Afb.'}
+                {f === 'all' ? t('adminVideos.filterAll') : f === 'video' ? t('adminVideos.filterVideo') : t('adminVideos.filterImage')}
               </button>
             ))}
             <button onClick={onClose} className="w-7 h-7 rounded-lg border border-white/10 flex items-center justify-center text-white/40 hover:text-white transition-colors ml-1"><X className="w-3.5 h-3.5" /></button>
@@ -118,7 +115,7 @@ function MediaPicker({ onSelect, onClose }: { onSelect: (item: MediaItem) => voi
           ) : filtered.length === 0 ? (
             <div className="flex flex-col items-center py-16 text-center">
               <Film className="w-8 h-8 text-white/15 mb-3" />
-              <p className="text-white/25 font-body text-sm">{search ? 'Geen resultaten.' : 'Nog geen media. Upload eerst via de Media bibliotheek.'}</p>
+              <p className="text-white/25 font-body text-sm">{search ? t('adminVideos.noResults') : t('adminVideos.noMedia')}</p>
             </div>
           ) : (
             <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-2.5">
@@ -156,6 +153,7 @@ function MediaPicker({ onSelect, onClose }: { onSelect: (item: MediaItem) => voi
 // ── Main page ─────────────────────────────────────────────────────────────────
 
 export default function VideosAdmin() {
+  const { t } = useLanguage();
   const [stories, setStories] = useState<Story[]>([]);
   const [loading, setLoading] = useState(true);
   const [panelOpen, setPanelOpen] = useState(false);
@@ -212,13 +210,13 @@ export default function VideosAdmin() {
   };
 
   const handleDirectVideoUpload = async (file: File) => {
-    if (!file.type.startsWith('video/')) { showToast('Selecteer een video bestand.', 'error'); return; }
+    if (!file.type.startsWith('video/')) { showToast(t('adminVideos.selectVideoFile'), 'error'); return; }
     setUploading(true);
     const ext = file.name.split('.').pop()?.toLowerCase() ?? 'mp4';
     const filename = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
 
     const { data: uploadData, error } = await supabase.storage.from('videos').upload(filename, file, { cacheControl: '3600', upsert: false });
-    if (error || !uploadData) { setUploading(false); console.error('[VideosAdmin] upload failed:', error); showToast('Uploaden mislukt. Controleer het bestand en probeer opnieuw.', 'error'); return; }
+    if (error || !uploadData) { setUploading(false); console.error('[VideosAdmin] upload failed:', error); showToast(t('adminVideos.uploadFailed'), 'error'); return; }
 
     const { data: urlData } = supabase.storage.from('videos').getPublicUrl(uploadData.path);
     const fileUrl = urlData.publicUrl;
@@ -233,26 +231,26 @@ export default function VideosAdmin() {
     });
 
     setUploading(false);
-    showToast('Video geüpload.');
+    showToast(t('adminVideos.videoUploaded'));
   };
 
   const handleDirectThumbUpload = async (file: File) => {
-    if (!file.type.startsWith('image/')) { showToast('Selecteer een afbeelding.', 'error'); return; }
+    if (!file.type.startsWith('image/')) { showToast(t('adminVideos.selectImage'), 'error'); return; }
     setUploading(true);
     const ext = file.name.split('.').pop()?.toLowerCase() ?? 'jpg';
     const filename = `thumb-${Date.now()}.${ext}`;
     const { data: uploadData, error } = await supabase.storage.from('images').upload(filename, file, { cacheControl: '3600', upsert: false });
-    if (error || !uploadData) { setUploading(false); console.error('[VideosAdmin] upload failed:', error); showToast('Uploaden mislukt. Controleer het bestand en probeer opnieuw.', 'error'); return; }
+    if (error || !uploadData) { setUploading(false); console.error('[VideosAdmin] upload failed:', error); showToast(t('adminVideos.uploadFailed'), 'error'); return; }
     const { data: urlData } = supabase.storage.from('images').getPublicUrl(uploadData.path);
     set({ cover_image: urlData.publicUrl });
     setUploading(false);
-    showToast('Thumbnail geüpload.');
+    showToast(t('adminVideos.thumbUploaded'));
   };
 
   const handleSave = async () => {
-    if (!editing?.title?.trim()) { showToast('Vul een titel in.', 'error'); return; }
-    if (!editing.video_url?.trim()) { showToast('Selecteer of upload een video.', 'error'); return; }
-    if (editing.format === 'written') { showToast('Dit is een tekst verhaal.', 'error'); return; }
+    if (!editing?.title?.trim()) { showToast(t('adminVideos.titleRequired'), 'error'); return; }
+    if (!editing.video_url?.trim()) { showToast(t('adminVideos.videoRequired'), 'error'); return; }
+    if (editing.format === 'written') { showToast(t('adminVideos.writtenStoryError'), 'error'); return; }
 
     setSaving(true);
     const baseSlug = editing.slug?.trim() || slugify(editing.title.trim());
@@ -286,25 +284,25 @@ export default function VideosAdmin() {
       console.log('[VideosAdmin] insert:', payload.title, { org: isGlobal ? 'global' : ownOrgId });
       const { data, error } = await table.insert(payload).select().single();
       console.log('[VideosAdmin] insert result:', { id: data?.id, error: error?.message });
-      if (error || !data) { setSaving(false); showToast(error?.message?.includes('duplicate') ? 'Slug bestaat al.' : 'Opslaan mislukt.', 'error'); return; }
+      if (error || !data) { setSaving(false); showToast(error?.message?.includes('duplicate') ? t('adminVideos.slugExists') : t('adminVideos.saveFailed'), 'error'); return; }
     } else {
       // Ownership guard: non-global users cannot update rows from other orgs
       if (!isGlobal) {
         const target = stories.find(s => s.id === editing.id);
         if (target && (target as Story & { organization_id?: string }).organization_id && (target as Story & { organization_id?: string }).organization_id !== ownOrgId) {
           setSaving(false);
-          showToast('Geen toegang: deze video behoort tot een andere organisatie.', 'error');
+          showToast(t('adminVideos.noAccessOtherOrg'), 'error');
           return;
         }
       }
       console.log('[VideosAdmin] update:', editing.id);
       const { data, error } = await table.update(payload).eq('id', editing.id).eq('format', 'video').select().single();
       console.log('[VideosAdmin] update result:', { id: data?.id, error: error?.message });
-      if (error || !data) { setSaving(false); showToast(error?.message?.includes('duplicate') ? 'Slug bestaat al.' : 'Opslaan mislukt.', 'error'); return; }
+      if (error || !data) { setSaving(false); showToast(error?.message?.includes('duplicate') ? t('adminVideos.slugExists') : t('adminVideos.saveFailed'), 'error'); return; }
     }
 
     setSaving(false);
-    showToast(!editing.id ? 'Video verhaal aangemaakt.' : 'Opgeslagen.');
+    showToast(!editing.id ? t('adminVideos.createSuccess') : t('adminVideos.savedToast'));
     closePanel(); load();
   };
 
@@ -313,7 +311,7 @@ export default function VideosAdmin() {
     if (!isGlobal) {
       const target = story as Story & { organization_id?: string };
       if (target.organization_id && target.organization_id !== ownOrgId) {
-        showToast('Geen toegang: deze video behoort tot een andere organisatie.', 'error');
+        showToast(t('adminVideos.noAccessOtherOrg'), 'error');
         return;
       }
     }
@@ -324,10 +322,10 @@ export default function VideosAdmin() {
       .update({ published: newVal }).eq('id', story.id).eq('format', 'video').select().single();
     if (error || !data) {
       setStories(prev => prev.map(s => s.id === story.id ? { ...s, published: story.published } : s));
-      showToast('Bijwerken mislukt.', 'error');
+      showToast(t('adminVideos.updateFailed'), 'error');
     } else {
       setStories(prev => prev.map(s => s.id === story.id ? { ...s, published: data.published } : s));
-      showToast(data.published ? 'Gepubliceerd.' : 'Offline gehaald.');
+      showToast(data.published ? t('adminVideos.publishedToast') : t('adminVideos.unpublishedToast'));
     }
   };
 
@@ -339,7 +337,7 @@ export default function VideosAdmin() {
     if (!isGlobal) {
       const targetOrg = (target as Story & { organization_id?: string }).organization_id;
       if (targetOrg && targetOrg !== ownOrgId) {
-        showToast('Geen toegang: deze video behoort tot een andere organisatie.', 'error');
+        showToast(t('adminVideos.noAccessOtherOrg'), 'error');
         setDeleteId(null);
         return;
       }
@@ -349,22 +347,27 @@ export default function VideosAdmin() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error } = await (supabase.from('stories') as any).delete().eq('id', deleteId).eq('format', 'video');
     setDeleting(false);
-    if (error) { console.error('[VideosAdmin] delete failed:', error); showToast('Verwijderen mislukt. Probeer het opnieuw.', 'error'); return; }
+    if (error) { console.error('[VideosAdmin] delete failed:', error); showToast(t('adminVideos.deleteFailed'), 'error'); return; }
     setStories(prev => prev.filter(s => s.id !== deleteId));
     setDeleteId(null);
-    showToast('Video verhaal verwijderd.');
+    showToast(t('adminVideos.deleteSuccess'));
     load();
   };
+
+  const categoryOptions = [
+    { value: '', label: t('adminVideos.chooseCategory') },
+    ...Object.entries(CATEGORY_LABELS).map(([v, l]) => ({ value: v, label: l })),
+  ];
 
   return (
     <AdminShell>
       <div className="px-5 sm:px-8 lg:px-10 py-8 max-w-5xl">
         <AdminPageHeader
-          title="Video verhalen"
-          description="Beheer video getuigenissen. Videos worden direct afgespeeld via Supabase Storage."
+          title={t('adminVideos.title')}
+          description={t('adminVideos.description')}
           action={
             <button onClick={openNew} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-ember-700 to-ember-600 hover:from-ember-600 hover:to-ember-500 text-white text-sm font-semibold transition-all">
-              <Plus className="w-4 h-4" />Nieuw video verhaal
+              <Plus className="w-4 h-4" />{t('adminVideos.createNew')}
             </button>
           }
         />
@@ -375,7 +378,7 @@ export default function VideosAdmin() {
           <AdminCard>
             <div className="flex flex-col items-center py-12 text-center">
               <Video className="w-10 h-10 text-white/12 mb-4" />
-              <p className="text-white/30 font-body text-sm">Nog geen video verhalen.</p>
+              <p className="text-white/30 font-body text-sm">{t('adminVideos.noVideos')}</p>
             </div>
           </AdminCard>
         ) : (
@@ -402,12 +405,12 @@ export default function VideosAdmin() {
                     <p className="font-heading font-semibold text-white text-sm truncate">{story.title}</p>
                     <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                       <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded font-body ${story.published ? 'bg-emerald-500/12 text-emerald-400' : 'bg-white/6 text-white/30'}`}>
-                        {story.published ? 'Live' : 'Concept'}
+                        {story.published ? t('adminVideos.liveBadge') : t('adminVideos.draftBadge')}
                       </span>
                       {videoUrl ? (
-                        <span className="flex items-center gap-1 text-[10px] text-emerald-400/60 font-body"><Film className="w-2.5 h-2.5" />Video gekoppeld</span>
+                        <span className="flex items-center gap-1 text-[10px] text-emerald-400/60 font-body"><Film className="w-2.5 h-2.5" />{t('adminVideos.videoLinked')}</span>
                       ) : (
-                        <span className="text-[10px] text-amber-400/60 font-body">Geen video</span>
+                        <span className="text-[10px] text-amber-400/60 font-body">{t('adminVideos.noVideo')}</span>
                       )}
                     </div>
                   </div>
@@ -440,10 +443,10 @@ export default function VideosAdmin() {
               transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] }}
             >
               <div className="flex items-center justify-between px-6 py-4 border-b border-white/7 flex-shrink-0">
-                <h2 className="font-heading font-bold text-white text-lg">{editing.id ? 'Video verhaal bewerken' : 'Nieuw video verhaal'}</h2>
+                <h2 className="font-heading font-bold text-white text-lg">{editing.id ? t('adminVideos.editTitle') : t('adminVideos.newTitle')}</h2>
                 <div className="flex items-center gap-2">
                   <label className="flex items-center gap-2 cursor-pointer">
-                    <span className="text-xs text-white/40 font-body">Gepubliceerd</span>
+                    <span className="text-xs text-white/40 font-body">{t('adminVideos.publishedLabel')}</span>
                     <button onClick={() => set({ published: !editing.published })} className={`relative w-9 h-5 rounded-full transition-colors duration-200 ${editing.published ? 'bg-emerald-500' : 'bg-white/12'}`}>
                       <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform duration-200 ${editing.published ? 'translate-x-4' : 'translate-x-0.5'}`} />
                     </button>
@@ -455,7 +458,7 @@ export default function VideosAdmin() {
               <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
                 {/* Video file */}
                 <div className="space-y-3">
-                  <AdminDivider label="Video bestand" />
+                  <AdminDivider label={t('adminVideos.videoFileSection')} />
 
                   {editing.video_url ? (
                     <div className="rounded-xl overflow-hidden border border-emerald-500/20 bg-emerald-500/5">
@@ -470,13 +473,13 @@ export default function VideosAdmin() {
                     </div>
                   ) : (
                     <div className="rounded-xl border border-dashed border-white/12 p-4 space-y-2.5">
-                      <p className="text-white/30 font-body text-xs text-center mb-1">Geen video geselecteerd</p>
+                      <p className="text-white/30 font-body text-xs text-center mb-1">{t('adminVideos.noVideoSelected')}</p>
                       <div className="flex gap-2">
                         <button
                           onClick={() => openPicker('video')}
                           className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white/50 text-xs font-body hover:text-white hover:bg-white/[0.07] transition-all"
                         >
-                          <Library className="w-3.5 h-3.5" />Uit bibliotheek
+                          <Library className="w-3.5 h-3.5" />{t('adminVideos.fromLibrary')}
                         </button>
                         <button
                           onClick={() => videoFileRef.current?.click()}
@@ -484,7 +487,7 @@ export default function VideosAdmin() {
                           className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-ember-600/15 border border-ember-500/25 text-ember-400 text-xs font-body hover:bg-ember-600/25 transition-all disabled:opacity-50"
                         >
                           {uploading ? <span className="w-3.5 h-3.5 border-2 border-ember-400/30 border-t-ember-400 rounded-full animate-spin" /> : <CloudUpload className="w-3.5 h-3.5" />}
-                          Direct uploaden
+                          {t('adminVideos.directUpload')}
                         </button>
                       </div>
                     </div>
@@ -493,18 +496,18 @@ export default function VideosAdmin() {
                   {editing.video_url && (
                     <div className="flex gap-2">
                       <button onClick={() => openPicker('video')} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.04] border border-white/8 text-white/40 text-xs font-body hover:text-white hover:bg-white/[0.07] transition-all">
-                        <Library className="w-3 h-3" />Andere video kiezen
+                        <Library className="w-3 h-3" />{t('adminVideos.chooseOtherVideo')}
                       </button>
                     </div>
                   )}
 
-                  <AdminInput label="Duur (seconden)" hint="Bijv. 247 voor 4:07" type="number"
-                    value={editing.video_duration_seconds ?? ''} onChange={e => set({ video_duration_seconds: parseInt(e.target.value) || null })} placeholder="247" />
+                  <AdminInput label={t('adminVideos.durationLabel')} hint={t('adminVideos.durationHint')} type="number"
+                    value={editing.video_duration_seconds ?? ''} onChange={e => set({ video_duration_seconds: parseInt(e.target.value) || null })} placeholder={t('adminVideos.durationPlaceholder')} />
                 </div>
 
                 {/* Thumbnail */}
                 <div className="space-y-3">
-                  <AdminDivider label="Thumbnail / Cover" />
+                  <AdminDivider label={t('adminVideos.thumbnailSection')} />
                   {editing.cover_image ? (
                     <div className="relative rounded-xl overflow-hidden border border-white/10 aspect-video">
                       <img src={editing.cover_image} alt="" className="w-full h-full object-cover opacity-70" />
@@ -515,36 +518,36 @@ export default function VideosAdmin() {
                   ) : null}
                   <div className="flex gap-2">
                     <button onClick={() => openPicker('thumbnail')} className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white/45 text-xs font-body hover:text-white hover:bg-white/[0.07] transition-all">
-                      <Library className="w-3.5 h-3.5" />Uit bibliotheek
+                      <Library className="w-3.5 h-3.5" />{t('adminVideos.fromLibrary')}
                     </button>
                     <button onClick={() => thumbFileRef.current?.click()} disabled={uploading} className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white/45 text-xs font-body hover:text-white hover:bg-white/[0.07] transition-all disabled:opacity-50">
-                      <Upload className="w-3.5 h-3.5" />Uploaden
+                      <Upload className="w-3.5 h-3.5" />{t('adminVideos.upload')}
                     </button>
                   </div>
                 </div>
 
                 {/* Basis info */}
                 <div className="space-y-4">
-                  <AdminDivider label="Basis informatie" />
-                  <AdminInput label="Titel" required value={editing.title ?? ''} onChange={e => set({ title: e.target.value, slug: editing.slug || slugify(e.target.value) })} placeholder="Video verhaal titel…" />
-                  <AdminInput label="Slug (URL)" value={editing.slug ?? ''} onChange={e => set({ slug: e.target.value })} placeholder="automatisch" />
-                  <AdminTextarea label="Korte omschrijving" rows={2} value={editing.excerpt ?? ''} onChange={e => set({ excerpt: e.target.value })} placeholder="Korte preview tekst…" />
-                  <AdminSelect label="Categorie" value={editing.category ?? ''} onChange={e => set({ category: e.target.value as StoryCategory || null })} options={CATEGORY_OPTIONS} />
+                  <AdminDivider label={t('adminVideos.basicInfo')} />
+                  <AdminInput label={t('adminVideos.titleLabel')} required value={editing.title ?? ''} onChange={e => set({ title: e.target.value, slug: editing.slug || slugify(e.target.value) })} placeholder={t('adminVideos.titlePlaceholder')} />
+                  <AdminInput label={t('adminVideos.slugLabel')} value={editing.slug ?? ''} onChange={e => set({ slug: e.target.value })} placeholder={t('adminVideos.slugPlaceholder')} />
+                  <AdminTextarea label={t('adminVideos.excerptLabel')} rows={2} value={editing.excerpt ?? ''} onChange={e => set({ excerpt: e.target.value })} placeholder={t('adminVideos.excerptPlaceholder')} />
+                  <AdminSelect label={t('adminVideos.categoryLabel')} value={editing.category ?? ''} onChange={e => set({ category: e.target.value as StoryCategory || null })} options={categoryOptions} />
                 </div>
 
                 {/* Cinematic teksten */}
                 <div className="space-y-4">
-                  <AdminDivider label="Cinematische teksten" />
-                  <AdminTextarea label="Intro tekst" hint="Getoond boven de video" rows={3} value={editing.video_intro ?? ''} onChange={e => set({ video_intro: e.target.value })} placeholder="Stel de sfeer in voor de kijker…" />
-                  <AdminTextarea label="Reflectie tekst" hint="Getoond onder de video" rows={3} value={editing.video_reflection ?? ''} onChange={e => set({ video_reflection: e.target.value })} placeholder="Wat wil je dat de kijker meeneemt…" />
+                  <AdminDivider label={t('adminVideos.cinematicTexts')} />
+                  <AdminTextarea label={t('adminVideos.introLabel')} hint={t('adminVideos.introHint')} rows={3} value={editing.video_intro ?? ''} onChange={e => set({ video_intro: e.target.value })} placeholder={t('adminVideos.introPlaceholder')} />
+                  <AdminTextarea label={t('adminVideos.reflectionLabel')} hint={t('adminVideos.reflectionHint')} rows={3} value={editing.video_reflection ?? ''} onChange={e => set({ video_reflection: e.target.value })} placeholder={t('adminVideos.reflectionPlaceholder')} />
                 </div>
               </div>
 
               <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-white/7 flex-shrink-0">
-                <button onClick={closePanel} className="px-4 py-2.5 rounded-xl text-sm text-white/40 hover:text-white/70 font-body transition-colors">Annuleren</button>
+                <button onClick={closePanel} className="px-4 py-2.5 rounded-xl text-sm text-white/40 hover:text-white/70 font-body transition-colors">{t('adminVideos.cancel')}</button>
                 <button onClick={handleSave} disabled={saving || !editing.title || !editing.video_url} className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-ember-700 to-ember-600 hover:from-ember-600 hover:to-ember-500 text-white text-sm font-semibold transition-all disabled:opacity-50">
                   {saving ? <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Check className="w-4 h-4" />}
-                  {saving ? 'Opslaan…' : (editing.id ? 'Opslaan' : 'Aanmaken')}
+                  {saving ? t('adminVideos.saving') : (editing.id ? t('adminVideos.save') : t('adminVideos.create'))}
                 </button>
               </div>
             </motion.div>
@@ -569,12 +572,12 @@ export default function VideosAdmin() {
             <motion.div className="fixed inset-0 z-50 flex items-center justify-center px-4 pointer-events-none" initial={{ opacity: 0, scale: 0.95, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] }}>
               <div className="pointer-events-auto bg-[#0a0c12] border border-white/10 rounded-2xl p-6 max-w-sm w-full shadow-2xl">
                 <div className="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mb-4"><Trash2 className="w-4 h-4 text-rose-400" /></div>
-                <h3 className="font-heading font-bold text-white text-lg mb-2">Video verhaal definitief verwijderen?</h3>
-                <p className="text-white/40 font-body text-sm mb-6 leading-relaxed">De video getuigenis en alle bijbehorende data worden permanent verwijderd.</p>
+                <h3 className="font-heading font-bold text-white text-lg mb-2">{t('adminVideos.deleteConfirmTitle')}</h3>
+                <p className="text-white/40 font-body text-sm mb-6 leading-relaxed">{t('adminVideos.deleteConfirmBody')}</p>
                 <div className="flex gap-3">
-                  <button onClick={() => setDeleteId(null)} disabled={deleting} className="flex-1 py-2.5 rounded-xl border border-white/10 text-white/50 text-sm font-body hover:text-white/80 hover:border-white/20 transition-colors disabled:opacity-40">Annuleren</button>
+                  <button onClick={() => setDeleteId(null)} disabled={deleting} className="flex-1 py-2.5 rounded-xl border border-white/10 text-white/50 text-sm font-body hover:text-white/80 hover:border-white/20 transition-colors disabled:opacity-40">{t('adminVideos.cancel')}</button>
                   <button onClick={handleDelete} disabled={deleting} className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition-colors disabled:opacity-60 disabled:cursor-wait">
-                    {deleting ? 'Verwijderen…' : 'Definitief verwijderen'}
+                    {deleting ? t('adminVideos.deleting') : t('adminVideos.deletePermanently')}
                   </button>
                 </div>
               </div>

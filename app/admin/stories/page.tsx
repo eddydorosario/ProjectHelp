@@ -9,32 +9,13 @@ import { AdminInput, AdminTextarea, AdminSelect, AdminField, AdminDivider } from
 import ImageUpload from '@/components/admin/ImageUpload';
 import { supabase } from '@/lib/supabase';
 import { useOrgFilter } from '@/hooks/useOrgFilter';
+import { useLanguage } from '@/hooks/useLanguage';
 import { CATEGORY_LABELS } from '@/lib/stories-data';
 import type { Story, StorySection, StoryCategory, RevealPreset } from '@/lib/types';
 import {
   Plus, Eye, EyeOff, Pencil, Trash2, X, GripVertical,
   ChevronDown, ChevronUp, Check, BookOpen,
 } from 'lucide-react';
-
-const REVEAL_OPTIONS = [
-  { value: 'anonymous',      label: 'Anoniem — gezicht volledig verborgen' },
-  { value: 'partial_reveal', label: 'Gedeeltelijke onthulling' },
-  { value: 'open_reveal',    label: 'Open onthulling' },
-  { value: 'full_reveal',    label: 'Volledig onthulling' },
-];
-
-const CATEGORY_OPTIONS = [
-  { value: '', label: 'Kies categorie…' },
-  ...Object.entries(CATEGORY_LABELS).map(([v, l]) => ({ value: v, label: l })),
-];
-
-const SECTION_TYPE_OPTIONS = [
-  { value: 'text',        label: 'Tekst' },
-  { value: 'quote',       label: 'Quote' },
-  { value: 'image',       label: 'Afbeelding' },
-  { value: 'before_after',label: 'Voor / Na' },
-  { value: 'reflection',  label: 'Overdenking' },
-];
 
 type SectionDraft = Omit<StorySection, 'id' | 'created_at' | 'story_id'> & {
   id: string;
@@ -109,6 +90,7 @@ export default function StoriesAdmin() {
   const [deleting, setDeleting] = useState(false);
 
   const { orgId, isGlobal, ownOrgId, loading: orgLoading } = useOrgFilter();
+  const { t } = useLanguage();
 
   const load = useCallback(async () => {
     if (orgLoading) return;
@@ -160,16 +142,16 @@ export default function StoriesAdmin() {
     setTimeout(() => setToast(''), 4000);
   };
 
-  // Shared save logic. `forcePublish` = true when clicking "Verhaal publiceren"
+  // Shared save logic. `forcePublish` = true when clicking "Publish story"
   const persistStory = async (forcePublish: boolean) => {
     if (!editing?.title?.trim()) {
-      showToast('Vul een titel in voor het verhaal.', 'error');
+      showToast(t('adminStories.titleRequired'), 'error');
       return;
     }
 
     // Safety guard: this page must NEVER touch video stories
     if (editing.id && editing.format === 'video') {
-      showToast('Dit is een video verhaal. Bewerk het via de Video pagina.', 'error');
+      showToast(t('adminStories.videoStoryError'), 'error');
       console.error('[StoriesAdmin] Blocked: attempted to save video story from text editor', editing.id);
       return;
     }
@@ -214,8 +196,8 @@ export default function StoriesAdmin() {
         forcePublish ? setPublishing(false) : setSaving(false);
         showToast(
           error?.message?.includes('duplicate')
-            ? 'Slug bestaat al — kies een andere.'
-            : 'Opslaan mislukt. Probeer opnieuw.',
+            ? t('adminStories.slugExists')
+            : t('adminStories.saveFailed'),
           'error'
         );
         return;
@@ -227,7 +209,7 @@ export default function StoriesAdmin() {
         const target = stories.find(s => s.id === storyId);
         if (target && (target as Story & { organization_id?: string }).organization_id && (target as Story & { organization_id?: string }).organization_id !== ownOrgId) {
           forcePublish ? setPublishing(false) : setSaving(false);
-          showToast('Geen toegang: dit verhaal behoort tot een andere organisatie.', 'error');
+          showToast(t('adminStories.noAccessOtherOrg'), 'error');
           return;
         }
       }
@@ -244,8 +226,8 @@ export default function StoriesAdmin() {
         forcePublish ? setPublishing(false) : setSaving(false);
         showToast(
           error?.message?.includes('duplicate')
-            ? 'Slug bestaat al — kies een andere.'
-            : 'Opslaan mislukt. Probeer opnieuw.',
+            ? t('adminStories.slugExists')
+            : t('adminStories.saveFailed'),
           'error'
         );
         return;
@@ -268,9 +250,9 @@ export default function StoriesAdmin() {
     forcePublish ? setPublishing(false) : setSaving(false);
 
     if (forcePublish) {
-      showToast('Verhaal succesvol gepubliceerd!', 'success');
+      showToast(t('adminStories.publishSuccess'), 'success');
     } else {
-      showToast(shouldPublish ? 'Wijzigingen opgeslagen.' : 'Concept opgeslagen.', 'success');
+      showToast(shouldPublish ? t('adminStories.changesSaved') : t('adminStories.draftSaved'), 'success');
     }
 
     closePanel();
@@ -290,7 +272,7 @@ export default function StoriesAdmin() {
 
   const handleTogglePublish = async (story: Story) => {
     if (story.format === 'video') {
-      showToast('Gebruik de Video pagina om video verhalen te publiceren.', 'error');
+      showToast(t('adminStories.useVideoPagePublish'), 'error');
       return;
     }
     const newVal = !story.published;
@@ -308,11 +290,11 @@ export default function StoriesAdmin() {
     if (error || !data) {
       // Roll back on error
       setStories(prev => prev.map(s => s.id === story.id ? { ...s, published: story.published } : s));
-      showToast('Bijwerken mislukt.', 'error');
+      showToast(t('adminStories.updateFailed'), 'error');
     } else {
       // Use actual DB value, not optimistic
       setStories(prev => prev.map(s => s.id === story.id ? { ...s, published: data.published } : s));
-      showToast(data.published ? 'Verhaal gepubliceerd.' : 'Offline gehaald.');
+      showToast(data.published ? t('adminStories.publishedToast') : t('adminStories.unpublishedToast'));
     }
   };
 
@@ -325,7 +307,7 @@ export default function StoriesAdmin() {
 
     // Guard: this page must only delete written stories
     if (target.format === 'video') {
-      showToast('Gebruik de Video pagina om video verhalen te verwijderen.', 'error');
+      showToast(t('adminStories.useVideoPageDelete'), 'error');
       console.error('[StoriesAdmin] Blocked: attempted to delete video story from text admin', deleteId);
       setDeleteId(null);
       return;
@@ -333,7 +315,7 @@ export default function StoriesAdmin() {
 
     // Ownership guard: non-global users cannot delete rows from other orgs
     if (!isGlobal && (target as Story & { organization_id?: string }).organization_id && (target as Story & { organization_id?: string }).organization_id !== ownOrgId) {
-      showToast('Geen toegang: dit verhaal behoort tot een andere organisatie.', 'error');
+      showToast(t('adminStories.noAccessOtherOrg'), 'error');
       setDeleteId(null);
       return;
     }
@@ -367,7 +349,7 @@ export default function StoriesAdmin() {
     setDeleting(false);
 
     if (storyError) {
-      showToast(`Verwijderen mislukt: ${storyError.message}`, 'error');
+      showToast(`${t('adminStories.deleteFailed')}: ${storyError.message}`, 'error');
       // Do NOT touch UI state — story is still in DB
       return;
     }
@@ -375,7 +357,7 @@ export default function StoriesAdmin() {
     // Only remove from UI state after confirmed DB deletion
     setStories(prev => prev.filter(s => s.id !== deleteId));
     setDeleteId(null);
-    showToast('Verhaal definitief verwijderd.');
+    showToast(t('adminStories.deleteSuccess'));
     // Refetch to ensure UI matches DB exactly
     load();
   };
@@ -394,19 +376,39 @@ export default function StoriesAdmin() {
     });
   };
 
+  const revealOptions = [
+    { value: 'anonymous',      label: t('adminStories.revealAnonymous') },
+    { value: 'partial_reveal', label: t('adminStories.revealPartial') },
+    { value: 'open_reveal',    label: t('adminStories.revealOpen') },
+    { value: 'full_reveal',    label: t('adminStories.revealFull') },
+  ];
+
+  const categoryOptions = [
+    { value: '', label: t('adminStories.chooseCategory') },
+    ...Object.entries(CATEGORY_LABELS).map(([v, l]) => ({ value: v, label: l })),
+  ];
+
+  const sectionTypeOptions = [
+    { value: 'text',         label: t('adminStories.sectionText') },
+    { value: 'quote',        label: t('adminStories.sectionQuote') },
+    { value: 'image',        label: t('adminStories.sectionImage') },
+    { value: 'before_after', label: t('adminStories.sectionBeforeAfter') },
+    { value: 'reflection',   label: t('adminStories.sectionReflection') },
+  ];
+
   return (
     <AdminShell>
       <div className="px-5 sm:px-8 lg:px-10 py-8 max-w-5xl">
         <AdminPageHeader
-          title="Verhalen"
-          description="Beheer Hidden Battles verhalen en publiceer nieuwe stories."
+          title={t('adminStories.title')}
+          description={t('adminStories.description')}
           action={
             <button
               onClick={openNew}
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-ocean-700 to-ocean-600 hover:from-ocean-600 hover:to-ocean-500 text-white text-sm font-semibold transition-all"
             >
               <Plus className="w-4 h-4" />
-              Nieuw verhaal
+              {t('adminStories.createNew')}
             </button>
           }
         />
@@ -422,7 +424,7 @@ export default function StoriesAdmin() {
           <AdminCard>
             <div className="flex flex-col items-center py-12 text-center">
               <BookOpen className="w-10 h-10 text-white/12 mb-4" />
-              <p className="text-white/30 font-body text-sm">Nog geen verhalen. Voeg het eerste toe.</p>
+              <p className="text-white/30 font-body text-sm">{t('adminStories.noStories')}</p>
             </div>
           </AdminCard>
         ) : (
@@ -451,7 +453,7 @@ export default function StoriesAdmin() {
                   <p className="font-heading font-semibold text-white text-sm truncate">{story.title}</p>
                   <div className="flex items-center gap-2 mt-0.5">
                     <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded font-body ${story.published ? 'bg-emerald-500/12 text-emerald-400' : 'bg-white/6 text-white/30'}`}>
-                      {story.published ? 'Gepubliceerd' : 'Concept'}
+                      {story.published ? t('adminStories.publishedBadge') : t('adminStories.draftBadge')}
                     </span>
                     {story.category && (
                       <span className="text-[10px] text-white/25 font-body">{CATEGORY_LABELS[story.category]}</span>
@@ -466,7 +468,7 @@ export default function StoriesAdmin() {
                   <button
                     onClick={() => handleTogglePublish(story)}
                     className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${story.published ? 'text-emerald-400/70 hover:text-rose-400 hover:bg-rose-500/8' : 'text-white/40 hover:text-emerald-400 hover:bg-emerald-500/8'}`}
-                    title={story.published ? 'Offline halen' : 'Publiceren'}
+                    title={story.published ? t('adminStories.unpublishTitle') : t('adminStories.publishTitle')}
                   >
                     {story.published ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                   </button>
@@ -506,17 +508,17 @@ export default function StoriesAdmin() {
               {/* Panel header */}
               <div className="flex items-center justify-between px-6 py-4 border-b border-white/7 flex-shrink-0">
                 <h2 className="font-heading font-bold text-white text-lg">
-                  {editing.id ? 'Verhaal bewerken' : 'Nieuw verhaal'}
+                  {editing.id ? t('adminStories.editTitle') : t('adminStories.newTitle')}
                 </h2>
                 <div className="flex items-center gap-3">
-                  {/* Published toggle — only affects the "Concept opslaan" path */}
+                  {/* Published toggle — only affects the "Save draft" path */}
                   <label className="flex items-center gap-2 cursor-pointer select-none">
-                    <span className="text-xs text-white/40 font-body">Gepubliceerd</span>
+                    <span className="text-xs text-white/40 font-body">{t('adminStories.publishedLabel')}</span>
                     <button
                       type="button"
                       onClick={() => setEditing(e => e ? { ...e, published: !e.published } : e)}
                       className={`relative w-9 h-5 rounded-full transition-colors duration-200 ${editing.published ? 'bg-emerald-500' : 'bg-white/12'}`}
-                      aria-label="Toggle publicatie"
+                      aria-label={t('adminStories.togglePublish')}
                     >
                       <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform duration-200 ${editing.published ? 'translate-x-4' : 'translate-x-0.5'}`} />
                     </button>
@@ -532,10 +534,10 @@ export default function StoriesAdmin() {
 
                 {/* Basic info */}
                 <div className="space-y-4">
-                  <AdminDivider label="Basis informatie" />
+                  <AdminDivider label={t('adminStories.basicInfo')} />
 
                   <AdminInput
-                    label="Titel"
+                    label={t('adminStories.titleLabel')}
                     required
                     value={editing.title ?? ''}
                     onChange={e => setEditing(prev => ({
@@ -543,67 +545,67 @@ export default function StoriesAdmin() {
                       title: e.target.value,
                       slug: prev?.slug || slugify(e.target.value),
                     }))}
-                    placeholder="Verhaal titel…"
+                    placeholder={t('adminStories.titlePlaceholder')}
                   />
 
                   <AdminInput
-                    label="Slug"
+                    label={t('adminStories.slugLabel')}
                     value={editing.slug ?? ''}
                     onChange={e => setEditing(prev => ({ ...prev!, slug: slugify(e.target.value) }))}
-                    placeholder="verhaal-slug"
+                    placeholder={t('adminStories.slugPlaceholder')}
                   />
 
                   <AdminTextarea
-                    label="Samenvatting"
+                    label={t('adminStories.excerptLabel')}
                     rows={3}
                     value={editing.excerpt ?? ''}
                     onChange={e => setEditing(prev => ({ ...prev!, excerpt: e.target.value }))}
-                    placeholder="Korte emotionele samenvatting…"
+                    placeholder={t('adminStories.excerptPlaceholder')}
                   />
                 </div>
 
                 {/* Categorisation */}
                 <div className="space-y-4">
-                  <AdminDivider label="Categorisatie" />
+                  <AdminDivider label={t('adminStories.categorisation')} />
 
                   <div className="grid grid-cols-2 gap-4">
                     <AdminSelect
-                      label="Categorie"
+                      label={t('adminStories.categoryLabel')}
                       value={editing.category ?? ''}
                       onChange={e => setEditing(prev => ({ ...prev!, category: e.target.value as StoryCategory || null }))}
-                      options={CATEGORY_OPTIONS}
+                      options={categoryOptions}
                     />
                     <AdminSelect
-                      label="Reveal type"
+                      label={t('adminStories.revealTypeLabel')}
                       value={editing.reveal_preset ?? 'anonymous'}
                       onChange={e => setEditing(prev => ({ ...prev!, reveal_preset: e.target.value as RevealPreset }))}
-                      options={REVEAL_OPTIONS}
+                      options={revealOptions}
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
                     <AdminInput
-                      label="Emotioneel label"
+                      label={t('adminStories.emotionalTagLabel')}
                       value={editing.emotional_tag ?? ''}
                       onChange={e => setEditing(prev => ({ ...prev!, emotional_tag: e.target.value }))}
-                      placeholder="Bijv. Eenzaamheid"
+                      placeholder={t('adminStories.emotionalTagPlaceholder')}
                     />
                     <AdminInput
-                      label="Leestijd (min)"
+                      label={t('adminStories.readTimeLabel')}
                       type="number"
                       value={editing.read_time_minutes ?? ''}
                       onChange={e => setEditing(prev => ({ ...prev!, read_time_minutes: parseInt(e.target.value) || null }))}
-                      placeholder="5"
+                      placeholder={t('adminStories.readTimePlaceholder')}
                     />
                   </div>
                 </div>
 
                 {/* Media */}
                 <div className="space-y-4">
-                  <AdminDivider label="Afbeelding" />
+                  <AdminDivider label={t('adminStories.imageSection')} />
                   <ImageUpload
-                    label="Cover afbeelding"
-                    hint="Upload → Preview → Publiceer"
+                    label={t('adminStories.coverImageLabel')}
+                    hint={t('adminStories.coverImageHint')}
                     value={editing.cover_image ?? ''}
                     onChange={url => setEditing(prev => ({ ...prev!, cover_image: url }))}
                     folder="stories"
@@ -611,25 +613,25 @@ export default function StoriesAdmin() {
                   />
                   <div className="grid grid-cols-2 gap-3">
                     <AdminInput
-                      label="Focal point desktop"
-                      placeholder="center 22%"
+                      label={t('adminStories.focalDesktopLabel')}
+                      placeholder={t('adminStories.focalDesktopPlaceholder')}
                       value={editing.cover_focal_desktop ?? ''}
                       onChange={e => setEditing(prev => ({ ...prev!, cover_focal_desktop: e.target.value || null }))}
-                      hint="CSS object-position voor brede schermen"
+                      hint={t('adminStories.focalDesktopHint')}
                     />
                     <AdminInput
-                      label="Focal point mobiel"
-                      placeholder="center top"
+                      label={t('adminStories.focalMobileLabel')}
+                      placeholder={t('adminStories.focalMobilePlaceholder')}
                       value={editing.cover_focal_mobile ?? ''}
                       onChange={e => setEditing(prev => ({ ...prev!, cover_focal_mobile: e.target.value || null }))}
-                      hint="Voorkomt afsnijden van gezicht op mobiel"
+                      hint={t('adminStories.focalMobileHint')}
                     />
                   </div>
                 </div>
 
                 {/* Story sections */}
                 <div className="space-y-3">
-                  <AdminDivider label="Verhaal secties" />
+                  <AdminDivider label={t('adminStories.storySections')} />
 
                   {sections.map((section, i) => (
                     <div key={section._localId} className="rounded-xl border border-white/7 bg-white/[0.02] p-4 space-y-3">
@@ -641,7 +643,7 @@ export default function StoriesAdmin() {
                             onChange={e => updateSection(section._localId, { section_type: e.target.value as StorySection['section_type'] })}
                             className="bg-white/6 border border-white/10 rounded-lg px-2 py-1 text-white/70 text-xs font-body outline-none"
                           >
-                            {SECTION_TYPE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                            {sectionTypeOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                           </select>
                         </div>
                         <div className="flex items-center gap-1">
@@ -663,14 +665,14 @@ export default function StoriesAdmin() {
                             rows={3}
                             value={section.metadata?.before_text ?? ''}
                             onChange={e => updateSection(section._localId, { metadata: { ...section.metadata, before_text: e.target.value } })}
-                            placeholder="Voorheen…"
+                            placeholder={t('adminStories.beforePlaceholder')}
                             className="w-full bg-white/[0.04] border border-white/10 rounded-lg px-3 py-2 text-white text-xs font-body placeholder:text-white/20 outline-none focus:border-ember-500/40 resize-none"
                           />
                           <textarea
                             rows={3}
                             value={section.metadata?.after_text ?? ''}
                             onChange={e => updateSection(section._localId, { metadata: { ...section.metadata, after_text: e.target.value } })}
-                            placeholder="Nu…"
+                            placeholder={t('adminStories.afterPlaceholder')}
                             className="w-full bg-white/[0.04] border border-white/10 rounded-lg px-3 py-2 text-white text-xs font-body placeholder:text-white/20 outline-none focus:border-ember-500/40 resize-none"
                           />
                         </div>
@@ -686,7 +688,7 @@ export default function StoriesAdmin() {
                           <input
                             value={section.metadata?.attribution ?? ''}
                             onChange={e => updateSection(section._localId, { metadata: { ...section.metadata, attribution: e.target.value } })}
-                            placeholder="Bijschrift (optioneel)…"
+                            placeholder={t('adminStories.captionPlaceholder')}
                             className="w-full bg-white/[0.04] border border-white/10 rounded-lg px-3 py-2 text-white text-xs font-body placeholder:text-white/20 outline-none focus:border-ember-500/40"
                           />
                         </div>
@@ -696,9 +698,9 @@ export default function StoriesAdmin() {
                           value={section.content}
                           onChange={e => updateSection(section._localId, { content: e.target.value })}
                           placeholder={
-                            section.section_type === 'quote' ? 'Citaat tekst…'
-                            : section.section_type === 'reflection' ? 'Overdenking tekst…'
-                            : 'Paragraaf tekst…'
+                            section.section_type === 'quote' ? t('adminStories.quotePlaceholder')
+                            : section.section_type === 'reflection' ? t('adminStories.reflectionPlaceholder')
+                            : t('adminStories.paragraphPlaceholder')
                           }
                           className="w-full bg-white/[0.04] border border-white/10 rounded-lg px-3 py-2 text-white text-xs font-body placeholder:text-white/20 outline-none focus:border-ember-500/40 resize-none"
                         />
@@ -711,7 +713,7 @@ export default function StoriesAdmin() {
                     className="flex items-center gap-2 text-xs text-white/35 hover:text-white/70 font-body transition-colors py-1"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    Sectie toevoegen
+                    {t('adminStories.addSection')}
                   </button>
                 </div>
               </div>
@@ -722,7 +724,7 @@ export default function StoriesAdmin() {
                   onClick={closePanel}
                   className="px-4 py-2.5 rounded-xl text-sm text-white/40 hover:text-white/70 font-body transition-colors"
                 >
-                  Annuleren
+                  {t('adminStories.cancel')}
                 </button>
 
                 <div className="flex items-center gap-2">
@@ -735,7 +737,7 @@ export default function StoriesAdmin() {
                     {saving ? (
                       <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                     ) : null}
-                    {editing.id ? 'Opslaan' : 'Als concept bewaren'}
+                    {editing.id ? t('adminStories.save') : t('adminStories.saveDraft')}
                   </button>
 
                   {/* Publish button — always sets published=true */}
@@ -749,7 +751,7 @@ export default function StoriesAdmin() {
                     ) : (
                       <Eye className="w-4 h-4" />
                     )}
-                    {publishing ? 'Publiceren…' : 'Verhaal publiceren'}
+                    {publishing ? t('adminStories.publishing') : t('adminStories.publishStory')}
                   </button>
                 </div>
               </div>
@@ -778,9 +780,9 @@ export default function StoriesAdmin() {
                 <div className="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mb-4">
                   <Trash2 className="w-4 h-4 text-rose-400" />
                 </div>
-                <h3 className="font-heading font-bold text-white text-lg mb-2">Verhaal definitief verwijderen?</h3>
+                <h3 className="font-heading font-bold text-white text-lg mb-2">{t('adminStories.deleteConfirmTitle')}</h3>
                 <p className="text-white/40 font-body text-sm mb-6 leading-relaxed">
-                  Dit verwijdert het verhaal en alle bijbehorende secties permanent. Dit kan niet ongedaan worden gemaakt.
+                  {t('adminStories.deleteConfirmBody')}
                 </p>
                 <div className="flex gap-3">
                   <button
@@ -788,14 +790,14 @@ export default function StoriesAdmin() {
                     disabled={deleting}
                     className="flex-1 py-2.5 rounded-xl border border-white/10 text-white/50 text-sm font-body hover:text-white/80 hover:border-white/20 transition-colors disabled:opacity-40"
                   >
-                    Annuleren
+                    {t('adminStories.cancel')}
                   </button>
                   <button
                     onClick={handleDelete}
                     disabled={deleting}
                     className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition-colors disabled:opacity-60 disabled:cursor-wait"
                   >
-                    {deleting ? 'Verwijderen…' : 'Definitief verwijderen'}
+                    {deleting ? t('adminStories.deleting') : t('adminStories.deletePermanently')}
                   </button>
                 </div>
               </div>
