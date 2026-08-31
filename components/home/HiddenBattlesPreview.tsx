@@ -12,6 +12,7 @@ import { supabase } from '@/lib/supabase';
 import { CATEGORY_LABELS } from '@/lib/stories-data';
 import type { Story } from '@/lib/types';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
+import { localePath } from '@/lib/i18n/config';
 
 // NL demo cards — shown ONLY on the Dutch route when DB returns no published stories
 const NL_FALLBACK_STORIES = [
@@ -144,7 +145,7 @@ export default function HiddenBattlesPreview() {
                       {story.excerpt}
                     </p>
                     <Link
-                      href="/verborgen-gevechten"
+                      href={localePath('/verborgen-gevechten', locale)}
                       className="inline-flex items-center gap-1.5 text-xs font-medium text-help-500 hover:text-help-400 transition-colors"
                     >
                       {t('home.battles.readMore')}
@@ -189,7 +190,7 @@ export default function HiddenBattlesPreview() {
                         {story.excerpt}
                       </p>
                       <Link
-                        href={`/verborgen-gevechten/${story.slug}`}
+                        href={localePath(`/verborgen-gevechten/${story.slug}`, locale)}
                         className="inline-flex items-center gap-1.5 text-xs font-medium text-help-500 hover:text-help-400 transition-colors"
                       >
                         {t('home.battles.readMore')}
@@ -210,7 +211,7 @@ export default function HiddenBattlesPreview() {
           transition={{ delay: 0.5, duration: 0.6 }}
           className="text-center"
         >
-          <GlowButton href="/verborgen-gevechten" variant="ghost" size="md">
+          <GlowButton href={localePath('/verborgen-gevechten', locale)} variant="ghost" size="md">
             {t('stories.filterLabel')}
             <ArrowUpRight className="w-4 h-4" />
           </GlowButton>

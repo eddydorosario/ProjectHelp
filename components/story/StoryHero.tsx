@@ -7,6 +7,7 @@ import type { Story } from '@/lib/types';
 import { CATEGORY_LABELS, CATEGORY_COLORS } from '@/lib/stories-data';
 import { ArrowLeft, Clock } from 'lucide-react';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
+import { localePath } from '@/lib/i18n/config';
 import CinematicReveal from './CinematicReveal';
 import type { RevealPreset } from './CinematicReveal';
 
@@ -16,7 +17,7 @@ interface StoryHeroProps {
 }
 
 export default function StoryHero({ story, revealProgress }: StoryHeroProps) {
-  const { t } = usePublicLocale();
+  const { t, locale } = usePublicLocale();
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
 
@@ -43,7 +44,7 @@ export default function StoryHero({ story, revealProgress }: StoryHeroProps) {
       {/* ── Back nav ─────────────────────────────────── */}
       <div className="absolute top-0 left-0 right-0 z-30 pt-20 sm:pt-24 pb-4 px-5 sm:px-10">
         <Link
-          href="/verborgen-gevechten"
+          href={localePath('/verborgen-gevechten', locale)}
           className="inline-flex items-center gap-2 text-white/45 hover:text-white/90 text-sm font-body transition-colors duration-200 group"
         >
           <motion.span

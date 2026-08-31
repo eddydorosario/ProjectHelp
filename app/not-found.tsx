@@ -3,9 +3,10 @@
 import Link from 'next/link';
 import { ArrowLeft, CalendarDays, BookOpen, Video } from 'lucide-react';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
+import { localePath } from '@/lib/i18n/config';
 
 export default function NotFound() {
-  const { t } = usePublicLocale();
+  const { t, locale } = usePublicLocale();
   return (
     <div
       className="min-h-screen flex flex-col items-center justify-center bg-[#080a0e] px-5 text-center"
@@ -43,7 +44,7 @@ export default function NotFound() {
         ].map(({ href, icon: Icon, label }) => (
           <Link
             key={href}
-            href={href}
+            href={localePath(href, locale)}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium text-white/50 border border-white/8 bg-white/[0.03] hover:text-white/80 hover:border-white/15 hover:bg-white/[0.06] transition-all duration-200 font-body"
           >
             <Icon className="w-3.5 h-3.5" />
@@ -53,7 +54,7 @@ export default function NotFound() {
       </div>
 
       <Link
-        href="/"
+        href={localePath('/', locale)}
         className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white transition-all duration-200 hover:brightness-110"
         style={{ background: 'linear-gradient(135deg, #c2410c 0%, #f97316 100%)' }}
       >

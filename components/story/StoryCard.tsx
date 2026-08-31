@@ -8,6 +8,7 @@ import type { Story } from '@/lib/types';
 import { CATEGORY_LABELS, CATEGORY_COLORS } from '@/lib/stories-data';
 import { Clock, ArrowRight, Play } from 'lucide-react';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
+import { localePath } from '@/lib/i18n/config';
 
 interface StoryCardProps {
   story: Story;
@@ -51,22 +52,22 @@ function TiltCard({ children, className }: { children: React.ReactNode; classNam
 }
 
 export default function StoryCard({ story, featured = false, index = 0 }: StoryCardProps) {
-  const { t } = usePublicLocale();
+  const { t, locale } = usePublicLocale();
   const isVideo   = story.format === 'video';
   const catLabel  = story.category ? CATEGORY_LABELS[story.category] : (story.emotional_tag ?? '');
   const catColor  = story.category ? CATEGORY_COLORS[story.category] : CATEGORY_COLORS['loneliness'];
   const quoteLine = story.story_sections?.find((s) => s.section_type === 'quote')?.content;
 
-  if (featured) return <FeaturedCard story={story} isVideo={isVideo} catLabel={catLabel} catColor={catColor} quoteLine={quoteLine} t={t} />;
-  if (isVideo)  return <VideoCard    story={story} index={index} catLabel={catLabel} catColor={catColor} t={t} />;
-  return             <WrittenCard   story={story} index={index} catLabel={catLabel} catColor={catColor} quoteLine={quoteLine} t={t} />;
+  if (featured) return <FeaturedCard story={story} isVideo={isVideo} catLabel={catLabel} catColor={catColor} quoteLine={quoteLine} t={t} locale={locale} />;
+  if (isVideo)  return <VideoCard    story={story} index={index} catLabel={catLabel} catColor={catColor} t={t} locale={locale} />;
+  return             <WrittenCard   story={story} index={index} catLabel={catLabel} catColor={catColor} quoteLine={quoteLine} t={t} locale={locale} />;
 }
 
 // ════════════════════════════════════════════════════════════════════════════
 // FEATURED CARD (works for both written and video)
 // ════════════════════════════════════════════════════════════════════════════
 function FeaturedCard({
-  story, isVideo, catLabel, catColor, quoteLine, t,
+  story, isVideo, catLabel, catColor, quoteLine, t, locale,
 }: {
   story: Story;
   isVideo: boolean;
@@ -74,6 +75,7 @@ function FeaturedCard({
   catColor: { text: string; border: string; bg: string };
   quoteLine?: string;
   t: (key: string) => string;
+  locale: string;
 }) {
   return (
     <motion.div
@@ -82,7 +84,7 @@ function FeaturedCard({
       viewport={{ once: true, margin: '-80px' }}
       transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] }}
     >
-      <Link href={`/verborgen-gevechten/${story.slug}`} className="group block">
+      <Link href={localePath(`/verborgen-gevechten/${story.slug}`, locale)} className="group block">
         <div className="relative rounded-3xl overflow-hidden border border-white/8 hover:border-white/15 transition-all duration-700 hover:shadow-[0_8px_80px_rgba(249,115,22,0.12),0_0_0_1px_rgba(249,115,22,0.05)]">
 
           {/* On mobile use a taller aspect so more of the portrait fits */}
@@ -190,13 +192,14 @@ function FeaturedCard({
 // VIDEO CARD — cinematic, visually distinct from written cards
 // ════════════════════════════════════════════════════════════════════════════
 function VideoCard({
-  story, index, catLabel, catColor, t,
+  story, index, catLabel, catColor, t, locale,
 }: {
   story: Story;
   index: number;
   catLabel: string;
   catColor: { text: string; border: string; bg: string };
   t: (key: string) => string;
+  locale: string;
 }) {
   return (
     <motion.div
@@ -206,7 +209,7 @@ function VideoCard({
       transition={{ duration: 0.8, delay: index * 0.08, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] }}
       className="h-full"
     >
-      <Link href={`/verborgen-gevechten/${story.slug}`} className="group block h-full">
+      <Link href={localePath(`/verborgen-gevechten/${story.slug}`, locale)} className="group block h-full">
         <div
           className="relative rounded-2xl overflow-hidden h-full flex flex-col transition-all duration-500"
           style={{
@@ -374,7 +377,7 @@ function VideoCard({
 // WRITTEN CARD — unchanged from original design
 // ════════════════════════════════════════════════════════════════════════════
 function WrittenCard({
-  story, index, catLabel, catColor, quoteLine, t,
+  story, index, catLabel, catColor, quoteLine, t, locale,
 }: {
   story: Story;
   index: number;
@@ -382,6 +385,7 @@ function WrittenCard({
   catColor: { text: string; border: string; bg: string };
   quoteLine?: string;
   t: (key: string) => string;
+  locale: string;
 }) {
   return (
     <motion.div
@@ -392,7 +396,7 @@ function WrittenCard({
       className="h-full"
     >
       <TiltCard className="h-full">
-        <Link href={`/verborgen-gevechten/${story.slug}`} className="group block h-full">
+        <Link href={localePath(`/verborgen-gevechten/${story.slug}`, locale)} className="group block h-full">
           <div
             className="relative rounded-2xl overflow-hidden border border-white/6 group-hover:border-white/12 h-full flex flex-col transition-all duration-500"
             style={{ background: 'linear-gradient(160deg, rgba(13,16,23,0.95) 0%, rgba(8,10,14,1) 100%)' }}

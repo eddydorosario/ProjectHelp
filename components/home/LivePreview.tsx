@@ -9,9 +9,10 @@ import GlowButton from '@/components/ui/GlowButton';
 import { fadeInUp, staggerContainer, viewportOnce } from '@/lib/animations';
 import { Radio, Clock, ArrowRight } from 'lucide-react';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
+import { localePath } from '@/lib/i18n/config';
 
 export default function LivePreview() {
-  const { t } = usePublicLocale();
+  const { t, locale } = usePublicLocale();
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, viewportOnce);
 
@@ -75,7 +76,7 @@ export default function LivePreview() {
                   </div>
                 </div>
 
-                <GlowButton href="/live" variant="ghost" size="sm">
+                <GlowButton href={localePath('/live', locale)} variant="ghost" size="sm">
                   {t('livePreview.cta')}
                   <ArrowRight className="w-4 h-4" />
                 </GlowButton>

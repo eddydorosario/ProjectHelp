@@ -8,6 +8,7 @@ import AppLayout from '@/components/layout/AppLayout';
 import PageWrapper from '@/components/layout/PageWrapper';
 import { supabase } from '@/lib/supabase';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
+import { localePath } from '@/lib/i18n/config';
 import { fadeInUp, staggerContainer, viewportOnce } from '@/lib/animations';
 import {
   Calendar, MapPin, Clock, Users, ArrowLeft, ExternalLink,
@@ -122,7 +123,7 @@ function GalleryLightbox({ images, initial, onClose }: { images: string[]; initi
 
 export default function WorkshopDetailPage() {
   const { slug } = useParams<{ slug: string }>();
-  const { t, organizationId } = usePublicLocale();
+  const { t, organizationId, locale } = usePublicLocale();
   const [workshop, setWorkshop]         = useState<Workshop | null>(null);
   const [related, setRelated]           = useState<Workshop[]>([]);
   const [loading, setLoading]           = useState(true);
@@ -181,7 +182,7 @@ export default function WorkshopDetailPage() {
           <div className="min-h-[80vh] flex items-center justify-center px-5">
             <div className="text-center max-w-sm">
               <p className="text-white/30 font-body text-sm mb-6">{t('workshopDetail.notFound')}</p>
-              <Link href="/groei" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-white/10 text-white/50 text-sm hover:text-white hover:border-white/20 transition-all">
+              <Link href={localePath('/groei', locale)} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-white/10 text-white/50 text-sm hover:text-white hover:border-white/20 transition-all">
                 <ArrowLeft className="w-4 h-4" />{t('workshopDetail.backToWorkshops')}
               </Link>
             </div>
@@ -230,7 +231,7 @@ export default function WorkshopDetailPage() {
           >
             <motion.div variants={staggerContainer} initial="hidden" animate="visible">
               <motion.div variants={fadeInUp}>
-                <Link href="/groei" className="inline-flex items-center gap-1.5 text-xs text-white/38 hover:text-white/70 font-body mb-6 transition-colors group">
+                <Link href={localePath('/groei', locale)} className="inline-flex items-center gap-1.5 text-xs text-white/38 hover:text-white/70 font-body mb-6 transition-colors group">
                   <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
                   {t('workshopDetail.allWorkshops')}
                 </Link>
@@ -535,7 +536,7 @@ export default function WorkshopDetailPage() {
                   </a>
                 ) : (
                   <Link
-                    href="/contact"
+                    href={localePath('/contact', locale)}
                     className="flex items-center justify-center gap-2 w-full py-3 px-5 rounded-xl bg-gradient-to-r from-teal-700 to-teal-600 hover:from-teal-600 hover:to-teal-500 text-white text-sm font-semibold transition-all"
                   >
                     {workshop.cta_text || t('workshopDetail.ctaButton')}
@@ -555,7 +556,7 @@ export default function WorkshopDetailPage() {
               <motion.div variants={staggerContainer} className="grid grid-cols-1 sm:grid-cols-3 gap-5">
                 {related.map((w) => (
                   <motion.div key={w.id} variants={fadeInUp}>
-                    <Link href={`/workshops/${w.slug}`} className="group block rounded-2xl overflow-hidden border border-white/7 bg-white/[0.02] hover:border-teal-500/20 transition-all duration-300 hover:bg-white/[0.04]">
+                    <Link href={localePath(`/workshops/${w.slug}`, locale)} className="group block rounded-2xl overflow-hidden border border-white/7 bg-white/[0.02] hover:border-teal-500/20 transition-all duration-300 hover:bg-white/[0.04]">
                       {w.cover_image ? (
                         <div className="relative overflow-hidden aspect-[16/9]">
                           <img src={w.cover_image} alt={w.title} className="w-full h-full object-cover opacity-45 group-hover:opacity-65 group-hover:scale-[1.03] transition-all duration-500" />
@@ -612,14 +613,14 @@ export default function WorkshopDetailPage() {
                 </motion.p>
                 <motion.div variants={fadeInUp} className="flex flex-col sm:flex-row items-center justify-center gap-3">
                   <Link
-                    href="/contact"
+                    href={localePath('/contact', locale)}
                     className="flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-teal-700 to-teal-600 hover:from-teal-600 hover:to-teal-500 text-white text-sm font-semibold transition-all"
                   >
                     <MessageCircle className="w-4 h-4" />
                     {t('workshopDetail.bottomCtaPrimary')}
                   </Link>
                   <Link
-                    href="/groei"
+                    href={localePath('/groei', locale)}
                     className="flex items-center gap-2 px-6 py-3 rounded-xl border border-white/10 text-white/55 text-sm hover:text-white hover:border-white/20 transition-all"
                   >
                     {t('workshopDetail.bottomCtaSecondary')}
@@ -632,7 +633,7 @@ export default function WorkshopDetailPage() {
 
           {/* ── Back link ── */}
           <motion.div variants={fadeInUp} initial="hidden" whileInView="visible" viewport={viewportOnce}>
-            <Link href="/groei" className="inline-flex items-center gap-2 text-sm text-white/30 hover:text-white/65 font-body transition-colors group">
+            <Link href={localePath('/groei', locale)} className="inline-flex items-center gap-2 text-sm text-white/30 hover:text-white/65 font-body transition-colors group">
               <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
               {t('workshopDetail.backToAll')}
             </Link>

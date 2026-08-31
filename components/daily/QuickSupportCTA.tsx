@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { viewportOnce, staggerContainer, fadeInUp } from '@/lib/animations';
 import SupportModal from '@/components/support/SupportModal';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
+import { localePath } from '@/lib/i18n/config';
 
 type EntryColor = 'ember' | 'ocean' | 'emerald';
 
@@ -50,7 +51,7 @@ const colorBorder: Record<EntryColor, string> = {
 };
 
 export default function QuickSupportCTA() {
-  const { t } = usePublicLocale();
+  const { t, locale } = usePublicLocale();
   const [modalOpen, setModalOpen] = useState(false);
 
   return (
@@ -124,7 +125,7 @@ export default function QuickSupportCTA() {
                       {inner}
                     </button>
                   ) : (
-                    <Link href={entry.action} className="group block h-full">
+                    <Link href={localePath(entry.action, locale)} className="group block h-full">
                       {inner}
                     </Link>
                   )}

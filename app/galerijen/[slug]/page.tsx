@@ -8,6 +8,7 @@ import Image from 'next/image';
 import AppLayout from '@/components/layout/AppLayout';
 import { supabase } from '@/lib/supabase';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
+import { localePath } from '@/lib/i18n/config';
 import { staggerContainer, fadeInUp, viewportOnce } from '@/lib/animations';
 import { ArrowLeft, X, ChevronLeft, ChevronRight, Play, Images, ZoomIn } from 'lucide-react';
 
@@ -181,7 +182,7 @@ function Lightbox({
 export default function GalerijenDetailPage() {
   const params = useParams();
   const slug = params?.slug as string;
-  const { t, organizationId } = usePublicLocale();
+  const { t, organizationId, locale } = usePublicLocale();
 
   const [album, setAlbum] = useState<Album | null>(null);
   const [media, setMedia] = useState<MediaItem[]>([]);
@@ -246,7 +247,7 @@ export default function GalerijenDetailPage() {
       <AppLayout>
         <div className="min-h-screen flex flex-col items-center justify-center gap-4">
           <p className="text-white/40 font-body">{t('gallery.notFound')}</p>
-          <Link href="/galerijen" className="text-teal-400 font-body text-sm hover:text-teal-300 transition-colors">
+          <Link href={localePath('/galerijen', locale)} className="text-teal-400 font-body text-sm hover:text-teal-300 transition-colors">
             {t('gallery.backToGalleries')}
           </Link>
         </div>
@@ -297,7 +298,7 @@ export default function GalerijenDetailPage() {
 
         {/* Back nav */}
         <div className="absolute top-0 left-0 right-0 z-30 pt-24 px-5 sm:px-10">
-          <Link href="/galerijen" className="inline-flex items-center gap-2 text-white/40 hover:text-white/80 text-sm font-body transition-colors duration-200 group">
+          <Link href={localePath('/galerijen', locale)} className="inline-flex items-center gap-2 text-white/40 hover:text-white/80 text-sm font-body transition-colors duration-200 group">
             <motion.span className="inline-flex" whileHover={{ x: -3 }} transition={{ duration: 0.2 }}>
               <ArrowLeft className="w-4 h-4" />
             </motion.span>
@@ -472,7 +473,7 @@ export default function GalerijenDetailPage() {
                   viewport={viewportOnce}
                   transition={{ duration: 0.6, delay: i * 0.08, ease: [0.22, 1, 0.36, 1] }}
                 >
-                  <Link href={`/galerijen/${rel.slug}`} className="group block relative rounded-xl overflow-hidden bg-white/[0.025] border border-white/6 hover:border-white/12 transition-all duration-500" style={{ aspectRatio: '4/3' }}>
+                  <Link href={localePath(`/galerijen/${rel.slug}`, locale)} className="group block relative rounded-xl overflow-hidden bg-white/[0.025] border border-white/6 hover:border-white/12 transition-all duration-500" style={{ aspectRatio: '4/3' }}>
                     {rel.cover_image ? (
                       <Image
                         src={rel.cover_image}

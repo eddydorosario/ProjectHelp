@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import AppLayout from '@/components/layout/AppLayout';
 import { supabase } from '@/lib/supabase';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
+import { localePath } from '@/lib/i18n/config';
 import { sanitizeRichText } from '@/lib/sanitize-html';
 import {
   CalendarDays, MapPin, Users, ArrowLeft, ExternalLink,
@@ -158,9 +159,9 @@ function BadgeStrip({ event, spotsLeft, t }: { event: EventFull; spotsLeft: numb
 
 // ─── Share section ───────────────────────────────────────────────
 
-function ShareSection({ title, slug, t }: { title: string; slug: string; t: (key: string) => string }) {
+function ShareSection({ title, slug, t, locale }: { title: string; slug: string; t: (key: string) => string; locale: string }) {
   const [copied, setCopied] = useState(false);
-  const url = typeof window !== 'undefined' ? `${window.location.origin}/events/${slug}` : `/events/${slug}`;
+  const url = typeof window !== 'undefined' ? `${window.location.origin}${localePath(`/events/${slug}`, locale)}` : `${localePath(`/events/${slug}`, locale)}`;
   const waUrl = `https://wa.me/?text=${encodeURIComponent(`${title} — ${url}`)}`;
   const twUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(url)}`;
 
@@ -318,9 +319,9 @@ function ReservationForm({ eventId, eventTitle, spotsLeft, onSuccess, t }: {
 
 // ─── Sidebar ─────────────────────────────────────────────────────
 
-function EventSidebar({ event, registrationCount, spotsLeft, isFull, onRegistrationSuccess, t }: {
+function EventSidebar({ event, registrationCount, spotsLeft, isFull, onRegistrationSuccess, t, locale }: {
   event: EventFull; registrationCount: number; spotsLeft: number | null;
-  isFull: boolean; onRegistrationSuccess: () => void; t: (key: string) => string;
+  isFull: boolean; onRegistrationSuccess: () => void; t: (key: string) => string; locale: string;
 }) {
   const pct = event.max_participants != null && event.max_participants > 0
     ? Math.min(100, Math.round((registrationCount / event.max_participants) * 100)) : 0;
@@ -442,7 +443,7 @@ function EventSidebar({ event, registrationCount, spotsLeft, isFull, onRegistrat
 
       {/* Share */}
       <motion.div initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={viewportOnce} transition={{ duration: 0.45, delay: 0.08 }}>
-        <ShareSection title={event.title} slug={event.slug} t={t} />
+        <ShareSection title={event.title} slug={event.slug} t={t} locale={locale} />
       </motion.div>
     </div>
   );
@@ -456,7 +457,7 @@ export default function EventDetailClient() {
   const [event, setEvent] = useState<EventFull | null | 'loading'>('loading');
   const [registrationCount, setRegistrationCount] = useState(0);
   const [notFound404, setNotFound404] = useState(false);
-  const { organizationId, t } = usePublicLocale();
+  const { organizationId, t, locale } = usePublicLocale();
 
   const loadCounts = useCallback(async (id: string) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -486,7 +487,7 @@ export default function EventDetailClient() {
           </div>
           <h1 className="font-heading font-bold text-white text-2xl mb-3">{t('eventDetail.notFoundHeading')}</h1>
           <p className="text-white/40 font-body text-sm mb-8 max-w-sm">{t('eventDetail.notFoundBody')}</p>
-          <Link href="/events" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium text-white/70 border border-white/10 bg-white/[0.04] hover:bg-white/[0.07] hover:text-white transition-all duration-200">
+          <Link href={localePath('/events', locale)} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium text-white/70 border border-white/10 bg-white/[0.04] hover:bg-white/[0.07] hover:text-white transition-all duration-200">
             <ArrowLeft className="w-4 h-4" />
             {t('eventDetail.backToEvents')}
           </Link>
@@ -528,7 +529,7 @@ export default function EventDetailClient() {
 
         {/* Back nav */}
         <div className="absolute top-0 left-0 right-0 z-20 pt-24 px-5 sm:px-10">
-          <Link href="/events" className="inline-flex items-center gap-2 text-white/50 hover:text-white/90 text-sm font-body transition-colors duration-200 group">
+          <Link href={localePath('/events', locale)} className="inline-flex items-center gap-2 text-white/50 hover:text-white/90 text-sm font-body transition-colors duration-200 group">
             <motion.span className="inline-flex" whileHover={{ x: -3 }} transition={{ duration: 0.2 }}>
               <ArrowLeft className="w-4 h-4" />
             </motion.span>
@@ -639,7 +640,7 @@ export default function EventDetailClient() {
               {/* Mobile sidebar */}
               <div className="lg:hidden">
                 <EventSidebar event={event} registrationCount={registrationCount}
-                  spotsLeft={spotsLeft} isFull={isFull} onRegistrationSuccess={() => loadCounts(event.id)} t={t} />
+                  spotsLeft={spotsLeft} isFull={isFull} onRegistrationSuccess={() => loadCounts(event.id)} t={t} locale={locale} />
               </div>
 
               {/* Gallery */}
@@ -676,7 +677,7 @@ export default function EventDetailClient() {
             <div className="hidden lg:block">
               <div className="lg:sticky lg:top-28">
                 <EventSidebar event={event} registrationCount={registrationCount}
-                  spotsLeft={spotsLeft} isFull={isFull} onRegistrationSuccess={() => loadCounts(event.id)} t={t} />
+                  spotsLeft={spotsLeft} isFull={isFull} onRegistrationSuccess={() => loadCounts(event.id)} t={t} locale={locale} />
               </div>
             </div>
           </div>

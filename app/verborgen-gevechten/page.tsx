@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase';
 import type { Story, StoryCategory } from '@/lib/types';
 import { staggerContainer, fadeInUp, viewportOnce } from '@/lib/animations';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
+import { localePath } from '@/lib/i18n/config';
 
 const ALL_CATEGORIES: StoryCategory[] = [
   'loneliness', 'pressure', 'identity', 'family', 'social_media', 'hope', 'stress', 'growth',
@@ -19,7 +20,7 @@ export default function HiddenBattlesPage() {
   const [activeCategory, setActiveCategory] = useState<StoryCategory | null>(null);
   const [allStories, setAllStories] = useState<Story[]>([]);
   const [loading, setLoading] = useState(true);
-  const { organizationId, t } = usePublicLocale();
+  const { organizationId, t, locale } = usePublicLocale();
 
   const heroRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
@@ -303,7 +304,7 @@ export default function HiddenBattlesPage() {
               {t('stories.cta.tagline')}
             </p>
             <motion.a
-              href="/contact"
+              href={localePath('/contact', locale)}
               className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-ember-600 to-ember-500 hover:from-ember-500 hover:to-ember-400 shadow-lg shadow-ember-900/30 transition-all duration-300"
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.98 }}

@@ -9,7 +9,7 @@ import { staggerContainer, fadeInUp, viewportOnce } from '@/lib/animations';
 import { CalendarDays, MapPin, ArrowRight, Users, Ticket } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
-import { LOCALE_LANG_TAG } from '@/lib/i18n/config';
+import { LOCALE_LANG_TAG, localePath } from '@/lib/i18n/config';
 
 interface EventRow {
   id: string;
@@ -58,12 +58,13 @@ const EVENT_TYPE_KEYS: Record<string, string> = {
   meetup: 'eventsPreview.typeMeetup',
 };
 
-function EventCard({ event, registrationCount, labels, langTag, t }: {
+function EventCard({ event, registrationCount, labels, langTag, t, locale }: {
   event: EventRow;
   registrationCount: number;
   labels: EventCardLabels;
   langTag: string;
   t: (key: string) => string;
+  locale: string;
 }) {
   const spots = event.max_participants != null ? event.max_participants - registrationCount : null;
   const isFull = spots !== null && spots <= 0;
@@ -71,7 +72,7 @@ function EventCard({ event, registrationCount, labels, langTag, t }: {
   const isFree = !event.price_cents || event.price_cents === 0;
 
   return (
-    <Link href={`/events/${event.slug}`} className="group block h-full">
+    <Link href={localePath(`/events/${event.slug}`, locale)} className="group block h-full">
       <div className="relative h-full rounded-2xl overflow-hidden border border-white/6 hover:border-ember-500/20 transition-all duration-500 flex flex-col"
         style={{ background: 'linear-gradient(160deg, rgba(12,14,22,0.98) 0%, rgba(8,10,17,1) 100%)' }}
       >
@@ -256,7 +257,7 @@ export default function EventsPreview() {
             </span>
           </motion.h2>
           <motion.div variants={fadeInUp}>
-            <Link href="/events" className="inline-flex items-center gap-2 text-sm font-medium text-ember-400/70 hover:text-ember-300 transition-colors group">
+            <Link href={localePath('/events', locale)} className="inline-flex items-center gap-2 text-sm font-medium text-ember-400/70 hover:text-ember-300 transition-colors group">
               {t('home.events.viewAll')}
               <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
             </Link>
@@ -276,7 +277,7 @@ export default function EventsPreview() {
         >
           {events.map(ev => (
             <motion.div key={ev.id} variants={fadeInUp}>
-              <EventCard event={ev} registrationCount={regCounts[ev.id] ?? 0} labels={cardLabels} langTag={langTag} t={t} />
+              <EventCard event={ev} registrationCount={regCounts[ev.id] ?? 0} labels={cardLabels} langTag={langTag} t={t} locale={locale} />
             </motion.div>
           ))}
         </motion.div>
@@ -284,7 +285,7 @@ export default function EventsPreview() {
 
       {/* Bottom CTA */}
       <motion.div variants={fadeInUp} initial="hidden" whileInView="visible" viewport={viewportOnce} className="mt-8 flex justify-center">
-        <Link href="/events"
+        <Link href={localePath('/events', locale)}
           className="group inline-flex items-center gap-2.5 px-6 py-3 rounded-xl border border-white/8 bg-white/[0.03] text-white/50 hover:text-white/80 hover:border-ember-500/25 hover:bg-ember-500/5 text-sm font-body transition-all duration-300"
         >
           <Ticket className="w-4 h-4" />

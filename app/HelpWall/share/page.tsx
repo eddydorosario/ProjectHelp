@@ -11,6 +11,7 @@ import {
 import AppLayout from '@/components/layout/AppLayout';
 import { supabase } from '@/lib/supabase';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
+import { localePath } from '@/lib/i18n/config';
 
 // ─── Types ─────────────────────────────────────────────────────
 
@@ -243,7 +244,7 @@ const inputCls = (err?: string) =>
 // ─── Main page ──────────────────────────────────────────────────
 
 export default function HelpWallSharePage() {
-  const { t } = usePublicLocale();
+  const { t, locale } = usePublicLocale();
   const [form, setForm] = useState<FormState>(EMPTY);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -336,7 +337,7 @@ export default function HelpWallSharePage() {
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Link
-                href="/HelpWall"
+                href={localePath('/HelpWall', locale)}
                 className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-help-600 hover:bg-help-500 text-white font-body text-sm font-medium transition-all hover:shadow-[0_0_20px_rgba(255,209,0,0.18)]"
               >
                 <Heart className="w-4 h-4" />
@@ -367,7 +368,7 @@ export default function HelpWallSharePage() {
           {/* Back */}
           <motion.div initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4 }}>
             <Link
-              href="/HelpWall"
+              href={localePath('/HelpWall', locale)}
               className="inline-flex items-center gap-1.5 text-white/28 hover:text-white/65 font-body text-sm transition-colors mb-8"
             >
               <ArrowLeft className="w-3.5 h-3.5" />

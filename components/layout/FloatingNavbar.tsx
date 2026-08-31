@@ -11,21 +11,22 @@ import { useSiteModules } from '@/lib/site-modules';
 import LanguageSwitcher from './LanguageSwitcher';
 import { useLocale } from '@/lib/i18n/context';
 import { localePath, parseLocaleFromPath } from '@/lib/i18n/config';
+import { localizedPath, type RouteId } from '@/lib/i18n/routes';
 import { t } from '@/lib/i18n';
 
 // Each nav item maps to the module slug that controls its visibility.
 // Items without a moduleSlug are always shown.
 const ALL_NAV_LINKS = [
-  { path: '/',                    labelKey: 'nav.home',          moduleSlug: null },
-  { path: '/over-project-help',   labelKey: 'nav.about',         moduleSlug: null },
-  { path: '/verborgen-gevechten', labelKey: 'nav.stories',       moduleSlug: 'hidden_battles' },
-  { path: '/video-verhalen',      labelKey: 'nav.videoStories',  moduleSlug: 'video_verhalen' },
-  { path: '/dagelijks',           labelKey: 'nav.daily',         moduleSlug: 'dagelijkse_steun' },
-  { path: '/HelpWall',            labelKey: 'nav.helpwall',      moduleSlug: 'help_wall' },
-  { path: '/events',              labelKey: 'nav.events',        moduleSlug: null },
-  { path: '/groei',               labelKey: 'nav.workshops',     moduleSlug: 'workshops' },
-  { path: '/galerijen',           labelKey: 'nav.gallery',       moduleSlug: 'galerijen' },
-  { path: '/live',                labelKey: 'nav.live',          moduleSlug: 'live' },
+  { routeId: 'home' as RouteId,          labelKey: 'nav.home',          moduleSlug: null },
+  { routeId: 'about' as RouteId,         labelKey: 'nav.about',         moduleSlug: null },
+  { routeId: 'hiddenBattles' as RouteId, labelKey: 'nav.stories',       moduleSlug: 'hidden_battles' },
+  { routeId: 'videoStories' as RouteId, labelKey: 'nav.videoStories',  moduleSlug: 'video_verhalen' },
+  { routeId: 'dailySupport' as RouteId,  labelKey: 'nav.daily',         moduleSlug: 'dagelijkse_steun' },
+  { routeId: 'helpWall' as RouteId,      labelKey: 'nav.helpwall',      moduleSlug: 'help_wall' },
+  { routeId: 'events' as RouteId,        labelKey: 'nav.events',        moduleSlug: null },
+  { routeId: 'workshops' as RouteId,     labelKey: 'nav.workshops',     moduleSlug: 'workshops' },
+  { routeId: 'galleries' as RouteId,      labelKey: 'nav.gallery',       moduleSlug: 'galerijen' },
+  { routeId: 'live' as RouteId,          labelKey: 'nav.live',          moduleSlug: 'live' },
 ] as const;
 
 const NAV_FALLBACK: Record<string, string> = {
@@ -60,7 +61,7 @@ export default function FloatingNavbar() {
 
   useEffect(() => { setMobileOpen(false); }, [pathname]);
 
-  if (pathname === '/praat') return null;
+  if (pathname === '/praat' || pathname === '/conversar') return null;
 
   const visibleLinks = ALL_NAV_LINKS.filter(link =>
     link.moduleSlug === null || isEnabled(link.moduleSlug)
@@ -89,7 +90,7 @@ export default function FloatingNavbar() {
         >
           <div className="flex items-center justify-between">
             {/* Logo */}
-            <Link href={localePath('/', locale)} className="flex items-center group">
+            <Link href={localePath(localizedPath('home', locale), locale)} className="flex items-center group">
               <motion.div whileHover={{ scale: 1.05 }} transition={{ duration: 0.25 }}>
                 <Image
                   src="/HELP_LOGO_geel.png"
@@ -105,13 +106,14 @@ export default function FloatingNavbar() {
             {/* Desktop links */}
             <div className="hidden md:flex items-center gap-1">
               {visibleLinks.map((link) => {
-                const href = localePath(link.path, locale);
-                const active = link.path === '/'
+                const linkPath = localizedPath(link.routeId, locale);
+                const href = localePath(linkPath, locale);
+                const active = link.routeId === 'home'
                   ? currentPath === '/'
-                  : currentPath.startsWith(link.path);
+                  : currentPath.startsWith(linkPath);
                 return (
                   <Link
-                    key={`${link.path}-${link.labelKey}`}
+                    key={`${link.routeId}-${link.labelKey}`}
                     href={href}
                     className={`
                       relative px-3 py-1.5 text-sm font-medium rounded-lg transition-colors duration-200
@@ -186,13 +188,14 @@ export default function FloatingNavbar() {
 
               <nav className="flex flex-col gap-1 flex-1">
                 {visibleLinks.map((link, i) => {
-                  const href = localePath(link.path, locale);
-                  const active = link.path === '/'
+                  const linkPath = localizedPath(link.routeId, locale);
+                  const href = localePath(linkPath, locale);
+                  const active = link.routeId === 'home'
                     ? currentPath === '/'
-                    : currentPath.startsWith(link.path);
+                    : currentPath.startsWith(linkPath);
                   return (
                     <motion.div
-                      key={`${link.path}-${link.labelKey}`}
+                      key={`${link.routeId}-${link.labelKey}`}
                       initial={{ opacity: 0, x: 20 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: i * 0.06, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}

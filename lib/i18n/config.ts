@@ -112,9 +112,17 @@ export function parseLocaleFromPath(pathname: string): { locale: Locale; path: s
  * Build a localised href.
  * Dutch (default) → no prefix: /workshops
  * French → /fr/workshops
+ *
+ * If the path matches a known route in the route registry, the slug is
+ * translated to the target locale's slug before prefixing.
  */
 export function localePath(path: string, locale: Locale): string {
   const clean = path.startsWith('/') ? path : `/${path}`;
   if (locale === DEFAULT_LOCALE) return clean;
-  return `/${locale}${clean === '/' ? '' : clean}`;
+
+  // Lazy import to avoid circular dependency at module load time
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { localizePath } = require('./routes') as typeof import('./routes');
+  const localized = localizePath(clean, locale);
+  return `/${locale}${localized === '/' ? '' : localized}`;
 }

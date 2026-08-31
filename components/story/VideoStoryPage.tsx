@@ -13,6 +13,7 @@ import SupportCTA from './SupportCTA';
 import SupportTrigger from '@/components/support/SupportTrigger';
 import { staggerContainer, fadeInUp, viewportOnce } from '@/lib/animations';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
+import { localePath } from '@/lib/i18n/config';
 
 interface VideoStoryPageProps {
   story: Story;
@@ -25,7 +26,7 @@ function formatDuration(seconds: number): string {
 }
 
 export default function VideoStoryPage({ story }: VideoStoryPageProps) {
-  const { t } = usePublicLocale();
+  const { t, locale } = usePublicLocale();
   const heroRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
   const heroY       = useTransform(scrollYProgress, [0, 1], ['0%', '25%']);
@@ -86,7 +87,7 @@ export default function VideoStoryPage({ story }: VideoStoryPageProps) {
 
         {/* Back nav */}
         <div className="absolute top-0 left-0 right-0 z-30 pt-24 pb-4 px-5 sm:px-10">
-          <Link href="/video-verhalen" className="inline-flex items-center gap-2 text-white/40 hover:text-white/80 text-sm font-body transition-colors duration-200 group">
+          <Link href={localePath('/video-verhalen', locale)} className="inline-flex items-center gap-2 text-white/40 hover:text-white/80 text-sm font-body transition-colors duration-200 group">
             <motion.span className="inline-flex" whileHover={{ x: -3 }} transition={{ duration: 0.2 }}>
               <ArrowLeft className="w-4 h-4" />
             </motion.span>

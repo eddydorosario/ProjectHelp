@@ -8,12 +8,13 @@ import { staggerContainer, fadeInUp, viewportOnce } from '@/lib/animations';
 import { MessageCircle, Shield, Heart } from 'lucide-react';
 import SupportModal from '@/components/support/SupportModal';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
+import { localePath } from '@/lib/i18n/config';
 
 export default function ContactCTA() {
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, viewportOnce);
   const [modalOpen, setModalOpen] = useState(false);
-  const { t } = usePublicLocale();
+  const { t, locale } = usePublicLocale();
 
   const assurances = [
     { icon: Shield, text: t('home.contactCta.assurance1') },
@@ -87,7 +88,7 @@ export default function ContactCTA() {
                 <MessageCircle className="w-5 h-5" />
                 {t('home.contactCta.ctaPrimary')}
               </GlowButton>
-              <GlowButton href="/verborgen-gevechten" variant="ghost" size="lg">
+              <GlowButton href={localePath('/verborgen-gevechten', locale)} variant="ghost" size="lg">
                 {t('home.contactCta.ctaSecondary')}
               </GlowButton>
             </motion.div>

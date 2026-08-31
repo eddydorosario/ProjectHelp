@@ -9,7 +9,7 @@ import { Calendar, MapPin, ArrowRight, GalleryHorizontal } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useSiteModules } from '@/lib/site-modules';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
-import { LOCALE_LANG_TAG } from '@/lib/i18n/config';
+import { LOCALE_LANG_TAG, localePath } from '@/lib/i18n/config';
 
 interface WorkshopRow {
   id: string;
@@ -109,7 +109,7 @@ export default function WorkshopPreview() {
           </motion.h2>
           <motion.div variants={fadeInUp}>
             <Link
-              href="/groei"
+              href={localePath('/groei', locale)}
               className="inline-flex items-center gap-2 text-sm font-medium text-teal-400/80 hover:text-teal-300 transition-colors group"
             >
               {t('home.workshops.viewAll')}
@@ -137,7 +137,7 @@ export default function WorkshopPreview() {
                 location={ws.location}
                 category={ws.category}
                 image={ws.image}
-                href="/groei"
+                href={localePath('/groei', locale)}
                 featuredLabel={t('home.workshops.featured')}
               />
             </motion.div>
@@ -160,7 +160,7 @@ export default function WorkshopPreview() {
                 location={ws.location ?? undefined}
                 category={ws.category ?? undefined}
                 image={ws.cover_image ?? undefined}
-                href={`/workshops/${ws.slug}`}
+                href={localePath(`/workshops/${ws.slug}`, locale)}
                 featured={ws.featured}
                 featuredLabel={t('home.workshops.featured')}
               />

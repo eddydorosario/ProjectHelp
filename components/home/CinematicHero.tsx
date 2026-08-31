@@ -8,11 +8,12 @@ import { ArrowRight, MessageCircle } from 'lucide-react';
 import { staggerContainer, cinematicReveal } from '@/lib/animations';
 import SupportModal from '@/components/support/SupportModal';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
+import { localePath } from '@/lib/i18n/config';
 
 export default function CinematicHero() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [modalOpen, setModalOpen] = useState(false);
-  const { t } = usePublicLocale();
+  const { t, locale } = usePublicLocale();
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -144,7 +145,7 @@ export default function CinematicHero() {
             </motion.button>
 
             <Link
-              href="/verborgen-gevechten"
+              href={localePath('/verborgen-gevechten', locale)}
               className="
                 inline-flex items-center gap-2 px-8 py-4 rounded-2xl text-base font-medium text-white/75
                 glass border border-white/10 hover:border-white/20 hover:text-white

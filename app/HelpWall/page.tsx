@@ -7,6 +7,7 @@ import { Heart, Plus, ChevronDown, X, Feather } from 'lucide-react';
 import Link from 'next/link';
 import AppLayout from '@/components/layout/AppLayout';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
+import { localePath } from '@/lib/i18n/config';
 import type { HelpWallPost } from '@/lib/types';
 import { HelpWallBackground } from '@/components/helpwall/HelpWallBackground';
 import { HelpWallStats } from '@/components/helpwall/HelpWallStats';
@@ -36,7 +37,7 @@ function HeroAurora() {
   );
 }
 
-function EncourageCTA({ labels, onDismiss }: { labels: { heading: string; body: string; cta: string; later: string }; onDismiss: () => void }) {
+function EncourageCTA({ labels, onDismiss, locale }: { labels: { heading: string; body: string; cta: string; later: string }; onDismiss: () => void; locale: string }) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 24, scale: 0.96 }}
@@ -68,7 +69,7 @@ function EncourageCTA({ labels, onDismiss }: { labels: { heading: string; body: 
         <h3 className="font-heading font-semibold text-lg text-white/90 mb-2 leading-snug">{labels.heading}</h3>
         <p className="text-sm text-white/45 font-body leading-relaxed mb-5">{labels.body}</p>
         <Link
-          href="/HelpWall/share"
+          href={localePath('/HelpWall/share', locale)}
           className="inline-flex w-full sm:w-auto items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-help-600 hover:bg-help-500 text-white font-body font-medium text-sm transition-all duration-200 hover:shadow-[0_0_30px_rgba(255,209,0,0.25)] active:scale-95"
         >
           <Plus className="w-4 h-4" />
@@ -137,7 +138,7 @@ export default function HelpWallPage() {
     if (!openPost || shareLockRef.current) return;
     shareLockRef.current = true;
 
-    const cardUrl = `${window.location.origin}/HelpWall?card=${openPost.id}`;
+    const cardUrl = `${window.location.origin}${localePath('/HelpWall', locale)}?card=${openPost.id}`;
     const shareText = `“${openPost.message}”\n\n— Project HELP\n${cardUrl}`;
 
     try {
@@ -171,7 +172,7 @@ export default function HelpWallPage() {
 
     // Remove ?card= query param cleanly without reloading
     if (searchParams.get('card')) {
-      router.replace('/HelpWall', { scroll: false });
+      router.replace(localePath('/HelpWall', locale), { scroll: false });
     }
 
     if (hasClosedCard.current) return;
@@ -262,7 +263,7 @@ export default function HelpWallPage() {
             className="flex flex-wrap items-center justify-center gap-3"
           >
             <Link
-              href="/HelpWall/share"
+              href={localePath('/HelpWall/share', locale)}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-help-600 hover:bg-help-500 text-white font-body font-medium text-sm transition-all duration-200 hover:shadow-[0_0_40px_rgba(255,209,0,0.3)] active:scale-95"
             >
               <Plus className="w-4 h-4" />
@@ -352,6 +353,7 @@ export default function HelpWallPage() {
               later: t('helpwall.encourage.later'),
             }}
             onDismiss={() => setShowEncourage(false)}
+            locale={locale}
           />
         )}
       </AnimatePresence>

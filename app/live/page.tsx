@@ -8,10 +8,11 @@ import { Radio, ArrowLeft, Bell } from 'lucide-react';
 import { useSiteModules } from '@/lib/site-modules';
 import { fadeInUp, staggerContainer } from '@/lib/animations';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
+import { localePath } from '@/lib/i18n/config';
 
 export default function LivePage() {
   const { isEnabled, loading } = useSiteModules();
-  const { t } = usePublicLocale();
+  const { t, locale } = usePublicLocale();
 
   // If modules haven't loaded yet, show nothing to avoid flash
   if (loading) return null;
@@ -61,7 +62,7 @@ export default function LivePage() {
                     {t('live.back')}
                   </Link>
                   <Link
-                    href="/contact"
+                    href={localePath('/contact', locale)}
                     className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-ember-600 to-ember-500 hover:from-ember-500 hover:to-ember-400 transition-all"
                   >
                     <Bell className="w-4 h-4" />

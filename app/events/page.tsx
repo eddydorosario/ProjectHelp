@@ -9,6 +9,7 @@ import { supabase } from '@/lib/supabase';
 import { staggerContainer, fadeInUp, viewportOnce } from '@/lib/animations';
 import { CalendarDays, MapPin, Users, ArrowRight, Sparkles } from 'lucide-react';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
+import { localePath } from '@/lib/i18n/config';
 
 interface Event {
   id: string;
@@ -41,8 +42,8 @@ function formatTime(iso: string | null) {
   } catch { return null; }
 }
 
-function EventCard({ event, index, registrationCounts }: {
-  event: Event; index: number; registrationCounts: Record<string, number>;
+function EventCard({ event, index, registrationCounts, locale }: {
+  event: Event; index: number; registrationCounts: Record<string, number>; locale: string;
 }) {
   const taken = registrationCounts[event.id] ?? 0;
   const spots = event.max_participants != null ? event.max_participants - taken : null;
@@ -56,7 +57,7 @@ function EventCard({ event, index, registrationCounts }: {
       viewport={viewportOnce}
       transition={{ duration: 0.55, delay: index * 0.07, ease: [0.22, 1, 0.36, 1] }}
     >
-      <Link href={`/events/${event.slug}`} className="group block h-full">
+      <Link href={localePath(`/events/${event.slug}`, locale)} className="group block h-full">
         <div className="relative h-full rounded-2xl border border-white/6 bg-white/[0.02] overflow-hidden hover:border-white/12 transition-all duration-500 flex flex-col">
 
           {/* Cover image */}
@@ -159,7 +160,7 @@ export default function EventsPage() {
   const [events, setEvents] = useState<Event[]>([]);
   const [registrationCounts, setRegistrationCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
-  const { organizationId } = usePublicLocale();
+  const { organizationId, locale } = usePublicLocale();
 
   useEffect(() => {
     (async () => {
@@ -259,7 +260,7 @@ export default function EventsPage() {
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     {featured.map((e, i) => (
-                      <EventCard key={e.id} event={e} index={i} registrationCounts={registrationCounts} />
+                      <EventCard key={e.id} event={e} index={i} registrationCounts={registrationCounts} locale={locale} />
                     ))}
                   </div>
                 </div>
@@ -276,7 +277,7 @@ export default function EventsPage() {
                   )}
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                     {regular.map((e, i) => (
-                      <EventCard key={e.id} event={e} index={i} registrationCounts={registrationCounts} />
+                      <EventCard key={e.id} event={e} index={i} registrationCounts={registrationCounts} locale={locale} />
                     ))}
                   </div>
                 </div>

@@ -11,7 +11,7 @@ import GlowButton from '@/components/ui/GlowButton';
 import { staggerContainer, fadeInUp, viewportOnce } from '@/lib/animations';
 import { useWebsiteContent, cms, type ContentMap } from '@/lib/use-website-content';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
-import type { Locale } from '@/lib/i18n/config';
+import { localePath, type Locale } from '@/lib/i18n/config';
 import { ArrowRight, Users, BookOpen, Dumbbell, UserCheck, Palette, Calendar, Heart, Sparkles, Target, Shield, MessageCircle, TrendingUp, Chrome as Home, Smile, Zap } from 'lucide-react';
 
 const CMS_KEYS = [
@@ -209,11 +209,11 @@ function HeroSection({ cms: cmsData, t, locale }: { cms: ContentMap; t: TFn; loc
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: 1.1 }}
           className="flex flex-col sm:flex-row items-center justify-center gap-4"
         >
-          <GlowButton href={cms(cmsData, 'over_ons_hero', 'button_link', '/verborgen-gevechten', locale)} variant="help" size="lg">
+          <GlowButton href={cms(cmsData, 'over_ons_hero', 'button_link', localePath('/verborgen-gevechten', locale), locale)} variant="help" size="lg">
             {cms(cmsData, 'over_ons_hero', 'button_text', t('about.hero.ctaPrimary'), locale)}
             <ArrowRight className="w-4 h-4" />
           </GlowButton>
-          <GlowButton href={cms(cmsData, 'over_ons_hero', 'button_2_link', '/groei', locale)} variant="ghost" size="lg">
+          <GlowButton href={cms(cmsData, 'over_ons_hero', 'button_2_link', localePath('/groei', locale), locale)} variant="ghost" size="lg">
             {cms(cmsData, 'over_ons_hero', 'button_2_text', t('about.hero.ctaSecondary'), locale)}
           </GlowButton>
         </motion.div>
@@ -807,11 +807,11 @@ function WorkshopCTA({ cms: cmsData, t, locale }: { cms: ContentMap; t: TFn; loc
           </motion.p>
 
           <motion.div variants={fadeInUp} className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <GlowButton href={cms(cmsData, 'workshop_cta', 'button_link', '/contact', locale)} variant="help" size="lg">
+            <GlowButton href={cms(cmsData, 'workshop_cta', 'button_link', localePath('/contact', locale), locale)} variant="help" size="lg">
               <MessageCircle className="w-5 h-5" />
               {cms(cmsData, 'workshop_cta', 'button_text', t('about.workshopCta.ctaPrimary'), locale)}
             </GlowButton>
-            <GlowButton href={cms(cmsData, 'workshop_cta', 'button_2_link', '/groei', locale)} variant="ghost" size="lg">
+            <GlowButton href={cms(cmsData, 'workshop_cta', 'button_2_link', localePath('/groei', locale), locale)} variant="ghost" size="lg">
               {cms(cmsData, 'workshop_cta', 'button_2_text', t('about.workshopCta.ctaSecondary'), locale)}
               <ArrowRight className="w-4 h-4" />
             </GlowButton>

@@ -9,6 +9,7 @@ import { supabase } from '@/lib/supabase';
 import { staggerContainer, fadeInUp, viewportOnce } from '@/lib/animations';
 import { Images, Star, Filter } from 'lucide-react';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
+import { localePath } from '@/lib/i18n/config';
 
 interface Album {
   id: string;
@@ -39,7 +40,7 @@ export default function GalerijenPage() {
   const [albums, setAlbums] = useState<Album[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState('all');
-  const { t, organizationId } = usePublicLocale();
+  const { t, organizationId, locale } = usePublicLocale();
 
   useEffect(() => {
     (async () => {
@@ -131,7 +132,7 @@ export default function GalerijenPage() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.7, delay: i * 0.1, ease: [0.22, 1, 0.36, 1] }}
                 >
-                  <Link href={`/galerijen/${album.slug}`} className="group block relative rounded-2xl overflow-hidden" style={{ aspectRatio: '16/9' }}>
+                  <Link href={localePath(`/galerijen/${album.slug}`, locale)} className="group block relative rounded-2xl overflow-hidden" style={{ aspectRatio: '16/9' }}>
                     {album.cover_image ? (
                       <Image
                         src={album.cover_image}
@@ -225,7 +226,7 @@ export default function GalerijenPage() {
                     variants={fadeInUp}
                     layout
                   >
-                    <Link href={`/galerijen/${album.slug}`} className="group block relative rounded-2xl overflow-hidden bg-white/[0.025] border border-white/6 hover:border-white/12 transition-all duration-500" style={{ aspectRatio: '4/3' }}>
+                    <Link href={localePath(`/galerijen/${album.slug}`, locale)} className="group block relative rounded-2xl overflow-hidden bg-white/[0.025] border border-white/6 hover:border-white/12 transition-all duration-500" style={{ aspectRatio: '4/3' }}>
                       {album.cover_image ? (
                         <Image
                           src={album.cover_image}

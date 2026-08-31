@@ -11,6 +11,7 @@ import { CATEGORY_LABELS, CATEGORY_COLORS } from '@/lib/stories-data';
 import { Play, Clock, ArrowRight } from 'lucide-react';
 import { fadeInUp, staggerContainer, viewportOnce } from '@/lib/animations';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
+import { localePath } from '@/lib/i18n/config';
 
 function formatDuration(seconds: number): string {
   const m = Math.floor(seconds / 60);
@@ -18,7 +19,7 @@ function formatDuration(seconds: number): string {
   return s > 0 ? `${m}:${String(s).padStart(2, '0')}` : `${m} min`;
 }
 
-function VideoCard({ story, index, t }: { story: Story; index: number; t: (key: string) => string }) {
+function VideoCard({ story, index, t, locale }: { story: Story; index: number; t: (key: string) => string; locale: string }) {
   const catColor = story.category ? CATEGORY_COLORS[story.category] : CATEGORY_COLORS['loneliness'];
   const catLabel = story.category ? CATEGORY_LABELS[story.category] : (story.emotional_tag ?? '');
 
@@ -29,7 +30,7 @@ function VideoCard({ story, index, t }: { story: Story; index: number; t: (key: 
       viewport={{ once: true, margin: '-60px' }}
       transition={{ duration: 0.85, delay: index * 0.1, ease: [0.22, 1, 0.36, 1] }}
     >
-      <Link href={`/video-verhalen/${story.slug}`} className="group block">
+      <Link href={localePath(`/video-verhalen/${story.slug}`, locale)} className="group block">
         <div
           className="relative rounded-2xl overflow-hidden transition-all duration-600"
           style={{
@@ -181,7 +182,7 @@ export default function VideoVerhalenPage() {
 
   const [stories, setStories] = useState<Story[]>([]);
   const [loading, setLoading] = useState(true);
-  const { t, organizationId } = usePublicLocale();
+  const { t, organizationId, locale } = usePublicLocale();
 
   useEffect(() => {
     (async () => {
@@ -328,7 +329,7 @@ export default function VideoVerhalenPage() {
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
               {stories.map((story, i) => (
-                <VideoCard key={story.id} story={story} index={i} t={t} />
+                <VideoCard key={story.id} story={story} index={i} t={t} locale={locale} />
               ))}
             </div>
           )}
@@ -359,7 +360,7 @@ export default function VideoVerhalenPage() {
               {t('videoStories.ctaBody')}
             </p>
             <motion.a
-              href="/contact"
+              href={localePath('/contact', locale)}
               className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-ember-600 to-ember-500 hover:from-ember-500 hover:to-ember-400 shadow-lg shadow-ember-900/30 transition-all duration-300"
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.98 }}

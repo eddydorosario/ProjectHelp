@@ -8,6 +8,7 @@ import {
   LOCALES, LOCALE_SHORT, LOCALE_LABELS, LOCALE_FLAGS, DEFAULT_LOCALE,
   parseLocaleFromPath, localePath, type Locale,
 } from '@/lib/i18n/config';
+import { switchLocalePath } from '@/lib/i18n/routes';
 import { useLocale } from '@/lib/i18n/context';
 import { useLanguageSettings } from '@/lib/use-language-settings';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
@@ -43,9 +44,10 @@ export default function LanguageSwitcher({ variant = 'desktop' }: LanguageSwitch
     if (next === locale) return;
     setLocale(next);
 
-    // Build the new URL preserving the current path
-    const { path } = parseLocaleFromPath(pathname ?? '/');
-    const newHref = localePath(path, next);
+    // Build the new URL using the route registry to translate slugs
+    const { path, locale: pathLocale } = parseLocaleFromPath(pathname ?? '/');
+    const localizedPath = switchLocalePath(path, pathLocale, next);
+    const newHref = localePath(localizedPath, next);
     router.push(newHref);
   };
 

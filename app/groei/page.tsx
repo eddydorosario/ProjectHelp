@@ -8,6 +8,7 @@ import PageWrapper from '@/components/layout/PageWrapper';
 import { supabase } from '@/lib/supabase';
 import { fadeInUp, staggerContainer, viewportOnce } from '@/lib/animations';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
+import { localePath } from '@/lib/i18n/config';
 import {
   Calendar, MapPin, ArrowRight, GalleryHorizontal, Star,
   Heart, BookOpen, User, Zap, ChevronRight, Building2,
@@ -302,7 +303,7 @@ export default function WorkshopsPage() {
   const heroOpacity = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
   const [workshops, setWorkshops] = useState<WorkshopRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const { t, organizationId } = usePublicLocale();
+  const { t, organizationId, locale } = usePublicLocale();
 
   const CATEGORIES = [
     { icon: Heart,     label: t('workshops.categories.cat1Label'), desc: t('workshops.categories.cat1Desc') },
@@ -424,7 +425,7 @@ export default function WorkshopsPage() {
           ) : (
             <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportOnce} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {workshops.map(w => (
-                <motion.div key={w.id} variants={fadeInUp}><WorkshopCard title={w.title} description={w.short_description ?? w.description ?? undefined} category={w.category ?? undefined} image={w.cover_image ?? undefined} date={formatDate(w.workshop_date) ?? undefined} location={w.location ?? undefined} featured={w.featured} href={`/workshops/${w.slug}`} featuredLabel={t('workshopPreview.featuredFallback')} /></motion.div>
+                <motion.div key={w.id} variants={fadeInUp}><WorkshopCard title={w.title} description={w.short_description ?? w.description ?? undefined} category={w.category ?? undefined} image={w.cover_image ?? undefined} date={formatDate(w.workshop_date) ?? undefined} location={w.location ?? undefined} featured={w.featured} href={localePath(`/workshops/${w.slug}`, locale)} featuredLabel={t('workshopPreview.featuredFallback')} /></motion.div>
               ))}
             </motion.div>
           )}
