@@ -9,6 +9,7 @@ import { AdminInput, AdminField, AdminDivider } from '@/components/admin/AdminFi
 import ImageUpload from '@/components/admin/ImageUpload';
 import { supabase } from '@/lib/supabase';
 import { useOrgFilter } from '@/hooks/useOrgFilter';
+import { useLanguage } from '@/hooks/useLanguage';
 import {
   Plus, Eye, EyeOff, Pencil, Trash2, X, Check,
   CalendarDays, MapPin, Users, Star, Loader as Loader2,
@@ -17,46 +18,24 @@ import {
   List, ListOrdered, Quote, Link as LinkIcon, Minus,
 } from 'lucide-react';
 
-// ─── Types ────────────────────────────────────────────────────
-
 interface Event {
-  id: string;
-  title: string;
-  slug: string;
-  description: string | null;
-  short_description: string | null;
-  cover_image: string | null;
-  city: string | null;
-  location_name: string | null;
-  location_address: string | null;
-  google_maps_url: string | null;
-  start_date: string | null;
-  end_date: string | null;
-  max_participants: number | null;
-  reservations_enabled: boolean;
-  featured: boolean;
-  published: boolean;
-  gallery_images: string[];
-  video_url: string | null;
-  event_type: string | null;
-  price_cents: number | null;
-  age_group: string | null;
-  cta_enabled: boolean;
-  cta_text: string | null;
-  cta_url: string | null;
+  id: string; title: string; slug: string;
+  description: string | null; short_description: string | null;
+  cover_image: string | null; city: string | null;
+  location_name: string | null; location_address: string | null;
+  google_maps_url: string | null; start_date: string | null; end_date: string | null;
+  max_participants: number | null; reservations_enabled: boolean;
+  featured: boolean; published: boolean; gallery_images: string[];
+  video_url: string | null; event_type: string | null;
+  price_cents: number | null; age_group: string | null;
+  cta_enabled: boolean; cta_text: string | null; cta_url: string | null;
   created_at: string;
 }
 
 interface Registration {
-  id: string;
-  full_name: string;
-  email: string;
-  phone: string | null;
-  status: string;
-  created_at: string;
+  id: string; full_name: string; email: string;
+  phone: string | null; status: string; created_at: string;
 }
-
-// ─── Helpers ──────────────────────────────────────────────────
 
 function slugify(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9\s-]/g, '').trim().replace(/\s+/g, '-').replace(/-+/g, '-');
@@ -72,11 +51,6 @@ function fromDatetimeLocal(val: string): string | null {
   return new Date(val).toISOString();
 }
 
-function fmtDate(iso: string | null) {
-  if (!iso) return '—';
-  return new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
-}
-
 function emptyEvent(): Partial<Event> {
   return {
     title: '', slug: '', description: '', short_description: '',
@@ -89,130 +63,70 @@ function emptyEvent(): Partial<Event> {
   };
 }
 
-// ─── Rich text editor ──────────────────────────────────────────
-
-interface ToolbarButtonProps {
-  onClick: () => void;
-  title: string;
-  active?: boolean;
-  children: React.ReactNode;
-}
-
-function ToolbarBtn({ onClick, title, active, children }: ToolbarButtonProps) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={title}
-      className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all text-xs font-bold ${
-        active
-          ? 'bg-ember-500/25 border border-ember-500/40 text-ember-300'
-          : 'bg-white/[0.04] border border-white/8 text-white/40 hover:text-white/75 hover:bg-white/[0.08]'
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
-
-function RichTextEditor({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+function RichTextEditor({ value, onChange, t }: { value: string; onChange: (v: string) => void; t: (key: string) => string }) {
   const editorRef = useRef<HTMLDivElement>(null);
   const isHtml = value && /<[a-z][\s\S]*>/i.test(value);
 
-  // Initialise editor content on mount or when value changes externally
   useEffect(() => {
     if (!editorRef.current) return;
-    if (editorRef.current.innerHTML !== value) {
-      editorRef.current.innerHTML = value ?? '';
-    }
+    if (editorRef.current.innerHTML !== value) editorRef.current.innerHTML = value ?? '';
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // only on mount — input changes come from user typing
+  }, []);
 
   const exec = (cmd: string, arg?: string) => {
-    editorRef.current?.focus();
-    document.execCommand(cmd, false, arg);
-    sync();
+    editorRef.current?.focus(); document.execCommand(cmd, false, arg); sync();
   };
-
-  const sync = () => {
-    if (editorRef.current) onChange(editorRef.current.innerHTML);
-  };
-
-  // If content was plain text, wrap in <p> on first edit
+  const sync = () => { if (editorRef.current) onChange(editorRef.current.innerHTML); };
   const handleInput = () => sync();
-
-  const insertLink = () => {
-    const url = prompt('URL:');
-    if (url) exec('createLink', url);
-  };
+  const insertLink = () => { const url = prompt('URL:'); if (url) exec('createLink', url); };
 
   const tools: { icon: React.ElementType; cmd?: string; arg?: string; label: string; special?: 'link' | 'hr' }[] = [
-    { icon: Bold,          cmd: 'bold',              label: 'Vet' },
-    { icon: Italic,        cmd: 'italic',            label: 'Cursief' },
+    { icon: Bold,          cmd: 'bold',              label: t('adminEvents.toolbarBold') },
+    { icon: Italic,        cmd: 'italic',            label: t('adminEvents.toolbarItalic') },
     { icon: Heading1,      cmd: 'formatBlock',       arg: 'H1', label: 'H1' },
     { icon: Heading2,      cmd: 'formatBlock',       arg: 'H2', label: 'H2' },
     { icon: Heading3,      cmd: 'formatBlock',       arg: 'H3', label: 'H3' },
-    { icon: List,          cmd: 'insertUnorderedList', label: 'Lijst' },
-    { icon: ListOrdered,   cmd: 'insertOrderedList',  label: 'Genummerde lijst' },
-    { icon: Quote,         cmd: 'formatBlock',       arg: 'BLOCKQUOTE', label: 'Citaat' },
-    { icon: LinkIcon,      special: 'link',           label: 'Link' },
-    { icon: Minus,         special: 'hr',             label: 'Scheidslijn' },
+    { icon: List,          cmd: 'insertUnorderedList', label: t('adminEvents.toolbarList') },
+    { icon: ListOrdered,   cmd: 'insertOrderedList',  label: t('adminEvents.toolbarOrderedList') },
+    { icon: Quote,         cmd: 'formatBlock',       arg: 'BLOCKQUOTE', label: t('adminEvents.toolbarQuote') },
+    { icon: LinkIcon,      special: 'link',           label: t('adminEvents.toolbarLink') },
+    { icon: Minus,         special: 'hr',             label: t('adminEvents.toolbarHr') },
   ];
 
   return (
     <div className="space-y-1.5">
-      <label className="block text-xs font-medium text-white/40 font-body uppercase tracking-wide">
-        Volledige beschrijving
-      </label>
+      <label className="block text-xs font-medium text-white/40 font-body uppercase tracking-wide">{t('adminEvents.fullDescLabel')}</label>
       <div className="rounded-xl border border-white/8 overflow-hidden bg-white/[0.03]">
-        {/* Toolbar */}
         <div className="flex items-center gap-1 flex-wrap px-3 py-2 border-b border-white/6 bg-white/[0.02]">
           {tools.map(({ icon: Icon, cmd, arg, label, special }) => (
-            <ToolbarBtn
-              key={label}
-              title={label}
+            <button key={label} type="button" title={label}
               onClick={() => {
                 if (special === 'link') { insertLink(); return; }
                 if (special === 'hr') { exec('insertHorizontalRule'); return; }
                 if (cmd) exec(cmd, arg);
               }}
-            >
+              className="w-7 h-7 rounded-lg flex items-center justify-center transition-all text-xs font-bold bg-white/[0.04] border border-white/8 text-white/40 hover:text-white/75 hover:bg-white/[0.08]">
               <Icon className="w-3.5 h-3.5" />
-            </ToolbarBtn>
+            </button>
           ))}
           {!isHtml && value?.trim() && (
-            <span className="ml-auto text-[10px] text-amber-400/60 font-body">Plain text — begint te formatteren zodra je typt</span>
+            <span className="ml-auto text-[10px] text-amber-400/60 font-body">{t('adminEvents.plainTextHint')}</span>
           )}
         </div>
-
-        {/* Editor area */}
-        <div
-          ref={editorRef}
-          contentEditable
-          suppressContentEditableWarning
-          onInput={handleInput}
-          onBlur={sync}
+        <div ref={editorRef} contentEditable suppressContentEditableWarning onInput={handleInput} onBlur={sync}
           className="rich-content min-h-[200px] max-h-[500px] overflow-y-auto px-4 py-4 outline-none text-white/75 text-sm leading-relaxed focus:bg-white/[0.02] transition-colors"
           style={{ fontFamily: 'var(--font-inter), system-ui, sans-serif' }}
-          data-placeholder="Beschrijf het event..."
-        />
+          data-placeholder={t('adminEvents.fullDescPlaceholder')} />
       </div>
-      <p className="text-white/18 text-[10px] font-body">
-        Gebruik de toolbar voor opmaak. HTML wordt opgeslagen en mooi weergegeven op de eventpagina.
-      </p>
+      <p className="text-white/18 text-[10px] font-body">{t('adminEvents.fullDescHint')}</p>
     </div>
   );
 }
 
-// ─── Toggle switch ─────────────────────────────────────────────
-
 function Toggle({ checked, onChange, label }: { checked: boolean; onChange: () => void; label: string }) {
   return (
     <label className="flex items-center gap-2.5 cursor-pointer">
-      <div
-        onClick={onChange}
-        className={`w-9 h-5 rounded-full border transition-all duration-200 relative flex-shrink-0 cursor-pointer ${checked ? 'bg-ember-500 border-ember-400' : 'bg-white/[0.04] border-white/12'}`}
-      >
+      <div onClick={onChange} className={`w-9 h-5 rounded-full border transition-all duration-200 relative flex-shrink-0 cursor-pointer ${checked ? 'bg-ember-500 border-ember-400' : 'bg-white/[0.04] border-white/12'}`}>
         <div className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all duration-200 ${checked ? 'left-[18px]' : 'left-0.5'}`} />
       </div>
       <span className="text-xs text-white/55 font-body">{label}</span>
@@ -220,9 +134,7 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: () =
   );
 }
 
-// ─── Participant drawer ─────────────────────────────────────────
-
-function ParticipantDrawer({ event, onClose }: { event: Event; onClose: () => void }) {
+function ParticipantDrawer({ event, onClose, t, dateLocale }: { event: Event; onClose: () => void; t: (key: string) => string; dateLocale: string }) {
   const [regs, setRegs] = useState<Registration[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -232,26 +144,25 @@ function ParticipantDrawer({ event, onClose }: { event: Event; onClose: () => vo
       const { data } = await (supabase as any)
         .from('event_registrations').select('id,full_name,email,phone,status,created_at')
         .eq('event_id', event.id).order('created_at');
-      setRegs(data ?? []);
-      setLoading(false);
+      setRegs(data ?? []); setLoading(false);
     })();
   }, [event.id]);
 
   const confirmed = regs.filter(r => r.status === 'confirmed');
+  const fmtDate = (iso: string | null) => {
+    if (!iso) return '—';
+    return new Intl.DateTimeFormat(dateLocale, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+  };
 
   return (
-    <motion.div className="fixed inset-0 z-50 flex items-start justify-end"
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <motion.div className="fixed inset-0 z-50 flex items-start justify-end" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <motion.div
-        className="relative w-full max-w-md h-full bg-[#06080f] border-l border-white/6 flex flex-col"
-        initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
-        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-      >
+      <motion.div className="relative w-full max-w-md h-full bg-[#06080f] border-l border-white/6 flex flex-col"
+        initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/6">
           <div>
             <p className="text-sm font-semibold text-white font-body">{event.title}</p>
-            <p className="text-xs text-white/30 font-body mt-0.5">{confirmed.length} inschrijvingen</p>
+            <p className="text-xs text-white/30 font-body mt-0.5">{confirmed.length} {t('adminEvents.registrationsCount')}</p>
           </div>
           <button onClick={onClose} className="w-8 h-8 rounded-xl bg-white/[0.04] border border-white/8 flex items-center justify-center text-white/35 hover:text-white/70 transition-colors">
             <X className="w-4 h-4" />
@@ -261,7 +172,7 @@ function ParticipantDrawer({ event, onClose }: { event: Event; onClose: () => vo
           {loading ? (
             <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-white/20" /></div>
           ) : regs.length === 0 ? (
-            <p className="text-white/20 text-sm font-body text-center py-12">Nog geen inschrijvingen.</p>
+            <p className="text-white/20 text-sm font-body text-center py-12">{t('adminEvents.noRegistrations')}</p>
           ) : (
             regs.map(r => (
               <div key={r.id} className="p-3.5 rounded-xl border border-white/6 bg-white/[0.025]">
@@ -285,9 +196,8 @@ function ParticipantDrawer({ event, onClose }: { event: Event; onClose: () => vo
   );
 }
 
-// ─── Main page ──────────────────────────────────────────────────
-
 export default function AdminEventsPage() {
+  const { t, locale } = useLanguage();
   const [events, setEvents] = useState<Event[]>([]);
   const [regCounts, setRegCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
@@ -299,6 +209,12 @@ export default function AdminEventsPage() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const { orgId, isGlobal, ownOrgId, loading: orgLoading } = useOrgFilter();
+  const dateLocale = locale === 'pt' ? 'pt-PT' : 'nl-NL';
+
+  const fmtDate = (iso: string | null) => {
+    if (!iso) return '—';
+    return new Intl.DateTimeFormat(dateLocale, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+  };
 
   const load = useCallback(async () => {
     if (orgLoading) return;
@@ -309,7 +225,6 @@ export default function AdminEventsPage() {
     const { data } = await q;
     const list: Event[] = data ?? [];
     setEvents(list);
-
     if (list.length > 0) {
       const { data: regData } = await sb.from('event_registrations')
         .select('event_id').in('event_id', list.map((e: Event) => e.id)).eq('status', 'confirmed');
@@ -331,13 +246,12 @@ export default function AdminEventsPage() {
   };
 
   const save = async () => {
-    if (!editing?.title?.trim()) { setSaveError('Titel is verplicht.'); return; }
-    if (!editing?.slug?.trim()) { setSaveError('Slug is verplicht.'); return; }
+    if (!editing?.title?.trim()) { setSaveError(t('adminEvents.titleRequired')); return; }
+    if (!editing?.slug?.trim()) { setSaveError(t('adminEvents.slugRequired')); return; }
     setSaving(true); setSaveError('');
 
     const payload = {
-      title: editing.title.trim(),
-      slug: slugify(editing.slug.trim()),
+      title: editing.title.trim(), slug: slugify(editing.slug.trim()),
       description: editing.description?.trim() || null,
       short_description: editing.short_description?.trim() || null,
       cover_image: editing.cover_image?.trim() || null,
@@ -345,12 +259,10 @@ export default function AdminEventsPage() {
       location_name: editing.location_name?.trim() || null,
       location_address: editing.location_address?.trim() || null,
       google_maps_url: editing.google_maps_url?.trim() || null,
-      start_date: editing.start_date || null,
-      end_date: editing.end_date || null,
+      start_date: editing.start_date || null, end_date: editing.end_date || null,
       max_participants: editing.max_participants ?? null,
       reservations_enabled: editing.reservations_enabled ?? true,
-      featured: editing.featured ?? false,
-      published: editing.published ?? false,
+      featured: editing.featured ?? false, published: editing.published ?? false,
       gallery_images: editing.gallery_images ?? [],
       video_url: editing.video_url?.trim() || null,
       event_type: editing.event_type?.trim() || null,
@@ -365,31 +277,24 @@ export default function AdminEventsPage() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const sb = supabase as any;
     if (editingId) {
-      // Ownership guard
       const target = events.find(e => e.id === editingId);
       if (!isGlobal && target && (target as Event & { organization_id?: string }).organization_id && (target as Event & { organization_id?: string }).organization_id !== ownOrgId) {
-        setSaveError('Geen toegang: dit event behoort tot een andere organisatie.');
-        setSaving(false);
-        return;
+        setSaveError(t('adminEvents.noAccessOtherOrg')); setSaving(false); return;
       }
       const { error } = await sb.from('events').update(payload).eq('id', editingId);
-      if (error) { console.error('[EventsAdmin] save failed:', error); setSaveError('Opslaan mislukt. Probeer het opnieuw.'); setSaving(false); return; }
+      if (error) { console.error('[EventsAdmin] save failed:', error); setSaveError(t('adminEvents.saveFailed')); setSaving(false); return; }
     } else {
       const insertPayload = isGlobal ? payload : { ...payload, organization_id: ownOrgId };
       const { error } = await sb.from('events').insert(insertPayload);
-      if (error) { console.error('[EventsAdmin] save failed:', error); setSaveError('Opslaan mislukt. Probeer het opnieuw.'); setSaving(false); return; }
+      if (error) { console.error('[EventsAdmin] save failed:', error); setSaveError(t('adminEvents.saveFailed')); setSaving(false); return; }
     }
-
     setSaving(false); closeEditor(); load();
   };
 
   const deleteEvent = async (id: string) => {
-    if (!confirm('Event en alle inschrijvingen verwijderen?')) return;
-    // Ownership guard
+    if (!confirm(t('adminEvents.deleteConfirm'))) return;
     const target = events.find(e => e.id === id);
-    if (!isGlobal && target && (target as Event & { organization_id?: string }).organization_id && (target as Event & { organization_id?: string }).organization_id !== ownOrgId) {
-      return;
-    }
+    if (!isGlobal && target && (target as Event & { organization_id?: string }).organization_id && (target as Event & { organization_id?: string }).organization_id !== ownOrgId) return;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (supabase as any).from('events').delete().eq('id', id);
     setEvents(prev => prev.filter(e => e.id !== id));
@@ -402,190 +307,120 @@ export default function AdminEventsPage() {
     setEvents(prev => prev.map(e => e.id === ev.id ? { ...e, published: next } : e));
   };
 
+  const eventTypeOptions = [
+    { value: '', label: t('adminEvents.eventTypeChoose') },
+    { value: 'workshop', label: t('adminEvents.typeWorkshop') },
+    { value: 'event', label: t('adminEvents.typeEvent') },
+    { value: 'training', label: t('adminEvents.typeTraining') },
+    { value: 'webinar', label: t('adminEvents.typeWebinar') },
+    { value: 'seminar', label: t('adminEvents.typeSeminar') },
+    { value: 'meetup', label: t('adminEvents.typeMeetup') },
+  ];
+
   return (
     <AdminShell>
       <div className="px-5 sm:px-8 lg:px-10 py-8 max-w-4xl">
         <div className="flex items-center justify-between mb-8">
-          <AdminPageHeader title="Events" description="Beheer workshops en evenementen. Stel data, locatie en capaciteit in." />
+          <AdminPageHeader title={t('adminEvents.title')} description={t('adminEvents.description')} />
           <button onClick={openNew}
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium font-body text-white transition-all duration-200"
-            style={{ background: 'linear-gradient(135deg, #ea580c, #f97316)' }}
-          >
-            <Plus className="w-4 h-4" />Nieuw event
+            style={{ background: 'linear-gradient(135deg, #ea580c, #f97316)' }}>
+            <Plus className="w-4 h-4" />{t('adminEvents.createNew')}
           </button>
         </div>
 
-        {/* ── Editor ── */}
         <AnimatePresence>
           {editing && (
-            <motion.div
-              initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35 }}
-              className="mb-8"
-            >
+            <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35 }} className="mb-8">
               <AdminCard>
                 <div className="space-y-5">
-                  <p className="text-sm font-semibold text-white/70 font-body pb-1">
-                    {editingId ? 'Event bewerken' : 'Nieuw event'}
-                  </p>
+                  <p className="text-sm font-semibold text-white/70 font-body pb-1">{editingId ? t('adminEvents.editTitle') : t('adminEvents.newTitle')}</p>
 
-                  {/* ── Basis ── */}
-                  <AdminDivider label="Basis" />
+                  <AdminDivider label={t('adminEvents.basis')} />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <AdminInput label="Titel" required value={editing.title ?? ''}
-                      onChange={e => handleTitleChange(e.target.value)} placeholder="Naam van het event" />
-                    <AdminInput label="Slug" required value={editing.slug ?? ''}
-                      onChange={e => setEditing(prev => ({ ...prev!, slug: e.target.value }))}
-                      placeholder="event-slug" hint="URL: /events/slug" />
+                    <AdminInput label={t('adminEvents.titleLabel')} required value={editing.title ?? ''} onChange={e => handleTitleChange(e.target.value)} placeholder={t('adminEvents.titlePlaceholder')} />
+                    <AdminInput label={t('adminEvents.slugLabel')} required value={editing.slug ?? ''} onChange={e => setEditing(prev => ({ ...prev!, slug: e.target.value }))} placeholder={t('adminEvents.slugPlaceholder')} hint={t('adminEvents.slugHint')} />
                   </div>
+                  <AdminInput label={t('adminEvents.shortDescLabel')} value={editing.short_description ?? ''} onChange={e => setEditing(prev => ({ ...prev!, short_description: e.target.value }))} placeholder={t('adminEvents.shortDescPlaceholder')} />
+                  <RichTextEditor value={editing.description ?? ''} onChange={v => setEditing(prev => ({ ...prev!, description: v }))} t={t} />
 
-                  <AdminInput label="Korte beschrijving"
-                    value={editing.short_description ?? ''}
-                    onChange={e => setEditing(prev => ({ ...prev!, short_description: e.target.value }))}
-                    placeholder="Kort en krachtig — verschijnt in hero en cards" />
-
-                  {/* Rich text editor */}
-                  <RichTextEditor
-                    value={editing.description ?? ''}
-                    onChange={v => setEditing(prev => ({ ...prev!, description: v }))}
-                  />
-
-                  {/* ── Datum & locatie ── */}
-                  <AdminDivider label="Datum & locatie" />
+                  <AdminDivider label={t('adminEvents.dateLocation')} />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <AdminInput label="Startdatum & tijd" type="datetime-local"
-                      value={toDatetimeLocal(editing.start_date ?? null)}
-                      onChange={e => setEditing(prev => ({ ...prev!, start_date: fromDatetimeLocal(e.target.value) }))} />
-                    <AdminInput label="Einddatum & tijd" type="datetime-local"
-                      value={toDatetimeLocal(editing.end_date ?? null)}
-                      onChange={e => setEditing(prev => ({ ...prev!, end_date: fromDatetimeLocal(e.target.value) }))} />
+                    <AdminInput label={t('adminEvents.startDateLabel')} type="datetime-local" value={toDatetimeLocal(editing.start_date ?? null)} onChange={e => setEditing(prev => ({ ...prev!, start_date: fromDatetimeLocal(e.target.value) }))} />
+                    <AdminInput label={t('adminEvents.endDateLabel')} type="datetime-local" value={toDatetimeLocal(editing.end_date ?? null)} onChange={e => setEditing(prev => ({ ...prev!, end_date: fromDatetimeLocal(e.target.value) }))} />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <AdminInput label="Stad" value={editing.city ?? ''}
-                      onChange={e => setEditing(prev => ({ ...prev!, city: e.target.value }))} placeholder="Amsterdam" />
-                    <AdminInput label="Locatienaam" value={editing.location_name ?? ''}
-                      onChange={e => setEditing(prev => ({ ...prev!, location_name: e.target.value }))}
-                      placeholder="Naam van de locatie" />
+                    <AdminInput label={t('adminEvents.cityLabel')} value={editing.city ?? ''} onChange={e => setEditing(prev => ({ ...prev!, city: e.target.value }))} placeholder={t('adminEvents.cityPlaceholder')} />
+                    <AdminInput label={t('adminEvents.locationNameLabel')} value={editing.location_name ?? ''} onChange={e => setEditing(prev => ({ ...prev!, location_name: e.target.value }))} placeholder={t('adminEvents.locationNamePlaceholder')} />
                   </div>
-                  <AdminInput label="Adres" value={editing.location_address ?? ''}
-                    onChange={e => setEditing(prev => ({ ...prev!, location_address: e.target.value }))}
-                    placeholder="Straatnaam 1, 1234 AB Stad" />
-                  <AdminInput label="Google Maps link" value={editing.google_maps_url ?? ''}
-                    onChange={e => setEditing(prev => ({ ...prev!, google_maps_url: e.target.value }))}
-                    placeholder="https://maps.google.com/..." />
+                  <AdminInput label={t('adminEvents.addressLabel')} value={editing.location_address ?? ''} onChange={e => setEditing(prev => ({ ...prev!, location_address: e.target.value }))} placeholder={t('adminEvents.addressPlaceholder')} />
+                  <AdminInput label={t('adminEvents.mapsLabel')} value={editing.google_maps_url ?? ''} onChange={e => setEditing(prev => ({ ...prev!, google_maps_url: e.target.value }))} placeholder={t('adminEvents.mapsPlaceholder')} />
 
-                  {/* ── Externe CTA ── */}
-                  <AdminDivider label="Externe CTA knop" />
+                  <AdminDivider label={t('adminEvents.ctaSection')} />
                   <div className="p-4 rounded-xl border border-white/6 bg-white/[0.02] space-y-4">
-                    <p className="text-xs text-white/35 font-body">
-                      Gebruik dit voor externe aanmelding (bibliotheek, Eventbrite, etc.) of ticketverkoop. Vervangt de inschrijfknop.
-                    </p>
-                    <Toggle
-                      checked={editing.cta_enabled ?? false}
-                      onChange={() => setEditing(prev => ({ ...prev!, cta_enabled: !prev!.cta_enabled }))}
-                      label="CTA knop inschakelen"
-                    />
+                    <p className="text-xs text-white/35 font-body">{t('adminEvents.ctaHint')}</p>
+                    <Toggle checked={editing.cta_enabled ?? false} onChange={() => setEditing(prev => ({ ...prev!, cta_enabled: !prev!.cta_enabled }))} label={t('adminEvents.ctaEnable')} />
                     {editing.cta_enabled && (
-                      <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.25 }} className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1"
-                      >
-                        <AdminInput label="Knoptekst" value={editing.cta_text ?? ''}
-                          onChange={e => setEditing(prev => ({ ...prev!, cta_text: e.target.value }))}
-                          placeholder="Meld je aan, Koop tickets, Inschrijven…" />
-                        <AdminInput label="Externe URL" value={editing.cta_url ?? ''}
-                          onChange={e => setEditing(prev => ({ ...prev!, cta_url: e.target.value }))}
-                          placeholder="https://..." />
+                      <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                        <AdminInput label={t('adminEvents.ctaTextLabel')} value={editing.cta_text ?? ''} onChange={e => setEditing(prev => ({ ...prev!, cta_text: e.target.value }))} placeholder={t('adminEvents.ctaTextPlaceholder')} />
+                        <AdminInput label={t('adminEvents.ctaUrlLabel')} value={editing.cta_url ?? ''} onChange={e => setEditing(prev => ({ ...prev!, cta_url: e.target.value }))} placeholder={t('adminEvents.ctaUrlPlaceholder')} />
                       </motion.div>
                     )}
                   </div>
 
-                  {/* ── Capaciteit & opties ── */}
-                  <AdminDivider label="Capaciteit & inschrijvingen" />
+                  <AdminDivider label={t('adminEvents.capacitySection')} />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <AdminInput label="Max deelnemers" type="number" min={1}
-                      value={editing.max_participants ?? ''}
-                      onChange={e => setEditing(prev => ({ ...prev!, max_participants: e.target.value ? parseInt(e.target.value) : null }))}
-                      placeholder="Leeg = onbeperkt" hint="Leeg laten voor geen limiet" />
-                    <AdminField label="Opties">
+                    <AdminInput label={t('adminEvents.maxParticipantsLabel')} type="number" min={1} value={editing.max_participants ?? ''} onChange={e => setEditing(prev => ({ ...prev!, max_participants: e.target.value ? parseInt(e.target.value) : null }))} placeholder={t('adminEvents.maxParticipantsPlaceholder')} hint={t('adminEvents.maxParticipantsHint')} />
+                    <AdminField label={t('adminEvents.optionsLabel')}>
                       <div className="space-y-2.5 pt-1">
                         {[
-                          { key: 'reservations_enabled', label: 'Interne inschrijvingen inschakelen' },
-                          { key: 'featured', label: 'Uitgelicht (homepage)' },
-                          { key: 'published', label: 'Publiceer event' },
+                          { key: 'reservations_enabled', label: t('adminEvents.optReservations') },
+                          { key: 'featured', label: t('adminEvents.optFeatured') },
+                          { key: 'published', label: t('adminEvents.optPublished') },
                         ].map(({ key, label }) => (
-                          <Toggle key={key} label={label}
-                            checked={!!(editing[key as keyof typeof editing])}
-                            onChange={() => setEditing(prev => ({ ...prev!, [key]: !prev![key as keyof typeof prev] }))}
-                          />
+                          <Toggle key={key} label={label} checked={!!(editing[key as keyof typeof editing])} onChange={() => setEditing(prev => ({ ...prev!, [key]: !prev![key as keyof typeof prev] }))} />
                         ))}
                       </div>
                     </AdminField>
                   </div>
 
-                  {/* ── Cover ── */}
-                  <AdminDivider label="Cover afbeelding" />
-                  <ImageUpload label="Cover afbeelding" hint="Aanbevolen: 1200×630px (16:9)"
-                    value={editing.cover_image ?? ''}
-                    onChange={url => setEditing(prev => ({ ...prev!, cover_image: url }))}
-                    folder="events" aspectRatio="cover" />
+                  <AdminDivider label={t('adminEvents.coverSection')} />
+                  <ImageUpload label={t('adminEvents.coverLabel')} hint={t('adminEvents.coverHint')} value={editing.cover_image ?? ''} onChange={url => setEditing(prev => ({ ...prev!, cover_image: url }))} folder="events" aspectRatio="cover" />
 
-                  {/* ── Badges & type ── */}
-                  <AdminDivider label="Badges & type" />
+                  <AdminDivider label={t('adminEvents.badgesSection')} />
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="space-y-1.5">
-                      <label className="block text-xs font-medium text-white/40 font-body uppercase tracking-wide">Type event</label>
-                      <select value={editing.event_type ?? ''}
-                        onChange={e => setEditing(prev => ({ ...prev!, event_type: e.target.value || null }))}
-                        className="w-full px-3 py-3 rounded-xl bg-white/[0.05] border border-white/8 text-white/80 text-sm font-body outline-none focus:border-ember-500/40 transition-all appearance-none"
-                      >
-                        <option value="">Kies type…</option>
-                        <option value="workshop">Workshop</option>
-                        <option value="event">Evenement</option>
-                        <option value="training">Training</option>
-                        <option value="webinar">Webinar</option>
-                        <option value="seminar">Seminar</option>
-                        <option value="meetup">Meetup</option>
+                      <label className="block text-xs font-medium text-white/40 font-body uppercase tracking-wide">{t('adminEvents.eventTypeLabel')}</label>
+                      <select value={editing.event_type ?? ''} onChange={e => setEditing(prev => ({ ...prev!, event_type: e.target.value || null }))}
+                        className="w-full px-3 py-3 rounded-xl bg-white/[0.05] border border-white/8 text-white/80 text-sm font-body outline-none focus:border-ember-500/40 transition-all appearance-none">
+                        {eventTypeOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                       </select>
                     </div>
-                    <AdminInput label="Prijs (euro cents)" type="number" min={0}
-                      value={editing.price_cents ?? 0}
-                      onChange={e => setEditing(prev => ({ ...prev!, price_cents: parseInt(e.target.value) || 0 }))}
-                      placeholder="0 = Gratis" hint="€5 = 500, €10 = 1000" />
-                    <AdminInput label="Leeftijdsgroep" value={editing.age_group ?? ''}
-                      onChange={e => setEditing(prev => ({ ...prev!, age_group: e.target.value }))}
-                      placeholder="18+, Alle leeftijden…" />
+                    <AdminInput label={t('adminEvents.priceLabel')} type="number" min={0} value={editing.price_cents ?? 0} onChange={e => setEditing(prev => ({ ...prev!, price_cents: parseInt(e.target.value) || 0 }))} placeholder={t('adminEvents.pricePlaceholder')} hint={t('adminEvents.priceHint')} />
+                    <AdminInput label={t('adminEvents.ageGroupLabel')} value={editing.age_group ?? ''} onChange={e => setEditing(prev => ({ ...prev!, age_group: e.target.value }))} placeholder={t('adminEvents.ageGroupPlaceholder')} />
                   </div>
 
-                  {/* ── Na het event ── */}
-                  <AdminDivider label="Na het event (optioneel)" />
-                  <AdminInput label="Video URL" value={editing.video_url ?? ''}
-                    onChange={e => setEditing(prev => ({ ...prev!, video_url: e.target.value }))}
-                    placeholder="https://... (na afloop)" />
+                  <AdminDivider label={t('adminEvents.postEventSection')} />
+                  <AdminInput label={t('adminEvents.videoUrlLabel')} value={editing.video_url ?? ''} onChange={e => setEditing(prev => ({ ...prev!, video_url: e.target.value }))} placeholder={t('adminEvents.videoUrlPlaceholder')} />
 
-                  {/* Error */}
                   <AnimatePresence>
                     {saveError && (
                       <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-                        className="flex items-center gap-2 text-rose-400 text-xs font-body bg-rose-500/8 border border-rose-500/15 rounded-xl px-3 py-2.5"
-                      >
+                        className="flex items-center gap-2 text-rose-400 text-xs font-body bg-rose-500/8 border border-rose-500/15 rounded-xl px-3 py-2.5">
                         <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />{saveError}
                       </motion.div>
                     )}
                   </AnimatePresence>
 
-                  {/* Actions */}
                   <div className="flex gap-3 pt-1">
                     <button onClick={save} disabled={saving}
                       className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium font-body text-white transition-all disabled:opacity-60"
-                      style={{ background: 'linear-gradient(135deg, #ea580c, #f97316)' }}
-                    >
+                      style={{ background: 'linear-gradient(135deg, #ea580c, #f97316)' }}>
                       {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-                      {saving ? 'Opslaan…' : 'Opslaan'}
+                      {saving ? t('adminEvents.saving') : t('adminEvents.save')}
                     </button>
-                    <button onClick={closeEditor}
-                      className="px-5 py-2.5 rounded-xl text-sm font-medium font-body text-white/50 border border-white/8 hover:text-white/80 hover:border-white/16 transition-all"
-                    >
-                      Annuleren
+                    <button onClick={closeEditor} className="px-5 py-2.5 rounded-xl text-sm font-medium font-body text-white/50 border border-white/8 hover:text-white/80 hover:border-white/16 transition-all">
+                      {t('adminEvents.cancel')}
                     </button>
                   </div>
                 </div>
@@ -594,17 +429,14 @@ export default function AdminEventsPage() {
           )}
         </AnimatePresence>
 
-        {/* ── Event list ── */}
         {loading ? (
-          <div className="flex items-center justify-center py-24">
-            <Loader2 className="w-6 h-6 animate-spin text-white/20" />
-          </div>
+          <div className="flex items-center justify-center py-24"><Loader2 className="w-6 h-6 animate-spin text-white/20" /></div>
         ) : events.length === 0 ? (
           <div className="flex flex-col items-center py-24 text-center">
             <div className="w-14 h-14 rounded-2xl bg-white/[0.03] border border-white/6 flex items-center justify-center mb-4">
               <CalendarDays className="w-6 h-6 text-white/15" />
             </div>
-            <p className="text-white/25 font-body text-sm">Nog geen events. Maak je eerste event aan.</p>
+            <p className="text-white/25 font-body text-sm">{t('adminEvents.noEvents')}</p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -612,7 +444,6 @@ export default function AdminEventsPage() {
               const taken = regCounts[ev.id] ?? 0;
               const spots = ev.max_participants != null ? ev.max_participants - taken : null;
               const isExpanded = expandedId === ev.id;
-
               return (
                 <motion.div key={ev.id} layout className="rounded-2xl border border-white/6 bg-white/[0.02] overflow-hidden">
                   <div className="flex items-center gap-4 p-4">
@@ -623,74 +454,55 @@ export default function AdminEventsPage() {
                         <CalendarDays className="w-5 h-5 text-white/15" />
                       </div>
                     )}
-
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap mb-0.5">
                         <span className={`text-sm font-semibold font-body truncate ${ev.published ? 'text-white/85' : 'text-white/40'}`}>{ev.title}</span>
                         {ev.featured && <Star className="w-3 h-3 text-amber-400 flex-shrink-0" />}
-                        {!ev.published && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-white/[0.04] text-white/25 font-body border border-white/6">Concept</span>
-                        )}
-                        {ev.cta_enabled && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-ember-500/10 text-ember-400/70 font-body border border-ember-500/20">CTA</span>
-                        )}
+                        {!ev.published && <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-white/[0.04] text-white/25 font-body border border-white/6">{t('adminEvents.draft')}</span>}
+                        {ev.cta_enabled && <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-ember-500/10 text-ember-400/70 font-body border border-ember-500/20">CTA</span>}
                       </div>
                       <div className="flex items-center gap-3 text-[11px] text-white/28 font-body flex-wrap">
                         {ev.start_date && <span className="flex items-center gap-1"><CalendarDays className="w-3 h-3" />{fmtDate(ev.start_date)}</span>}
                         {ev.city && <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{ev.city}</span>}
-                        <span className="flex items-center gap-1">
-                          <Users className="w-3 h-3" />{taken} ingeschreven{ev.max_participants != null ? ` / ${ev.max_participants}` : ''}
-                        </span>
+                        <span className="flex items-center gap-1"><Users className="w-3 h-3" />{taken} {t('adminEvents.registered')}{ev.max_participants != null ? ` / ${ev.max_participants}` : ''}</span>
                       </div>
                     </div>
-
                     <div className="flex items-center gap-1.5 flex-shrink-0">
-                      <button onClick={() => setParticipantEvent(ev)} title="Deelnemers"
-                        className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/8 flex items-center justify-center text-white/35 hover:text-white/70 hover:bg-white/[0.07] transition-all">
+                      <button onClick={() => setParticipantEvent(ev)} title={t('adminEvents.participants')} className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/8 flex items-center justify-center text-white/35 hover:text-white/70 hover:bg-white/[0.07] transition-all">
                         <Users className="w-3.5 h-3.5" />
                       </button>
-                      <button onClick={() => togglePublish(ev)} title={ev.published ? 'Verberg' : 'Publiceer'}
-                        className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/8 flex items-center justify-center text-white/35 hover:text-white/70 hover:bg-white/[0.07] transition-all">
+                      <button onClick={() => togglePublish(ev)} title={ev.published ? t('adminEvents.hide') : t('adminEvents.publish')} className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/8 flex items-center justify-center text-white/35 hover:text-white/70 hover:bg-white/[0.07] transition-all">
                         {ev.published ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                       </button>
-                      <button onClick={() => openEdit(ev)} title="Bewerken"
-                        className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/8 flex items-center justify-center text-white/35 hover:text-white/70 hover:bg-white/[0.07] transition-all">
+                      <button onClick={() => openEdit(ev)} title={t('adminEvents.edit')} className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/8 flex items-center justify-center text-white/35 hover:text-white/70 hover:bg-white/[0.07] transition-all">
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
-                      <button onClick={() => deleteEvent(ev.id)} title="Verwijderen"
-                        className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/8 flex items-center justify-center text-white/35 hover:text-rose-400 hover:bg-rose-500/10 transition-all">
+                      <button onClick={() => deleteEvent(ev.id)} title={t('adminEvents.delete')} className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/8 flex items-center justify-center text-white/35 hover:text-rose-400 hover:bg-rose-500/10 transition-all">
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
-                      <button onClick={() => setExpandedId(isExpanded ? null : ev.id)}
-                        className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/8 flex items-center justify-center text-white/25 hover:text-white/55 transition-all">
+                      <button onClick={() => setExpandedId(isExpanded ? null : ev.id)} className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/8 flex items-center justify-center text-white/25 hover:text-white/55 transition-all">
                         {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                       </button>
                     </div>
                   </div>
-
                   <AnimatePresence>
                     {isExpanded && (
-                      <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3 }}
-                        className="overflow-hidden border-t border-white/5"
-                      >
+                      <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3 }} className="overflow-hidden border-t border-white/5">
                         <div className="px-4 py-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-body">
                           <div>
-                            <p className="text-white/20 uppercase tracking-wide mb-1">Status</p>
-                            <p className="text-white/55">{ev.published ? 'Gepubliceerd' : 'Concept'}</p>
+                            <p className="text-white/20 uppercase tracking-wide mb-1">{t('adminEvents.status')}</p>
+                            <p className="text-white/55">{ev.published ? t('adminEvents.published') : t('adminEvents.draft')}</p>
                           </div>
                           <div>
-                            <p className="text-white/20 uppercase tracking-wide mb-1">Inschrijvingen</p>
-                            <p className="text-white/55">{ev.reservations_enabled ? 'Aan' : 'Uit'}</p>
+                            <p className="text-white/20 uppercase tracking-wide mb-1">{t('adminEvents.registrations')}</p>
+                            <p className="text-white/55">{ev.reservations_enabled ? t('adminEvents.reservationsOn') : t('adminEvents.reservationsOff')}</p>
                           </div>
                           <div>
-                            <p className="text-white/20 uppercase tracking-wide mb-1">Beschikbaar</p>
-                            <p className={`${spots !== null && spots <= 0 ? 'text-rose-400' : 'text-white/55'}`}>
-                              {spots === null ? 'Onbeperkt' : `${spots} plekken`}
-                            </p>
+                            <p className="text-white/20 uppercase tracking-wide mb-1">{t('adminEvents.available')}</p>
+                            <p className={`${spots !== null && spots <= 0 ? 'text-rose-400' : 'text-white/55'}`}>{spots === null ? t('adminEvents.unlimited') : `${spots} ${t('adminEvents.spots')}`}</p>
                           </div>
                           <div>
-                            <p className="text-white/20 uppercase tracking-wide mb-1">Slug</p>
+                            <p className="text-white/20 uppercase tracking-wide mb-1">{t('adminEvents.slugPath')}</p>
                             <p className="text-white/35 truncate">/events/{ev.slug}</p>
                           </div>
                         </div>
@@ -705,9 +517,7 @@ export default function AdminEventsPage() {
       </div>
 
       <AnimatePresence>
-        {participantEvent && (
-          <ParticipantDrawer event={participantEvent} onClose={() => setParticipantEvent(null)} />
-        )}
+        {participantEvent && <ParticipantDrawer event={participantEvent} onClose={() => setParticipantEvent(null)} t={t} dateLocale={dateLocale} />}
       </AnimatePresence>
     </AdminShell>
   );
