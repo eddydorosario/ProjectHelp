@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { ChevronUp } from 'lucide-react';
 
 export default function AdminLanguageSwitcher() {
-  const { locale, setLanguage, isLoading } = useLanguage();
+  const { locale, setLanguage, isLoading, t } = useLanguage();
   const [open, setOpen] = useState(false);
 
   if (isLoading) {
@@ -26,7 +26,7 @@ export default function AdminLanguageSwitcher() {
       <button
         onClick={() => setOpen(v => !v)}
         className="w-full flex items-center justify-between px-3 py-2 rounded-xl border border-white/[0.07] bg-white/[0.025] hover:bg-white/[0.04] transition-colors group"
-        aria-label="Change language"
+        aria-label={t('adminNav.changeLanguage')}
       >
         <div className="flex items-center gap-2">
           <span className="text-sm" aria-hidden="true">{LOCALE_FLAGS[locale]}</span>

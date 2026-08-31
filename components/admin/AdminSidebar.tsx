@@ -11,99 +11,31 @@ import AdminLanguageSwitcher from './AdminLanguageSwitcher';
 import { useLanguage } from '@/hooks/useLanguage';
 
 const NAV_KEYS = [
-  { href: '/admin',                              tKey: 'nav.overview',        icon: LayoutDashboard },
-  { href: '/admin/start',                        tKey: 'nav.start',           icon: Rocket          },
-  { href: '/admin/analytics',                    tKey: 'nav.analytics',       icon: BarChart2       },
-  { href: '/admin/events',                       tKey: 'nav.events',          icon: Ticket          },
-  { href: '/admin/website-inhoud',               tKey: 'nav.websiteContent',  icon: FileText        },
-  { href: '/admin/stories',                      tKey: 'nav.stories',         icon: BookOpen        },
-  { href: '/admin/videos',                       tKey: 'nav.videoStories',    icon: Video           },
-  { href: '/admin/workshops',                    tKey: 'nav.workshops',       icon: CalendarDays    },
-  { href: '/admin/aanvragen',                    tKey: 'nav.requests',        icon: ClipboardList   },
-  { href: '/admin/galerijen',                    tKey: 'nav.gallery',         icon: Images          },
-  { href: '/admin/daily',                        tKey: 'nav.dailySupport',    icon: Heart           },
-  { href: '/admin/helpwall',                     tKey: 'nav.helpwall',        icon: Wallpaper       },
-  { href: '/admin/media',                        tKey: 'nav.media',           icon: ImageIcon       },
-  { href: '/admin/modules',                      tKey: 'nav.siteModules',     icon: LayoutGrid      },
-  { href: '/admin/languages',                    tKey: 'nav.languages',       icon: Languages       },
-  { href: '/admin/partners',                     tKey: 'nav.partners',        icon: Handshake       },
-  { href: '/admin/global-os',                    tKey: 'nav.globalOs',        icon: Globe           },
-  { href: '/admin/global-os/access-requests',    tKey: 'nav.accessRequests',  icon: Inbox           },
-  { href: '/admin/cover-studio',                  tKey: 'nav.coverStudio',     icon: Frame           },
+  { href: '/admin',                              tKey: 'adminNav.overview',        icon: LayoutDashboard },
+  { href: '/admin/start',                        tKey: 'adminNav.start',           icon: Rocket          },
+  { href: '/admin/analytics',                    tKey: 'adminNav.analytics',       icon: BarChart2       },
+  { href: '/admin/events',                       tKey: 'adminNav.events',          icon: Ticket          },
+  { href: '/admin/website-inhoud',               tKey: 'adminNav.websiteContent',  icon: FileText        },
+  { href: '/admin/stories',                      tKey: 'adminNav.stories',         icon: BookOpen        },
+  { href: '/admin/videos',                       tKey: 'adminNav.videoStories',    icon: Video           },
+  { href: '/admin/workshops',                    tKey: 'adminNav.workshops',       icon: CalendarDays    },
+  { href: '/admin/aanvragen',                    tKey: 'adminNav.requests',        icon: ClipboardList   },
+  { href: '/admin/galerijen',                    tKey: 'adminNav.gallery',         icon: Images          },
+  { href: '/admin/daily',                        tKey: 'adminNav.dailySupport',    icon: Heart           },
+  { href: '/admin/helpwall',                     tKey: 'adminNav.helpwall',        icon: Wallpaper       },
+  { href: '/admin/media',                        tKey: 'adminNav.media',           icon: ImageIcon       },
+  { href: '/admin/modules',                      tKey: 'adminNav.siteModules',     icon: LayoutGrid      },
+  { href: '/admin/languages',                    tKey: 'adminNav.languages',       icon: Languages       },
+  { href: '/admin/partners',                     tKey: 'adminNav.partners',        icon: Handshake       },
+  { href: '/admin/global-os',                    tKey: 'adminNav.globalOs',        icon: Globe           },
+  { href: '/admin/global-os/access-requests',    tKey: 'adminNav.accessRequests',  icon: Inbox           },
+  { href: '/admin/cover-studio',                  tKey: 'adminNav.coverStudio',     icon: Frame           },
 ];
-
-// Admin-sidebar-specific labels not in the main dict
-const SIDEBAR_LABELS: Record<string, Record<string, string>> = {
-  nl: {
-    'nav.overview': 'Overzicht', 'nav.start': 'Start', 'nav.analytics': 'Analytics', 'nav.events': 'Events',
-    'nav.websiteContent': 'Website Inhoud', 'nav.stories': 'Verhalen',
-    'nav.videoStories': 'Video verhalen', 'nav.workshops': 'Workshops',
-    'nav.requests': 'Aanvragen', 'nav.gallery': 'Galerijen',
-    'nav.dailySupport': 'Dagelijkse steun', 'nav.helpwall': 'Help Wall',
-    'nav.media': 'Media', 'nav.siteModules': 'Site modules',
-    'nav.languages': 'Talen', 'nav.partners': 'Partners', 'nav.globalOs': 'Global OS',
-    'nav.accessRequests': 'Toegangsverzoeken',
-    'nav.coverStudio': 'Cover Studio',
-    'nav.backToSite': 'Terug naar website', 'nav.adminArea': 'Beheeromgeving',
-  },
-  fr: {
-    'nav.overview': 'Vue d\'ensemble', 'nav.start': 'Démarrer', 'nav.analytics': 'Statistiques', 'nav.events': 'Événements',
-    'nav.websiteContent': 'Contenu du site', 'nav.stories': 'Histoires',
-    'nav.videoStories': 'Vidéo histoires', 'nav.workshops': 'Ateliers',
-    'nav.requests': 'Demandes', 'nav.gallery': 'Galeries',
-    'nav.dailySupport': 'Soutien quotidien', 'nav.helpwall': 'Mur d\'aide',
-    'nav.media': 'Médias', 'nav.siteModules': 'Modules du site',
-    'nav.languages': 'Langues', 'nav.partners': 'Partenaires', 'nav.globalOs': 'Global OS',
-    'nav.accessRequests': 'Demandes d\'accès',
-    'nav.coverStudio': 'Cover Studio',
-    'nav.backToSite': 'Retour au site', 'nav.adminArea': 'Administration',
-  },
-  en: {
-    'nav.overview': 'Overview', 'nav.start': 'Start', 'nav.analytics': 'Analytics', 'nav.events': 'Events',
-    'nav.websiteContent': 'Website Content', 'nav.stories': 'Stories',
-    'nav.videoStories': 'Video stories', 'nav.workshops': 'Workshops',
-    'nav.requests': 'Requests', 'nav.gallery': 'Galleries',
-    'nav.dailySupport': 'Daily support', 'nav.helpwall': 'Help Wall',
-    'nav.media': 'Media', 'nav.siteModules': 'Site modules',
-    'nav.languages': 'Languages', 'nav.partners': 'Partners', 'nav.globalOs': 'Global OS',
-    'nav.accessRequests': 'Access Requests',
-    'nav.coverStudio': 'Cover Studio',
-    'nav.backToSite': 'Back to website', 'nav.adminArea': 'Administration',
-  },
-  pt: {
-    'nav.overview': 'Visão geral', 'nav.start': 'Início', 'nav.analytics': 'Estatísticas', 'nav.events': 'Eventos',
-    'nav.websiteContent': 'Conteúdo do site', 'nav.stories': 'Histórias',
-    'nav.videoStories': 'Vídeo histórias', 'nav.workshops': 'Workshops',
-    'nav.requests': 'Pedidos', 'nav.gallery': 'Galerias',
-    'nav.dailySupport': 'Apoio diário', 'nav.helpwall': 'Mural de ajuda',
-    'nav.media': 'Média', 'nav.siteModules': 'Módulos do site',
-    'nav.languages': 'Idiomas', 'nav.partners': 'Parceiros', 'nav.globalOs': 'Global OS',
-    'nav.accessRequests': 'Pedidos de acesso',
-    'nav.coverStudio': 'Cover Studio',
-    'nav.backToSite': 'Voltar ao site', 'nav.adminArea': 'Administração',
-  },
-  es: {
-    'nav.overview': 'Resumen', 'nav.start': 'Inicio', 'nav.analytics': 'Estadísticas', 'nav.events': 'Eventos',
-    'nav.websiteContent': 'Contenido web', 'nav.stories': 'Historias',
-    'nav.videoStories': 'Vídeo historias', 'nav.workshops': 'Talleres',
-    'nav.requests': 'Solicitudes', 'nav.gallery': 'Galerías',
-    'nav.dailySupport': 'Apoyo diario', 'nav.helpwall': 'Muro de ayuda',
-    'nav.media': 'Medios', 'nav.siteModules': 'Módulos del sitio',
-    'nav.languages': 'Idiomas', 'nav.partners': 'Socios', 'nav.globalOs': 'Global OS',
-    'nav.accessRequests': 'Solicitudes de acceso',
-    'nav.coverStudio': 'Cover Studio',
-    'nav.backToSite': 'Volver al sitio', 'nav.adminArea': 'Administración',
-  },
-};
 
 export default function AdminSidebar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { locale } = useLanguage();
-
-  function tl(key: string): string {
-    return SIDEBAR_LABELS[locale]?.[key] ?? SIDEBAR_LABELS['nl'][key] ?? key;
-  }
+  const { t } = useLanguage();
 
   const SidebarContent = ({ mobile = false }: { mobile?: boolean }) => (
     <div className="flex flex-col h-full">
@@ -119,7 +51,7 @@ export default function AdminSidebar() {
           />
         </Link>
         <p className="text-[10px] font-medium tracking-[0.2em] uppercase text-white/25 font-body mt-2">
-          {tl('nav.adminArea')}
+          {t('adminNav.adminArea')}
         </p>
       </div>
 
@@ -152,7 +84,7 @@ export default function AdminSidebar() {
                 />
               )}
               <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-ember-400' : 'text-white/35 group-hover:text-white/60'}`} />
-              {tl(tKey)}
+              {t(tKey)}
             </Link>
           );
         })}
@@ -168,7 +100,7 @@ export default function AdminSidebar() {
             className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs text-white/30 hover:text-white/60 font-body transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            {tl('nav.backToSite')}
+            {t('adminNav.backToSite')}
           </Link>
         </div>
       </div>
@@ -211,7 +143,7 @@ export default function AdminSidebar() {
               transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
             >
               <div className="flex-shrink-0 flex items-center justify-between px-4 py-4 border-b border-white/6">
-                <span className="text-xs font-medium text-white/30 font-body tracking-widest uppercase">Menu</span>
+                <span className="text-xs font-medium text-white/30 font-body tracking-widest uppercase">{t('adminNav.menu')}</span>
                 <button onClick={() => setMobileOpen(false)} className="w-7 h-7 flex items-center justify-center rounded-lg border border-white/10 text-white/50">
                   <X className="w-3.5 h-3.5" />
                 </button>

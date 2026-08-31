@@ -42,6 +42,31 @@ export const nl = {
     videoStories: 'Video Verhalen',
     talkToUs:     'Praat met ons',
   },
+  adminNav: {
+    overview:        'Overzicht',
+    start:           'Start',
+    analytics:       'Analytics',
+    events:          'Events',
+    websiteContent: 'Website Inhoud',
+    stories:         'Verhalen',
+    videoStories:    'Video verhalen',
+    workshops:       'Workshops',
+    requests:        'Aanvragen',
+    gallery:         'Galerijen',
+    dailySupport:    'Dagelijkse steun',
+    helpwall:        'Help Wall',
+    media:           'Media',
+    siteModules:     'Site modules',
+    languages:       'Talen',
+    partners:        'Partners',
+    globalOs:        'Global OS',
+    accessRequests:  'Toegangsverzoeken',
+    coverStudio:     'Cover Studio',
+    backToSite:      'Terug naar website',
+    adminArea:       'Beheeromgeving',
+    menu:            'Menu',
+    changeLanguage:  'Taal wijzigen',
+  },
   admin: {
     title:       'Beheer',
     stories:     'Verhalen',
@@ -1089,6 +1114,7 @@ export const nl = {
 } as const;
 
 type Stringify<T> = { [K in keyof T]: T[K] extends Record<string, unknown> ? Stringify<T[K]> : string };
+type PartialStringify<T> = { [K in keyof T]?: T[K] extends Record<string, unknown> ? PartialStringify<T[K]> : string };
 
-export type TranslationDict = Stringify<typeof nl>;
+export type TranslationDict = PartialStringify<typeof nl>;
 export type TranslationKey = keyof TranslationDict;
