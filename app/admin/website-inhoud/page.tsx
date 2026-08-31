@@ -7,6 +7,7 @@ import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import AdminCard from '@/components/admin/AdminCard';
 import { AdminField, AdminInput, AdminTextarea } from '@/components/admin/AdminField';
 import { supabase } from '@/lib/supabase';
+import { useOrgFilter } from '@/hooks/useOrgFilter';
 import {
   Globe, Pencil, X, Check, ChevronDown, ChevronUp,
   Eye, EyeOff, RefreshCw, LayoutDashboard,
@@ -124,6 +125,7 @@ const GROUP_ACCENT: Record<string, { border: string; bg: string; text: string; d
 // ─────────────────────────────────────────────────────────────
 
 export default function WebsiteInhoudAdmin() {
+  const { orgId, isGlobal, ownOrgId, loading: orgLoading } = useOrgFilter();
   const [blocks, setBlocks] = useState<ContentBlock[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingKey, setEditingKey] = useState<string | null>(null);
@@ -145,14 +147,17 @@ export default function WebsiteInhoudAdmin() {
   };
 
   const load = useCallback(async () => {
+    if (orgLoading) return;
     setLoading(true);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data, error } = await (supabase.from('website_content') as any)
+    let q = (supabase.from('website_content') as any)
       .select('*')
       .order('section_key');
+    if (!isGlobal && orgId) q = q.eq('organization_id', orgId);
+    const { data, error } = await q;
     if (!error && data) setBlocks(data as ContentBlock[]);
     setLoading(false);
-  }, []);
+  }, [orgLoading, isGlobal, orgId]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -172,6 +177,14 @@ export default function WebsiteInhoudAdmin() {
 
   async function save() {
     if (!editingKey || !draft.id) return;
+    // Ownership guard: non-global users cannot update rows from other orgs
+    if (!isGlobal) {
+      const target = blocks.find(b => b.id === draft.id) as (ContentBlock & { organization_id?: string }) | undefined;
+      if (target && target.organization_id && target.organization_id !== ownOrgId) {
+        showToast('Geen toegang: deze inhoud behoort tot een andere organisatie.', 'error');
+        return;
+      }
+    }
     setSaving(true);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error } = await (supabase.from('website_content') as any)
@@ -199,6 +212,14 @@ export default function WebsiteInhoudAdmin() {
   }
 
   async function toggleVisible(block: ContentBlock) {
+    // Ownership guard: non-global users cannot toggle rows from other orgs
+    if (!isGlobal) {
+      const target = block as ContentBlock & { organization_id?: string };
+      if (target.organization_id && target.organization_id !== ownOrgId) {
+        showToast('Geen toegang: deze inhoud behoort tot een andere organisatie.', 'error');
+        return;
+      }
+    }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (supabase.from('website_content') as any)
       .update({ visible: !block.visible })

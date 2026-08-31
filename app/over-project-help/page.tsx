@@ -93,8 +93,8 @@ function getPartners(t: TFn) {
 // ─────────────────────────────────────────────────────────────
 
 export default function OverProjectHelpPage() {
-  const { data: cmsData } = useWebsiteContent(CMS_KEYS);
-  const { t, locale } = usePublicLocale();
+  const { t, locale, organizationId } = usePublicLocale();
+  const { data: cmsData } = useWebsiteContent(CMS_KEYS, organizationId);
 
   return (
     <AppLayout>

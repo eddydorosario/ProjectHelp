@@ -7,7 +7,7 @@ import { DEFAULT_LOCALE } from '@/lib/i18n/config';
 
 export interface ContentBlock {
   section_key: string;
-  // Base fields (Dutch / legacy)
+  // Base fields (now org-scoped — Dutch for NL, Portuguese for PT, etc.)
   title: string;
   subtitle: string;
   content: string;
@@ -17,13 +17,12 @@ export interface ContentBlock {
   button_2_link: string;
   image_url: string;
   visible: boolean;
-  // English translations
+  // Legacy locale variant columns (kept for compatibility, not used for new rows)
   title_en?: string;
   subtitle_en?: string;
   content_en?: string;
   button_text_en?: string;
   button_2_text_en?: string;
-  // Portuguese translations
   title_pt?: string;
   subtitle_pt?: string;
   content_pt?: string;
@@ -37,12 +36,18 @@ const SELECT_FIELDS = [
   'section_key',
   'title', 'subtitle', 'content', 'button_text', 'button_link',
   'button_2_text', 'button_2_link', 'image_url', 'visible',
-  // Locale variants
   'title_en', 'subtitle_en', 'content_en', 'button_text_en', 'button_2_text_en',
   'title_pt', 'subtitle_pt', 'content_pt', 'button_text_pt', 'button_2_text_pt',
 ].join(',');
 
-export function useWebsiteContent(keys: string[]): { data: ContentMap; loading: boolean } {
+/**
+ * Load website_content rows scoped to the given organization.
+ * If organizationId is omitted, no filter is applied (legacy/admin behavior).
+ */
+export function useWebsiteContent(
+  keys: string[],
+  organizationId?: string
+): { data: ContentMap; loading: boolean } {
   const [data, setData] = useState<ContentMap>({});
   const [loading, setLoading] = useState(true);
 
@@ -51,9 +56,15 @@ export function useWebsiteContent(keys: string[]): { data: ContentMap; loading: 
 
     (async () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data: rows } = await (supabase.from('website_content') as any)
+      let q = (supabase.from('website_content') as any)
         .select(SELECT_FIELDS)
         .in('section_key', keys);
+
+      if (organizationId) {
+        q = q.eq('organization_id', organizationId);
+      }
+
+      const { data: rows } = await q;
 
       if (rows) {
         const map: ContentMap = {};
@@ -65,14 +76,18 @@ export function useWebsiteContent(keys: string[]): { data: ContentMap; loading: 
       setLoading(false);
     })();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [keys.join(',')]);
+  }, [keys.join(','), organizationId]);
 
   return { data, loading };
 }
 
 /**
  * Return a field from the CMS block for the given locale.
- * Falls back: locale-specific → Dutch bare → hardcoded fallback.
+ * Falls back: locale-specific → base field → hardcoded fallback.
+ *
+ * With org-scoped rows, the base field already holds the correct language
+ * for that organization (Dutch for NL, Portuguese for PT). The locale-specific
+ * columns (e.g. title_pt) are only checked for legacy NL rows that still use them.
  */
 export function cms(
   data: ContentMap,
@@ -84,14 +99,14 @@ export function cms(
   const block = data[key];
   if (!block) return fallback;
 
-  // Try locale-specific field first (e.g. title_en)
+  // Try locale-specific field first (e.g. title_en) — for legacy NL rows
   if (locale !== DEFAULT_LOCALE) {
     const localeKey = `${String(field)}_${locale}` as keyof ContentBlock;
     const localeVal = block[localeKey];
     if (typeof localeVal === 'string' && localeVal.trim()) return localeVal;
   }
 
-  // Fall back to Dutch bare field
+  // Fall back to base field (now org-scoped, holds the correct language)
   const baseVal = block[field];
   if (typeof baseVal === 'string' && baseVal.trim()) return baseVal as string;
 

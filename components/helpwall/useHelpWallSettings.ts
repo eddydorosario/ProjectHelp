@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
+import { getPublicOrgId } from '@/lib/org-context';
+import { useLocale } from '@/lib/i18n/context';
 
 export type HelpWallSpeed = 'slow' | 'normal' | 'fast' | 'custom';
 export type HelpWallDensity = 'calm' | 'balanced' | 'full';
@@ -44,6 +46,7 @@ export function useHelpWallSettings(): {
   settings: HelpWallSettings;
   loading: boolean;
 } {
+  const { locale } = useLocale();
   const [settings, setSettings] = useState<HelpWallSettings>(DEFAULT_HELPWALL_SETTINGS);
   const [loading, setLoading] = useState(true);
 
@@ -54,6 +57,7 @@ export function useHelpWallSettings(): {
       const { data } = await (supabase.from('website_content') as any)
         .select('content')
         .eq('section_key', 'helpwall_settings')
+        .eq('organization_id', getPublicOrgId(locale))
         .maybeSingle();
       if (!cancelled) {
         setSettings(parseSettings((data as { content?: string } | null)?.content));
@@ -61,13 +65,13 @@ export function useHelpWallSettings(): {
       }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [locale]);
 
   return { settings, loading };
 }
 
 /** Admin hook: reads + updates helpwall_settings (requires authenticated session). */
-export function useHelpWallSettingsAdmin(): {
+export function useHelpWallSettingsAdmin(orgId?: string): {
   settings: HelpWallSettings;
   loading: boolean;
   saving: boolean;
@@ -79,27 +83,30 @@ export function useHelpWallSettingsAdmin(): {
 
   const load = useCallback(async () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data } = await (supabase.from('website_content') as any)
+    let q = (supabase.from('website_content') as any)
       .select('content')
-      .eq('section_key', 'helpwall_settings')
-      .maybeSingle();
+      .eq('section_key', 'helpwall_settings');
+    if (orgId) q = q.eq('organization_id', orgId);
+    const { data } = await q.maybeSingle();
     setSettings(parseSettings((data as { content?: string } | null)?.content));
     setLoading(false);
-  }, []);
+  }, [orgId]);
 
   useEffect(() => { load(); }, [load]);
 
   const update = useCallback(async (next: HelpWallSettings): Promise<boolean> => {
     setSaving(true);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error } = await (supabase.from('website_content') as any)
+    let q = (supabase.from('website_content') as any)
       .update({ content: JSON.stringify(next) })
       .eq('section_key', 'helpwall_settings');
+    if (orgId) q = q.eq('organization_id', orgId);
+    const { error } = await q;
     setSaving(false);
     if (error) return false;
     setSettings(next);
     return true;
-  }, []);
+  }, [orgId]);
 
   return { settings, loading, saving, update };
 }

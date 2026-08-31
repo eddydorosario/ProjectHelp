@@ -14,6 +14,7 @@ import AdminAuthGuard from '@/components/admin/AdminAuthGuard';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import { AdminInput, AdminField } from '@/components/admin/AdminField';
 import { supabase } from '@/lib/supabase';
+import { useOrgFilter } from '@/hooks/useOrgFilter';
 import Link from 'next/link';
 import {
   useHelpWallSettingsAdmin,
@@ -107,7 +108,8 @@ const BG_LABELS: Record<string, string> = {
 // ─── Motion settings panel ──────────────────────────────────────
 
 function HelpWallMotionSettings() {
-  const { settings, loading, saving, update } = useHelpWallSettingsAdmin();
+  const { orgId, isGlobal } = useOrgFilter();
+  const { settings, loading, saving, update } = useHelpWallSettingsAdmin(isGlobal ? undefined : orgId ?? undefined);
   const [draft, setDraft] = useState<HelpWallSettings | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [saveMsg, setSaveMsg] = useState('');
