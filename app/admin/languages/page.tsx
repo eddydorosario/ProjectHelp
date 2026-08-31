@@ -7,6 +7,7 @@ import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import { useLanguageSettings } from '@/lib/use-language-settings';
 import { LOCALE_FLAGS, LOCALE_LABELS, LOCALES, DEFAULT_LOCALE } from '@/lib/i18n/config';
 import { supabase } from '@/lib/supabase';
+import { useLanguage } from '@/hooks/useLanguage';
 import {
   Globe, Check, Clock, EyeOff, Lock, Eye,
   Users, TrendingUp, Mail, ExternalLink, RefreshCw, ChevronDown,
@@ -34,15 +35,15 @@ interface LangStats {
 
 // ─── Helpers ─────────────────────────────────────────────────
 
-function fmt(d: string) {
-  return new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(d));
+function fmt(d: string, dateLocale: string) {
+  return new Intl.DateTimeFormat(dateLocale, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(d));
 }
 
-function fmtShort(d: string) {
-  return new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'short' }).format(new Date(d));
+function fmtShort(d: string, dateLocale: string) {
+  return new Intl.DateTimeFormat(dateLocale, { day: 'numeric', month: 'short' }).format(new Date(d));
 }
 
-function computeStats(entries: WaitlistEntry[], language: string): LangStats {
+function computeStats(entries: WaitlistEntry[], language: string, dateLocale: string): LangStats {
   const filtered = entries.filter(e => e.language === language);
   const pageCount: Record<string, number> = {};
   for (const e of filtered) {
@@ -59,7 +60,7 @@ function computeStats(entries: WaitlistEntry[], language: string): LangStats {
   const byDay: { date: string; count: number }[] = [];
   for (let i = 6; i >= 0; i--) {
     const d = new Date(now - i * 86400_000);
-    const label = fmtShort(d.toISOString());
+    const label = fmtShort(d.toISOString(), dateLocale);
     const count = filtered.filter(e => {
       const ed = new Date(e.created_at);
       return ed.toDateString() === d.toDateString();
@@ -106,11 +107,11 @@ function SparkBars({ data }: { data: { date: string; count: number }[] }) {
 
 // ─── Language control card ────────────────────────────────────
 
-function STATUS_CONFIG(locale: string, enabled: boolean, coming_soon: boolean) {
-  if (locale === DEFAULT_LOCALE) return { label: 'Standaard', cls: 'bg-teal-500/10 text-teal-400 border-teal-500/20', Icon: Lock };
-  if (!enabled) return { label: 'Uitgeschakeld', cls: 'bg-white/5 text-white/30 border-white/8', Icon: EyeOff };
-  if (coming_soon) return { label: 'Coming soon', cls: 'bg-amber-500/10 text-amber-400 border-amber-500/20', Icon: Clock };
-  return { label: 'Actief', cls: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20', Icon: Check };
+function STATUS_CONFIG(locale: string, enabled: boolean, coming_soon: boolean, t: (key: string) => string) {
+  if (locale === DEFAULT_LOCALE) return { label: t('adminLanguages.default'), cls: 'bg-teal-500/10 text-teal-400 border-teal-500/20', Icon: Lock };
+  if (!enabled) return { label: t('adminLanguages.disabled'), cls: 'bg-white/5 text-white/30 border-white/8', Icon: EyeOff };
+  if (coming_soon) return { label: t('adminLanguages.comingSoon'), cls: 'bg-amber-500/10 text-amber-400 border-amber-500/20', Icon: Clock };
+  return { label: t('adminLanguages.active'), cls: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20', Icon: Check };
 }
 
 function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
@@ -132,6 +133,8 @@ function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void 
 // ─── Main page ────────────────────────────────────────────────
 
 export default function LanguagesAdmin() {
+  const { t, locale } = useLanguage();
+  const dateLocale = locale === 'pt' ? 'pt-PT' : 'nl-NL';
   const { settings, loading: settingsLoading, update } = useLanguageSettings();
   const [entries, setEntries] = useState<WaitlistEntry[]>([]);
   const [loadingEntries, setLoadingEntries] = useState(true);
@@ -151,8 +154,8 @@ export default function LanguagesAdmin() {
   useEffect(() => { loadEntries(); }, [loadEntries]);
 
   const totalWaitlist = entries.length;
-  const enStats = computeStats(entries, 'en');
-  const ptStats = computeStats(entries, 'pt');
+  const enStats = computeStats(entries, 'en', dateLocale);
+  const ptStats = computeStats(entries, 'pt', dateLocale);
 
   const tabStats = activeTab === 'en' ? enStats : activeTab === 'pt' ? ptStats : null;
 
@@ -161,24 +164,24 @@ export default function LanguagesAdmin() {
       <div className="px-5 sm:px-8 lg:px-10 py-8 max-w-4xl">
         <div className="flex items-start justify-between mb-8">
           <AdminPageHeader
-            title="Talen & Waitlist"
-            description="Beheer taalinstellingen en bekijk interesse analytics per taal."
+            title={t('adminLanguages.title')}
+            description={t('adminLanguages.description')}
           />
           <button
             onClick={loadEntries}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-white/40 border border-white/8 hover:text-white/70 hover:border-white/15 transition-all font-body mt-1"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            Vernieuwen
+            {t('adminLanguages.refresh')}
           </button>
         </div>
 
         {/* Summary stat cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8">
           {[
-            { label: 'Totaal geïnteresseerd', value: totalWaitlist, icon: Users, color: 'text-white' },
-            { label: 'English waitlist', value: enStats.total, icon: () => <span className="text-lg">🇬🇧</span>, color: 'text-sky-300', flag: true },
-            { label: 'Português waitlist', value: ptStats.total, icon: () => <span className="text-lg">🇧🇷</span>, color: 'text-emerald-300', flag: true },
+            { label: t('adminLanguages.totalInterested'), value: totalWaitlist, icon: Users, color: 'text-white' },
+            { label: t('adminLanguages.englishWaitlist'), value: enStats.total, icon: () => <span className="text-lg">🇬🇧</span>, color: 'text-sky-300', flag: true },
+            { label: t('adminLanguages.portugueseWaitlist'), value: ptStats.total, icon: () => <span className="text-lg">🇧🇷</span>, color: 'text-emerald-300', flag: true },
           ].map((s, i) => (
             <motion.div
               key={s.label}
@@ -204,9 +207,9 @@ export default function LanguagesAdmin() {
         {/* Tabs */}
         <div className="flex gap-1.5 mb-6 flex-wrap">
           {[
-            { key: 'settings' as const, label: 'Instellingen', flag: null },
-            { key: 'en' as const, label: 'English analytics', flag: '🇬🇧' },
-            { key: 'pt' as const, label: 'Português analytics', flag: '🇧🇷' },
+            { key: 'settings' as const, label: t('adminLanguages.settings'), flag: null },
+            { key: 'en' as const, label: t('adminLanguages.englishAnalytics'), flag: '🇬🇧' },
+            { key: 'pt' as const, label: t('adminLanguages.portugueseAnalytics'), flag: '🇵🇹' },
           ].map(tab => (
             <button
               key={tab.key}
@@ -240,7 +243,7 @@ export default function LanguagesAdmin() {
                   const s = settings[locale];
                   if (!s) return null;
                   const isDefault = locale === DEFAULT_LOCALE;
-                  const cfg = STATUS_CONFIG(locale, s.enabled, s.coming_soon_mode);
+                  const cfg = STATUS_CONFIG(locale, s.enabled, s.coming_soon_mode, t);
                   const StatusIcon = cfg.Icon;
 
                   return (
@@ -262,13 +265,13 @@ export default function LanguagesAdmin() {
                               <StatusIcon className="w-2.5 h-2.5" />
                               {cfg.label}
                             </span>
-                            {isDefault && <span className="text-[10px] text-white/25 font-body">(standaard)</span>}
+                            {isDefault && <span className="text-[10px] text-white/25 font-body">({t('adminLanguages.standard')})</span>}
                           </div>
                           <p className="text-xs text-white/28 font-body mb-4">
                             /{locale !== DEFAULT_LOCALE ? locale : 'root'} ·{' '}
-                            {isDefault ? 'Altijd actief' : s.coming_soon_mode
-                              ? 'Coming soon overlay actief'
-                              : 'Volledig actief'}
+                            {isDefault ? t('adminLanguages.alwaysActive') : s.coming_soon_mode
+                              ? t('adminLanguages.comingSoonOverlayActive')
+                              : t('adminLanguages.fullyActive')}
                           </p>
                           {!isDefault && (
                             <div className="flex flex-wrap gap-5">
@@ -277,7 +280,7 @@ export default function LanguagesAdmin() {
                                 <span className="text-xs text-white/40 font-body">
                                   {s.enabled ? <Eye className="w-3.5 h-3.5 text-emerald-400" /> : <EyeOff className="w-3.5 h-3.5 text-white/20" />}
                                 </span>
-                                <span className="text-xs text-white/35 font-body">Zichtbaar in navigatie</span>
+                                <span className="text-xs text-white/35 font-body">{t('adminLanguages.visibleInNavigation')}</span>
                               </label>
                               {s.enabled && (
                                 <label className="flex items-center gap-2.5 cursor-pointer">
@@ -285,7 +288,7 @@ export default function LanguagesAdmin() {
                                   <span className="text-xs text-white/40 font-body">
                                     {s.coming_soon_mode ? <Clock className="w-3.5 h-3.5 text-amber-400" /> : <Check className="w-3.5 h-3.5 text-white/20" />}
                                   </span>
-                                  <span className="text-xs text-white/35 font-body">Coming soon overlay</span>
+                                  <span className="text-xs text-white/35 font-body">{t('adminLanguages.comingSoonOverlay')}</span>
                                 </label>
                               )}
                             </div>
@@ -299,10 +302,10 @@ export default function LanguagesAdmin() {
                           'bg-emerald-500/6 text-emerald-400/55 border border-emerald-500/10'
                         }`}>
                           {!s.enabled
-                            ? `${LOCALE_LABELS[locale]} is verborgen. De taalknop is niet zichtbaar.`
+                            ? `${LOCALE_LABELS[locale]} ${t('adminLanguages.hiddenMessage')}`
                             : s.coming_soon_mode
-                              ? `Bezoekers zien een overlay. Ze kunnen zich aanmelden voor de waitlist.`
-                              : `${LOCALE_LABELS[locale]} is volledig actief. Geen overlay voor bezoekers.`}
+                              ? t('adminLanguages.waitlistOverlayMessage')
+                              : `${LOCALE_LABELS[locale]} ${t('adminLanguages.fullyActiveMessage')}`}
                         </div>
                       )}
                     </motion.div>
@@ -315,9 +318,9 @@ export default function LanguagesAdmin() {
                 <div className="flex items-start gap-3">
                   <Globe className="w-4 h-4 text-white/25 mt-0.5 flex-shrink-0" />
                   <div>
-                    <p className="font-heading font-semibold text-white/45 text-sm mb-2">Toekomstig: Bulk notificatie</p>
+                    <p className="font-heading font-semibold text-white/45 text-sm mb-2">{t('adminLanguages.futureBulkNotification')}</p>
                     <p className="text-xs text-white/25 font-body leading-relaxed">
-                      Wanneer je een taal activeert (coming soon uit), kunnen alle waitlist-gebruikers voor die taal een automatisch e-mail ontvangen. Deze bulk-verzending is voorbereid maar nog niet actief — schakel coming soon uit wanneer de vertaling klaar is.
+                      {t('adminLanguages.bulkNotificationBody')}
                     </p>
                   </div>
                 </div>
@@ -332,9 +335,9 @@ export default function LanguagesAdmin() {
               {/* Stats row */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
                 {[
-                  { label: 'Totaal aangemeld', value: tabStats.total, color: 'text-white' },
-                  { label: 'Al notified', value: tabStats.notified, color: 'text-teal-300' },
-                  { label: 'Wacht nog', value: tabStats.total - tabStats.notified, color: 'text-amber-300' },
+                  { label: t('adminLanguages.totalSignedUp'), value: tabStats.total, color: 'text-white' },
+                  { label: t('adminLanguages.alreadyNotified'), value: tabStats.notified, color: 'text-teal-300' },
+                  { label: t('adminLanguages.stillWaiting'), value: tabStats.total - tabStats.notified, color: 'text-amber-300' },
                 ].map((s, i) => (
                   <div key={i} className="p-4 rounded-2xl border border-white/6 bg-white/[0.025]">
                     <p className={`font-heading font-bold text-2xl leading-none ${s.color}`}>{s.value}</p>
@@ -348,14 +351,14 @@ export default function LanguagesAdmin() {
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
                     <TrendingUp className="w-3.5 h-3.5 text-ember-400" />
-                    <p className="text-xs font-semibold text-white/50 font-body uppercase tracking-wide">Afgelopen 7 dagen</p>
+                    <p className="text-xs font-semibold text-white/50 font-body uppercase tracking-wide">{t('adminLanguages.last7Days')}</p>
                   </div>
                   <p className="text-xs text-white/25 font-body">
-                    {tabStats.byDay.reduce((a, d) => a + d.count, 0)} nieuwe aanmeldingen
+                    {tabStats.byDay.reduce((a, d) => a + d.count, 0)} {t('adminLanguages.newSignups')}
                   </p>
                 </div>
                 {tabStats.total === 0 ? (
-                  <div className="flex items-center justify-center h-10 text-white/15 text-xs font-body">Nog geen aanmeldingen</div>
+                  <div className="flex items-center justify-center h-10 text-white/15 text-xs font-body">{t('adminLanguages.noSignups')}</div>
                 ) : (
                   <SparkBars data={tabStats.byDay} />
                 )}
@@ -369,7 +372,7 @@ export default function LanguagesAdmin() {
               {/* Top pages */}
               {tabStats.topPages.length > 0 && (
                 <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02] mb-6">
-                  <p className="text-xs font-semibold text-white/40 font-body uppercase tracking-wide mb-3">Meest bezochte pagina&apos;s bij aanmelding</p>
+                  <p className="text-xs font-semibold text-white/40 font-body uppercase tracking-wide mb-3">{t('adminLanguages.topSignupPages')}</p>
                   <div className="space-y-2">
                     {tabStats.topPages.map((p, i) => {
                       const pct = Math.round((p.count / tabStats.total) * 100);
@@ -401,13 +404,13 @@ export default function LanguagesAdmin() {
               {/* Recent signups list */}
               <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
                 <div className="flex items-center justify-between mb-4">
-                  <p className="text-xs font-semibold text-white/40 font-body uppercase tracking-wide">Recente aanmeldingen</p>
+                  <p className="text-xs font-semibold text-white/40 font-body uppercase tracking-wide">{t('adminLanguages.recentSignups')}</p>
                   {loadingEntries && <RefreshCw className="w-3.5 h-3.5 text-white/20 animate-spin" />}
                 </div>
                 {tabStats.recentEntries.length === 0 ? (
                   <div className="flex flex-col items-center py-10">
                     <Mail className="w-6 h-6 text-white/10 mb-2" />
-                    <p className="text-white/20 font-body text-xs">Nog geen aanmeldingen</p>
+                    <p className="text-white/20 font-body text-xs">{t('adminLanguages.noSignups')}</p>
                   </div>
                 ) : (
                   <div className="space-y-1.5">
@@ -422,11 +425,11 @@ export default function LanguagesAdmin() {
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="text-sm text-white/70 font-body truncate">{entry.email}</p>
-                            <p className="text-[10px] text-white/25 font-body">{fmt(entry.created_at)}</p>
+                            <p className="text-[10px] text-white/25 font-body">{fmt(entry.created_at, dateLocale)}</p>
                           </div>
                           {entry.notified && (
                             <span className="text-[10px] text-teal-400 font-body flex-shrink-0 flex items-center gap-1">
-                              <Check className="w-2.5 h-2.5" />notified
+                              <Check className="w-2.5 h-2.5" />{t('adminLanguages.notified')}
                             </span>
                           )}
                           <ChevronDown className={`w-3.5 h-3.5 text-white/20 flex-shrink-0 transition-transform duration-200 ${expandedEntry === entry.id ? 'rotate-180' : ''}`} />
@@ -442,15 +445,15 @@ export default function LanguagesAdmin() {
                             >
                               <div className="mx-3.5 mb-2 px-3.5 py-3 rounded-xl bg-white/[0.025] border border-white/6 text-xs font-body space-y-1.5">
                                 <div className="flex justify-between">
-                                  <span className="text-white/30">Pagina</span>
+                                  <span className="text-white/30">{t('adminLanguages.page')}</span>
                                   <span className="text-white/55 truncate max-w-[180px]">{entry.page_url ?? '—'}</span>
                                 </div>
                                 <div className="flex justify-between">
-                                  <span className="text-white/30">Bron</span>
+                                  <span className="text-white/30">{t('adminLanguages.source')}</span>
                                   <span className="text-white/55">{entry.source}</span>
                                 </div>
                                 <div className="flex justify-between items-center">
-                                  <span className="text-white/30">E-mail</span>
+                                  <span className="text-white/30">{t('adminLanguages.email')}</span>
                                   <a
                                     href={`mailto:${entry.email}`}
                                     className="text-teal-400 hover:text-teal-300 flex items-center gap-1 transition-colors"

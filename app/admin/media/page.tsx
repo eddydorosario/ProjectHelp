@@ -6,6 +6,7 @@ import AdminShell from '@/components/admin/AdminShell';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import AdminCard from '@/components/admin/AdminCard';
 import { supabase } from '@/lib/supabase';
+import { useLanguage } from '@/hooks/useLanguage';
 import {
   Upload, Image as ImageIcon, Video, Copy, Trash2, Search,
   X, Check, Film, FileImage, CloudUpload, Play,
@@ -75,6 +76,7 @@ function captureVideoThumbnail(file: File): Promise<string> {
 }
 
 export default function MediaAdmin() {
+  const { t } = useLanguage();
   const [items, setItems] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<FilterType>('all');
@@ -106,7 +108,7 @@ export default function MediaAdmin() {
   };
 
   const copyUrl = (url: string) => {
-    navigator.clipboard.writeText(url).then(() => showToast('URL gekopieerd.')).catch(() => showToast('Kopiëren mislukt.', 'error'));
+    navigator.clipboard.writeText(url).then(() => showToast(t('adminMedia.copied'))).catch(() => showToast(t('adminMedia.copyFailed'), 'error'));
   };
 
   const handleUpload = async (files: FileList | null) => {
@@ -118,7 +120,7 @@ export default function MediaAdmin() {
       const file = files[i];
       const isVideo = file.type.startsWith('video/');
       const isImage = file.type.startsWith('image/');
-      if (!isVideo && !isImage) { showToast(`Bestand overgeslagen: ${file.name} (ongeldig type)`, 'error'); continue; }
+      if (!isVideo && !isImage) { showToast(`${t('adminMedia.skipped')}: ${file.name} (${t('adminMedia.invalidType')})`, 'error'); continue; }
 
       const bucket = isVideo ? 'videos' : 'images';
       const ext = file.name.split('.').pop()?.toLowerCase() ?? (isVideo ? 'mp4' : 'jpg');
@@ -132,7 +134,7 @@ export default function MediaAdmin() {
 
       if (uploadError) {
         console.error('[MediaAdmin] upload error:', uploadError);
-        showToast('Uploaden mislukt. Controleer het bestand en probeer opnieuw.', 'error');
+        showToast(t('adminMedia.uploadFailed'), 'error');
         continue;
       }
 
@@ -178,7 +180,7 @@ export default function MediaAdmin() {
       const { error: dbError } = await (supabase.from('media_library') as any).insert(payload);
       if (dbError) {
         console.error('[MediaAdmin] db insert error:', dbError);
-        showToast(`Database fout: ${dbError.message}`, 'error');
+        showToast(`${t('adminMedia.databaseError')}: ${dbError.message}`, 'error');
       }
 
       setUploadProgress(Math.round(((i + 1) / files.length) * 100));
@@ -186,7 +188,7 @@ export default function MediaAdmin() {
 
     setUploading(false);
     setUploadProgress(0);
-    showToast(`${files.length} bestand${files.length > 1 ? 'en' : ''} geüpload.`);
+    showToast(`${files.length} ${files.length > 1 ? t('adminMedia.uploadedPlural') : t('adminMedia.uploaded')}`);
     load();
   };
 
@@ -212,10 +214,10 @@ export default function MediaAdmin() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error } = await (supabase.from('media_library') as any).delete().eq('id', deleteId);
     setDeleting(false);
-    if (error) { console.error('[MediaAdmin] delete failed:', error); showToast('Verwijderen mislukt. Probeer het opnieuw.', 'error'); return; }
+    if (error) { console.error('[MediaAdmin] delete failed:', error); showToast(t('adminMedia.uploadFailed'), 'error'); return; }
     setItems(prev => prev.filter(i => i.id !== deleteId));
     setDeleteId(null);
-    showToast('Media verwijderd.');
+    showToast(t('adminMedia.deleted'));
   };
 
   const filtered = items.filter(item => {
@@ -234,8 +236,8 @@ export default function MediaAdmin() {
     <AdminShell>
       <div className="px-5 sm:px-8 lg:px-10 py-8 max-w-6xl">
         <AdminPageHeader
-          title="Media bibliotheek"
-          description="Upload en beheer afbeeldingen en videos via Supabase Storage."
+          title={t('adminMedia.title')}
+          description={t('adminMedia.description')}
           action={
             <button
               onClick={() => fileInputRef.current?.click()}
@@ -243,7 +245,7 @@ export default function MediaAdmin() {
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-700 to-amber-600 hover:from-amber-600 hover:to-amber-500 text-white text-sm font-semibold transition-all disabled:opacity-50"
             >
               <CloudUpload className="w-4 h-4" />
-              {uploading ? 'Uploaden…' : 'Uploaden'}
+              {uploading ? t('adminMedia.uploading') : t('adminMedia.upload')}
             </button>
           }
         />
@@ -262,7 +264,7 @@ export default function MediaAdmin() {
             <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mb-5 rounded-2xl border border-amber-500/20 bg-amber-500/5 p-4">
               <div className="flex items-center gap-3 mb-2.5">
                 <div className="w-4 h-4 border-2 border-amber-400/30 border-t-amber-400 rounded-full animate-spin flex-shrink-0" />
-                <p className="text-amber-300/80 font-body text-sm">Uploaden naar Supabase Storage… {uploadProgress}%</p>
+                <p className="text-amber-300/80 font-body text-sm">{t('adminMedia.uploadProgress')} {uploadProgress}%</p>
               </div>
               <div className="h-1.5 rounded-full bg-white/6 overflow-hidden">
                 <motion.div className="h-full rounded-full bg-gradient-to-r from-amber-500 to-amber-400" style={{ width: `${uploadProgress}%` }} transition={{ duration: 0.3 }} />
@@ -280,16 +282,16 @@ export default function MediaAdmin() {
           onClick={() => fileInputRef.current?.click()}
         >
           <Upload className={`w-7 h-7 mx-auto mb-2.5 transition-colors ${dragOver ? 'text-amber-400' : 'text-white/20'}`} />
-          <p className="text-sm font-body text-white/35">Sleep bestanden hiernaartoe of <span className="text-amber-400/80 underline underline-offset-2">kies bestanden</span></p>
-          <p className="text-xs text-white/18 font-body mt-1">Afbeeldingen (JPG, PNG, WebP) en Videos (MP4, WebM) tot 500 MB</p>
+          <p className="text-sm font-body text-white/35">{t('adminMedia.dragDrop')} <span className="text-amber-400/80 underline underline-offset-2">{t('adminMedia.chooseFiles')}</span></p>
+          <p className="text-xs text-white/18 font-body mt-1">{t('adminMedia.dragDropHint')}</p>
         </div>
 
         {/* Stats + Filters */}
         <div className="flex flex-col sm:flex-row gap-4 mb-6">
           {/* Stats */}
           <div className="flex items-center gap-4 text-xs text-white/30 font-body">
-            <span className="flex items-center gap-1.5"><FileImage className="w-3.5 h-3.5" />{imageCount} afbeeldingen</span>
-            <span className="flex items-center gap-1.5"><Film className="w-3.5 h-3.5" />{videoCount} videos</span>
+            <span className="flex items-center gap-1.5"><FileImage className="w-3.5 h-3.5" />{imageCount} {t('adminMedia.images')}</span>
+            <span className="flex items-center gap-1.5"><Film className="w-3.5 h-3.5" />{videoCount} {t('adminMedia.videos')}</span>
           </div>
 
           {/* Search + filter */}
@@ -299,7 +301,7 @@ export default function MediaAdmin() {
               <input
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                placeholder="Zoeken…"
+                placeholder={t('adminMedia.searchPlaceholder')}
                 className="pl-8 pr-3 py-2 bg-white/[0.04] border border-white/10 rounded-xl text-white font-body text-sm placeholder:text-white/20 outline-none focus:border-amber-500/40 transition-all w-44"
               />
             </div>
@@ -309,7 +311,7 @@ export default function MediaAdmin() {
                 onClick={() => setFilter(f)}
                 className={`px-3 py-2 rounded-xl text-xs font-medium font-body transition-all ${filter === f ? 'bg-amber-500/15 text-amber-300 border border-amber-500/25' : 'bg-white/[0.04] text-white/35 border border-white/8 hover:text-white/60'}`}
               >
-                {f === 'all' ? 'Alles' : f === 'image' ? 'Afbeeldingen' : 'Videos'}
+                {f === 'all' ? t('adminMedia.all') : f === 'image' ? t('adminMedia.images') : t('adminMedia.videos')}
               </button>
             ))}
           </div>
@@ -324,7 +326,7 @@ export default function MediaAdmin() {
             <div className="flex flex-col items-center py-16 text-center">
               <ImageIcon className="w-10 h-10 text-white/12 mb-4" />
               <p className="text-white/30 font-body text-sm">
-                {search || filter !== 'all' ? 'Geen resultaten.' : 'Nog geen media. Upload het eerste bestand.'}
+                {search || filter !== 'all' ? t('adminMedia.noResults') : t('adminMedia.noMedia')}
               </p>
             </div>
           </AdminCard>
@@ -357,7 +359,7 @@ export default function MediaAdmin() {
                 <div className="absolute top-2 left-2 z-10">
                   {item.type === 'video' ? (
                     <span className="flex items-center gap-1 text-[9px] font-semibold px-1.5 py-0.5 rounded bg-ember-600/80 text-white font-body backdrop-blur-sm">
-                      <Play className="w-2 h-2 fill-white" strokeWidth={0} />VIDEO
+                      <Play className="w-2 h-2 fill-white" strokeWidth={0} />{t('adminMedia.videoBadge')}
                     </span>
                   ) : (
                     <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-black/60 text-white/60 font-body backdrop-blur-sm">IMG</span>
@@ -372,14 +374,14 @@ export default function MediaAdmin() {
                     <button
                       onClick={() => copyUrl(item.file_url)}
                       className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/70 hover:text-white transition-colors"
-                      title="URL kopiëren"
+                      title={t('adminMedia.copyUrl')}
                     >
                       <Copy className="w-3 h-3" />
                     </button>
                     <button
                       onClick={() => setDeleteId(item.id)}
                       className="w-7 h-7 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 flex items-center justify-center text-rose-400 transition-colors"
-                      title="Verwijderen"
+                      title={t('adminMedia.delete')}
                     >
                       <Trash2 className="w-3 h-3" />
                     </button>
@@ -433,13 +435,13 @@ export default function MediaAdmin() {
                         onClick={() => copyUrl(previewItem.file_url)}
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/6 border border-white/10 text-white/50 text-xs font-body hover:text-white hover:bg-white/10 transition-colors"
                       >
-                        <Copy className="w-3 h-3" />URL kopiëren
+                        <Copy className="w-3 h-3" />{t('adminMedia.copyUrl')}
                       </button>
                       <button
                         onClick={() => { setDeleteId(previewItem.id); setPreviewItem(null); }}
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-body hover:bg-rose-500/20 transition-colors"
                       >
-                        <Trash2 className="w-3 h-3" />Verwijderen
+                        <Trash2 className="w-3 h-3" />{t('adminMedia.delete')}
                       </button>
                     </div>
                   </div>
@@ -464,12 +466,12 @@ export default function MediaAdmin() {
                 <div className="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mb-4">
                   <Trash2 className="w-4 h-4 text-rose-400" />
                 </div>
-                <h3 className="font-heading font-bold text-white text-lg mb-2">Media definitief verwijderen?</h3>
-                <p className="text-white/40 font-body text-sm mb-6 leading-relaxed">Het bestand wordt verwijderd uit Storage én de bibliotheek. Dit kan niet ongedaan worden gemaakt.</p>
+                <h3 className="font-heading font-bold text-white text-lg mb-2">{t('adminMedia.deleteTitle')}</h3>
+                <p className="text-white/40 font-body text-sm mb-6 leading-relaxed">{t('adminMedia.deleteBody')}</p>
                 <div className="flex gap-3">
-                  <button onClick={() => setDeleteId(null)} disabled={deleting} className="flex-1 py-2.5 rounded-xl border border-white/10 text-white/50 text-sm font-body hover:text-white/80 hover:border-white/20 transition-colors disabled:opacity-40">Annuleren</button>
+                  <button onClick={() => setDeleteId(null)} disabled={deleting} className="flex-1 py-2.5 rounded-xl border border-white/10 text-white/50 text-sm font-body hover:text-white/80 hover:border-white/20 transition-colors disabled:opacity-40">{t('adminMedia.cancel')}</button>
                   <button onClick={handleDelete} disabled={deleting} className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition-colors disabled:opacity-60 disabled:cursor-wait">
-                    {deleting ? 'Verwijderen…' : 'Definitief verwijderen'}
+                    {deleting ? t('adminMedia.deleting') : t('adminMedia.deletePermanently')}
                   </button>
                 </div>
               </div>

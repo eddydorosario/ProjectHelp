@@ -107,8 +107,8 @@ function sumRows(rows: DailyRow[]): Omit<DailyRow, 'date'> {
   });
 }
 
-function fmt(d: string) {
-  return new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'short' }).format(new Date(d));
+function fmt(d: string, dateLocale: string) {
+  return new Intl.DateTimeFormat(dateLocale, { day: 'numeric', month: 'short' }).format(new Date(d));
 }
 
 function slugLabel(slug: string) {
@@ -218,8 +218,6 @@ function TopList({ items, emptyMsg }: {
 // ─── Main page ────────────────────────────────────────────────
 
 const RANGE_DAYS: Record<RangeKey, number> = { '7d': 7, '30d': 30, '90d': 90 };
-const RANGE_LABELS: Record<RangeKey, string> = { '7d': '7 dagen', '30d': '30 dagen', '90d': '90 dagen' };
-
 const CHART_COLORS = {
   primary: '#f97316',
   secondary: '#38bdf8',
@@ -241,7 +239,8 @@ function AnalyticsAdminInner() {
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [lastUpdate, setLastUpdate] = useState<string | null>(null);
   const [fetchError, setFetchError] = useState(false);
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
+  const dateLocale = locale === 'pt' ? 'pt-PT' : 'nl-NL';
 
   // Load organization list for super admin switcher
   useEffect(() => {
@@ -399,17 +398,17 @@ function AnalyticsAdminInner() {
       thisWeek: weekSums,
     });
     setLoading(false);
-    setLastUpdate(new Date().toLocaleTimeString('nl-NL', { hour12: false }));
+    setLastUpdate(new Date().toLocaleTimeString(dateLocale, { hour12: false }));
   }, [range, effectiveOrgId, orgs.length]);
 
   useEffect(() => { load(); }, [load]);
 
   const chartData = data?.daily.map(r => ({
-    date: fmt(r.date),
-    Bezoekers: r.unique_sessions,
-    Paginaweergaven: r.page_views,
-    Video: r.video_views,
-    Verhalen: r.story_views,
+    date: fmt(r.date, dateLocale),
+    [t('adminAnalytics.visitorsToday')]: r.unique_sessions,
+    [t('adminAnalytics.pageViews')]: r.page_views,
+    [t('adminAnalytics.video')]: r.video_views,
+    [t('adminAnalytics.stories')]: r.story_views,
   })) ?? [];
 
   const langInterestData = [
@@ -419,15 +418,15 @@ function AnalyticsAdminInner() {
 
   const viewLabel = effectiveOrgId
     ? (orgs.find(o => o.id === effectiveOrgId)?.name ?? effectiveOrgId)
-    : 'Globaal';
+    : t('adminAnalytics.global');
 
   return (
     <div className="px-5 sm:px-8 lg:px-10 py-8 max-w-5xl">
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4 mb-8">
         <AdminPageHeader
-          title="Analytics"
-          description="Bezoekersstatistieken, content prestaties en taalinteresse."
+          title={t('adminAnalytics.title')}
+          description={t('adminAnalytics.description')}
         />
         <div className="flex items-center gap-2 flex-shrink-0">
           {/* Org switcher — super admin only */}
@@ -439,7 +438,7 @@ function AnalyticsAdminInner() {
                   selectedOrg === null ? 'bg-white/10 text-white' : 'text-white/35 hover:text-white/60'
                 }`}
               >
-                Globaal
+                {t('adminAnalytics.global')}
               </button>
               {orgs.map(o => (
                 <button
@@ -464,7 +463,7 @@ function AnalyticsAdminInner() {
                   range === r ? 'bg-white/10 text-white' : 'text-white/35 hover:text-white/60'
                 }`}
               >
-                {RANGE_LABELS[r]}
+                {r === '7d' ? t('adminAnalytics.range7d') : r === '30d' ? t('adminAnalytics.range30d') : t('adminAnalytics.range90d')}
               </button>
             ))}
           </div>
@@ -486,7 +485,7 @@ function AnalyticsAdminInner() {
             <Globe className="w-3.5 h-3.5 text-ember-400" />
           )}
           <span className="text-xs font-body text-white/50">
-            {effectiveOrgId ? 'Organisatie' : 'Bereik'}: <span className="text-white/75">{viewLabel}</span>
+            {effectiveOrgId ? t('adminAnalytics.organization') : t('adminAnalytics.reach')}: <span className="text-white/75">{viewLabel}</span>
           </span>
         </div>
 
@@ -521,46 +520,46 @@ function AnalyticsAdminInner() {
       {loading && !data ? (
         <div className="flex items-center justify-center h-48 text-white/20">
           <RefreshCw className="w-5 h-5 animate-spin mr-2" />
-          <span className="text-sm font-body">Laden…</span>
+          <span className="text-sm font-body">{t('adminAnalytics.loading')}</span>
         </div>
       ) : !data ? (
         <div className="flex items-center gap-2 text-rose-400 text-sm font-body">
           <AlertCircle className="w-4 h-4" />
-          Kon analytics niet laden.
+          {t('adminAnalytics.loadFailed')}
         </div>
       ) : (
         <div className="space-y-8">
 
           {/* ── TODAY / THIS WEEK summary ── */}
           <div>
-            <SectionHeader title="Vandaag & deze week" icon={TrendingUp} />
+            <SectionHeader title={t('adminAnalytics.todayWeek')} icon={TrendingUp} />
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
-              <StatCard icon={Users}       label="Bezoekers vandaag"  value={data.today.unique_sessions}  color="text-white"       delay={0} />
-              <StatCard icon={Eye}         label="Paginaweergaven"     value={data.today.page_views}       color="text-sky-300"     delay={0.05} />
-              <StatCard icon={Users}       label="Bezoekers week"      value={data.thisWeek.unique_sessions} color="text-white"     delay={0.1} />
-              <StatCard icon={Eye}         label="Weergaven week"      value={data.thisWeek.page_views}    color="text-sky-300"     delay={0.15} />
+              <StatCard icon={Users}       label={t('adminAnalytics.visitorsToday')} value={data.today.unique_sessions}  color="text-white"       delay={0} />
+              <StatCard icon={Eye}         label={t('adminAnalytics.pageViews')}     value={data.today.page_views}       color="text-sky-300"     delay={0.05} />
+              <StatCard icon={Users}       label={t('adminAnalytics.visitorsWeek')}      value={data.thisWeek.unique_sessions} color="text-white"     delay={0.1} />
+              <StatCard icon={Eye}         label={t('adminAnalytics.viewsWeek')}      value={data.thisWeek.page_views}    color="text-sky-300"     delay={0.15} />
             </div>
           </div>
 
           {/* ── TOTALS ── */}
           <div>
-            <SectionHeader title={`Totalen — afgelopen ${RANGE_LABELS[range]}`} icon={TrendingUp} />
+            <SectionHeader title={`${t('adminAnalytics.totals')} — ${range === '7d' ? t('adminAnalytics.range7d') : range === '30d' ? t('adminAnalytics.range30d') : t('adminAnalytics.range90d')}`} icon={TrendingUp} />
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <StatCard icon={Users}       label="Unieke sessies"     value={data.totals.sessions}          color="text-white"       delay={0} />
-              <StatCard icon={Eye}         label="Paginaweergaven"     value={data.totals.pageViews}         color="text-sky-300"     delay={0.04} />
-              <StatCard icon={Video}       label="Video views"         value={data.totals.videoViews}        color="text-ember-400"   delay={0.08} />
-              <StatCard icon={BookOpen}    label="Verhaal views"       value={data.totals.storyViews}        color="text-amber-300"   delay={0.12} />
-              <StatCard icon={CalendarDays} label="Workshop aanvragen" value={data.totals.workshopRequests}  color="text-teal-300"    delay={0.16} />
-              <StatCard icon={Mail}        label="Contact aanvragen"   value={data.totals.contactSubmits}    color="text-emerald-300" delay={0.20} />
-              <StatCard icon={Globe}       label="EN interesse"        value={data.totals.langEnInterest}    color="text-sky-300"     delay={0.24} sub="language_interest clicks" />
-              <StatCard icon={Globe}       label="PT interesse"        value={data.totals.langPtInterest}    color="text-orange-300"  delay={0.28} sub="language_interest clicks" />
+              <StatCard icon={Users}       label={t('adminAnalytics.uniqueSessions')} value={data.totals.sessions}          color="text-white"       delay={0} />
+              <StatCard icon={Eye}         label={t('adminAnalytics.pageViews')}     value={data.totals.pageViews}         color="text-sky-300"     delay={0.04} />
+              <StatCard icon={Video}       label={t('adminAnalytics.videoViews')} value={data.totals.videoViews}        color="text-ember-400"   delay={0.08} />
+              <StatCard icon={BookOpen}    label={t('adminAnalytics.storyViews')} value={data.totals.storyViews}        color="text-amber-300"   delay={0.12} />
+              <StatCard icon={CalendarDays} label={t('adminAnalytics.workshopRequests')} value={data.totals.workshopRequests}  color="text-teal-300"    delay={0.16} />
+              <StatCard icon={Mail}        label={t('adminAnalytics.contactRequests')} value={data.totals.contactSubmits}    color="text-emerald-300" delay={0.20} />
+              <StatCard icon={Globe}       label={`${t('adminAnalytics.languageInterest')} (EN)`}        value={data.totals.langEnInterest}    color="text-sky-300"     delay={0.24} sub="language_interest clicks" />
+              <StatCard icon={Globe}       label={`${t('adminAnalytics.languageInterest')} (PT)`}        value={data.totals.langPtInterest}    color="text-orange-300"  delay={0.28} sub="language_interest clicks" />
             </div>
           </div>
 
           {/* ── COUNTRY BREAKDOWN (global view only) ── */}
           {!effectiveOrgId && data.orgBreakdown.length > 0 && (
             <div>
-              <SectionHeader title="Landen overzicht" icon={Globe} />
+              <SectionHeader title={t('adminAnalytics.countriesOverview')} icon={Globe} />
               <div className="space-y-3">
                 {data.orgBreakdown.map((org, i) => (
                   <motion.div
@@ -578,19 +577,19 @@ function AnalyticsAdminInner() {
                     <div className="flex gap-4 flex-shrink-0">
                       <div className="text-center">
                         <p className="text-sm font-bold text-white">{org.sessions}</p>
-                        <p className="text-[10px] text-white/30 font-body">Sessies</p>
+                        <p className="text-[10px] text-white/30 font-body">{t('adminAnalytics.sessions')}</p>
                       </div>
                       <div className="text-center">
                         <p className="text-sm font-bold text-sky-300">{org.pageViews}</p>
-                        <p className="text-[10px] text-white/30 font-body">Weergaven</p>
+                        <p className="text-[10px] text-white/30 font-body">{t('adminAnalytics.views')}</p>
                       </div>
                       <div className="text-center">
                         <p className="text-sm font-bold text-ember-400">{org.videoViews}</p>
-                        <p className="text-[10px] text-white/30 font-body">Video</p>
+                        <p className="text-[10px] text-white/30 font-body">{t('adminAnalytics.video')}</p>
                       </div>
                       <div className="text-center">
                         <p className="text-sm font-bold text-amber-300">{org.storyViews}</p>
-                        <p className="text-[10px] text-white/30 font-body">Verhalen</p>
+                        <p className="text-[10px] text-white/30 font-body">{t('adminAnalytics.stories')}</p>
                       </div>
                     </div>
                   </motion.div>
@@ -602,7 +601,7 @@ function AnalyticsAdminInner() {
           {/* ── VISITORS OVER TIME ── */}
           {chartData.length > 0 && (
             <div>
-              <SectionHeader title="Bezoekers over tijd" icon={TrendingUp} />
+              <SectionHeader title={t('adminAnalytics.visitorsOverTime')} icon={TrendingUp} />
               <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
                 <ResponsiveContainer width="100%" height={200}>
                   <AreaChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
@@ -625,8 +624,8 @@ function AnalyticsAdminInner() {
                     />
                     <YAxis tick={{ fill: 'rgba(255,255,255,0.2)', fontSize: 10 }} tickLine={false} axisLine={false} />
                     <Tooltip content={<ChartTooltip />} />
-                    <Area type="monotone" dataKey="Bezoekers" stroke={CHART_COLORS.primary} fill="url(#gradVisitors)" strokeWidth={2} dot={false} />
-                    <Area type="monotone" dataKey="Paginaweergaven" stroke={CHART_COLORS.secondary} fill="url(#gradPages)" strokeWidth={1.5} dot={false} />
+                    <Area type="monotone" dataKey={t('adminAnalytics.visitorsToday')} stroke={CHART_COLORS.primary} fill="url(#gradVisitors)" strokeWidth={2} dot={false} />
+                    <Area type="monotone" dataKey={t('adminAnalytics.pageViews')} stroke={CHART_COLORS.secondary} fill="url(#gradPages)" strokeWidth={1.5} dot={false} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -636,7 +635,7 @@ function AnalyticsAdminInner() {
           {/* ── CONTENT PERFORMANCE ── */}
           {chartData.length > 0 && (
             <div>
-              <SectionHeader title="Content performance" icon={Eye} />
+              <SectionHeader title={t('adminAnalytics.contentPerformance')} icon={Eye} />
               <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
                 <ResponsiveContainer width="100%" height={160}>
                   <BarChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
@@ -644,8 +643,8 @@ function AnalyticsAdminInner() {
                     <XAxis dataKey="date" tick={{ fill: 'rgba(255,255,255,0.2)', fontSize: 10 }} tickLine={false} axisLine={false} interval={Math.floor(chartData.length / 6)} />
                     <YAxis tick={{ fill: 'rgba(255,255,255,0.2)', fontSize: 10 }} tickLine={false} axisLine={false} />
                     <Tooltip content={<ChartTooltip />} />
-                    <Bar dataKey="Video" fill="#f97316" radius={[3, 3, 0, 0]} opacity={0.85} />
-                    <Bar dataKey="Verhalen" fill="#fbbf24" radius={[3, 3, 0, 0]} opacity={0.85} />
+                    <Bar dataKey={t('adminAnalytics.video')} fill="#f97316" radius={[3, 3, 0, 0]} opacity={0.85} />
+                    <Bar dataKey={t('adminAnalytics.stories')} fill="#fbbf24" radius={[3, 3, 0, 0]} opacity={0.85} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -657,9 +656,9 @@ function AnalyticsAdminInner() {
 
             {/* Top pages */}
             <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
-              <SectionHeader title="Populairste pagina's" icon={Eye} />
+              <SectionHeader title={t('adminAnalytics.topPages')} icon={Eye} />
               {data.topPages.length === 0 ? (
-                <p className="text-white/20 text-xs font-body text-center py-4">Geen data</p>
+                <p className="text-white/20 text-xs font-body text-center py-4">{t('adminAnalytics.noData')}</p>
               ) : (
                 <div className="space-y-2">
                   {data.topPages.map((p, i) => {
@@ -689,9 +688,9 @@ function AnalyticsAdminInner() {
             <div className="space-y-4">
               {/* Device pie */}
               <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
-                <SectionHeader title="Apparaat gebruik" icon={Monitor} />
+                <SectionHeader title={t('adminAnalytics.deviceUsage')} icon={Monitor} />
                 {data.deviceBreakdown.length === 0 ? (
-                  <p className="text-white/20 text-xs font-body text-center py-3">Geen data</p>
+                  <p className="text-white/20 text-xs font-body text-center py-3">{t('adminAnalytics.noData')}</p>
                 ) : (
                   <div className="flex items-center gap-4">
                     <PieChart width={80} height={80}>
@@ -720,9 +719,9 @@ function AnalyticsAdminInner() {
 
               {/* Language interest */}
               <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
-                <SectionHeader title="Taalinteresse (clicks)" icon={Globe} />
+                <SectionHeader title={t('adminAnalytics.languageInterestClicks')} icon={Globe} />
                 {langInterestData.every(d => d.value === 0) ? (
-                  <p className="text-white/20 text-xs font-body text-center py-2">Nog geen taalinteresse</p>
+                  <p className="text-white/20 text-xs font-body text-center py-2">{t('adminAnalytics.noLanguageInterest')}</p>
                 ) : (
                   <div className="space-y-2.5">
                     {langInterestData.map(d => {
@@ -750,23 +749,23 @@ function AnalyticsAdminInner() {
           {/* ── TOP CONTENT TABLES ── */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
-              <SectionHeader title="Top verhalen" icon={BookOpen} />
-              <TopList items={data.topStories} emptyMsg="Nog geen story views" />
+              <SectionHeader title={t('adminAnalytics.topStories')} icon={BookOpen} />
+              <TopList items={data.topStories} emptyMsg={t('adminAnalytics.noStoryViews')} />
             </div>
             <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
-              <SectionHeader title="Top video's" icon={Video} />
-              <TopList items={data.topVideos} emptyMsg="Nog geen video views" />
+              <SectionHeader title={t('adminAnalytics.topVideos')} icon={Video} />
+              <TopList items={data.topVideos} emptyMsg={t('adminAnalytics.noVideoViews')} />
             </div>
             <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
-              <SectionHeader title="Top workshops" icon={CalendarDays} />
-              <TopList items={data.topWorkshops} emptyMsg="Nog geen workshop views" />
+              <SectionHeader title={t('adminAnalytics.topWorkshops')} icon={CalendarDays} />
+              <TopList items={data.topWorkshops} emptyMsg={t('adminAnalytics.noWorkshopViews')} />
             </div>
           </div>
 
           {/* ── LANGUAGE BREAKDOWN CHART ── */}
           {data.langBreakdown.length > 0 && (
             <div>
-              <SectionHeader title="Taal van bezoekers" icon={Globe} />
+              <SectionHeader title={t('adminAnalytics.visitorLanguage')} icon={Globe} />
               <div className="p-5 rounded-2xl border border-white/6 bg-white/[0.02]">
                 <div className="flex items-center gap-6">
                   <PieChart width={120} height={120}>
@@ -803,9 +802,9 @@ function AnalyticsAdminInner() {
               <div className="w-14 h-14 rounded-2xl bg-white/[0.03] border border-white/6 flex items-center justify-center mb-4">
                 <TrendingUp className="w-6 h-6 text-white/15" />
               </div>
-              <p className="text-white/30 font-heading font-semibold text-base mb-1">Nog geen analytics data</p>
+              <p className="text-white/30 font-heading font-semibold text-base mb-1">{t('adminAnalytics.noAnalyticsData')}</p>
               <p className="text-white/18 font-body text-sm max-w-xs">
-                Zodra bezoekers de website bezoeken worden events automatisch bijgehouden.
+                {t('adminAnalytics.analyticsAutoTracked')}
               </p>
             </div>
           )}

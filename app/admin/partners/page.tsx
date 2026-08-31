@@ -9,6 +9,7 @@ import AdminCard from '@/components/admin/AdminCard';
 import { AdminInput, AdminField } from '@/components/admin/AdminField';
 import { createClient } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+import { useLanguage } from '@/hooks/useLanguage';
 
 // Untyped client for partners table (not yet in generated types)
 const db = createClient(
@@ -37,6 +38,7 @@ const EMPTY_DRAFT: PartnerDraft = {
 };
 
 export default function PartnersAdminPage() {
+  const { t } = useLanguage();
   const [partners, setPartners] = useState<Partner[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -127,25 +129,25 @@ export default function PartnersAdminPage() {
     <AdminShell>
       <div className="p-6 sm:p-8 max-w-5xl mx-auto space-y-6">
         <AdminPageHeader
-          title="Partners & Supporters"
-          description="Beheer de partners die op de homepage worden getoond."
+          title={t('adminPartners.title')}
+          description={t('adminPartners.description')}
           action={
             <button
               onClick={openNew}
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-help-600 hover:bg-help-500 text-white text-sm font-medium font-body transition-colors"
             >
               <Plus className="w-4 h-4" />
-              Nieuw partner
+              {t('adminPartners.newPartner')}
             </button>
           }
         />
 
         <AdminCard>
           {loading ? (
-            <div className="py-12 text-center text-white/35 font-body text-sm">Laden…</div>
+            <div className="py-12 text-center text-white/35 font-body text-sm">{t('adminPartners.loading')}</div>
           ) : sorted.length === 0 ? (
             <div className="py-12 text-center text-white/35 font-body text-sm">
-              Nog geen partners. Voeg er een toe via &quot;Nieuw partner&quot;.
+              {t('adminPartners.noPartners')}
             </div>
           ) : (
             <div className="divide-y divide-white/[0.05]">
@@ -174,7 +176,7 @@ export default function PartnersAdminPage() {
                       <span className="text-sm font-medium text-white/85 font-body truncate">{p.name}</span>
                       {!p.is_active && (
                         <span className="text-[10px] font-semibold tracking-wide uppercase px-1.5 py-0.5 rounded-md bg-white/[0.05] text-white/30 font-body">
-                          inactief
+                          {t('adminPartners.inactive')}
                         </span>
                       )}
                     </div>
@@ -220,7 +222,7 @@ export default function PartnersAdminPage() {
                           ? 'bg-help-600 border-help-500'
                           : 'bg-white/[0.06] border-white/[0.1]'
                       }`}
-                      title={p.is_active ? 'Zet inactief' : 'Zet actief'}
+                      title={p.is_active ? t('adminPartners.setInactive') : t('adminPartners.setActive')}
                     >
                       <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-sm transition-all duration-200 ${p.is_active ? 'left-[18px]' : 'left-0.5'}`} />
                     </button>
@@ -248,12 +250,12 @@ export default function PartnersAdminPage() {
       {/* Create / Edit Modal */}
       <AnimatePresence>
         {modalOpen && (
-          <Modal title={editTarget ? 'Partner bewerken' : 'Nieuw partner'} onClose={closeModal}>
-            <AdminField label="Naam">
+          <Modal title={editTarget ? t('adminPartners.editPartner') : t('adminPartners.newPartner')} onClose={closeModal}>
+            <AdminField label={t('adminPartners.name')}>
               <AdminInput
                 value={draft.name}
                 onChange={e => setDraft(d => ({ ...d, name: e.target.value }))}
-                placeholder="Bijv. Gemeente Amsterdam"
+                placeholder={t('adminPartners.namePlaceholder')}
               />
             </AdminField>
 
@@ -262,9 +264,10 @@ export default function PartnersAdminPage() {
               onChange={url => { setPreviewError(false); setDraft(d => ({ ...d, logo_url: url })); }}
               previewError={previewError}
               onPreviewError={() => setPreviewError(true)}
+              t={t}
             />
 
-            <AdminField label="Website URL" hint="Optioneel — partner opent in nieuwe tab">
+            <AdminField label={t('adminPartners.website')} hint={t('adminPartners.websiteHint')}>
               <AdminInput
                 value={draft.website_url ?? ''}
                 onChange={e => setDraft(d => ({ ...d, website_url: e.target.value }))}
@@ -272,7 +275,7 @@ export default function PartnersAdminPage() {
               />
             </AdminField>
 
-            <AdminField label="Volgorde (sort_order)" hint="Lagere waarde = eerder weergegeven">
+            <AdminField label={t('adminPartners.sortOrder')} hint={t('adminPartners.sortOrderHint')}>
               <AdminInput
                 type="number"
                 value={draft.sort_order}
@@ -281,7 +284,7 @@ export default function PartnersAdminPage() {
             </AdminField>
 
             <div className="flex items-center justify-between py-1">
-              <span className="text-sm text-white/55 font-body">Actief</span>
+              <span className="text-sm text-white/55 font-body">{t('adminPartners.active')}</span>
               <button
                 onClick={() => setDraft(d => ({ ...d, is_active: !d.is_active }))}
                 className={`relative w-9 h-5 rounded-full border transition-all duration-200 ${
@@ -297,14 +300,14 @@ export default function PartnersAdminPage() {
                 onClick={closeModal}
                 className="flex-1 py-2.5 rounded-xl text-sm font-medium font-body text-white/50 border border-white/[0.08] hover:text-white/80 hover:border-white/20 transition-all"
               >
-                Annuleer
+                {t('adminPartners.cancel')}
               </button>
               <button
                 onClick={submit}
                 disabled={!draft.name.trim() || !draft.logo_url.trim() || saving}
                 className="flex-1 py-2.5 rounded-xl text-sm font-medium font-body bg-help-600 hover:bg-help-500 disabled:opacity-40 disabled:cursor-not-allowed text-white transition-all"
               >
-                {saving ? 'Opslaan…' : editTarget ? 'Opslaan' : 'Toevoegen'}
+                {saving ? t('adminPartners.saving') : editTarget ? t('adminPartners.save') : t('adminPartners.add')}
               </button>
             </div>
           </Modal>
@@ -314,20 +317,20 @@ export default function PartnersAdminPage() {
       {/* Delete Confirmation Modal */}
       <AnimatePresence>
         {deleteId && (
-          <Modal title="Partner verwijderen?" onClose={() => setDeleteId(null)}>
-            <p className="text-sm text-white/50 font-body mb-6">Dit kan niet ongedaan worden gemaakt.</p>
+          <Modal title={t('adminPartners.deleteTitle')} onClose={() => setDeleteId(null)}>
+            <p className="text-sm text-white/50 font-body mb-6">{t('adminPartners.deleteBody')}</p>
             <div className="flex gap-3">
               <button
                 onClick={() => setDeleteId(null)}
                 className="flex-1 py-2.5 rounded-xl text-sm font-medium font-body text-white/50 border border-white/[0.08] hover:text-white/80 transition-all"
               >
-                Annuleer
+                {t('adminPartners.cancel')}
               </button>
               <button
                 onClick={doDelete}
                 className="flex-1 py-2.5 rounded-xl text-sm font-medium font-body bg-red-600 hover:bg-red-500 text-white transition-all"
               >
-                Verwijderen
+                {t('adminPartners.delete')}
               </button>
             </div>
           </Modal>
@@ -342,11 +345,13 @@ function LogoUploadField({
   onChange,
   previewError,
   onPreviewError,
+  t,
 }: {
   value: string;
   onChange: (url: string) => void;
   previewError: boolean;
   onPreviewError: () => void;
+  t: (key: string) => string;
 }) {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
@@ -357,11 +362,11 @@ function LogoUploadField({
 
   async function uploadFile(file: File) {
     if (!ALLOWED_TYPES.includes(file.type)) {
-      setUploadError('Alleen PNG, JPG/JPEG en SVG zijn toegestaan.');
+      setUploadError(t('adminPartners.invalidType'));
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      setUploadError('Logo mag niet groter zijn dan 5 MB.');
+      setUploadError(t('adminPartners.fileTooLarge'));
       return;
     }
     setUploadError('');
@@ -372,7 +377,7 @@ function LogoUploadField({
       .from('partners')
       .upload(filename, file, { upsert: false, contentType: file.type });
     if (error) {
-      setUploadError('Upload mislukt — probeer opnieuw.');
+      setUploadError(t('adminPartners.uploadFailed'));
       setUploading(false);
       return;
     }
@@ -389,7 +394,7 @@ function LogoUploadField({
   return (
     <div className="space-y-2">
       <label className="block text-xs font-medium text-white/50 font-body tracking-wide uppercase">
-        Logo
+        {t('adminPartners.logo')}
       </label>
 
       {/* Upload zone */}
@@ -409,7 +414,7 @@ function LogoUploadField({
             )}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-xs text-white/50 font-body truncate">{previewError ? 'Logo kon niet geladen worden.' : 'Logo ingesteld'}</p>
+            <p className="text-xs text-white/50 font-body truncate">{previewError ? t('adminPartners.logoLoadFailed') : t('adminPartners.logoSet')}</p>
             <div className="flex items-center gap-2 mt-1.5">
               <button
                 type="button"
@@ -418,14 +423,14 @@ function LogoUploadField({
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.1] text-white/60 hover:text-white/90 text-xs font-body transition-all"
               >
                 {uploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
-                {uploading ? 'Uploaden…' : 'Vervangen'}
+                {uploading ? t('adminPartners.uploading') : t('adminPartners.replace')}
               </button>
               <button
                 type="button"
                 onClick={() => { onChange(''); setUploadError(''); }}
                 className="px-3 py-1.5 rounded-lg bg-red-500/[0.08] hover:bg-red-500/[0.15] text-red-400/70 hover:text-red-400 text-xs font-body transition-all"
               >
-                Verwijderen
+                {t('adminPartners.delete')}
               </button>
             </div>
           </div>
@@ -445,13 +450,13 @@ function LogoUploadField({
           {uploading ? (
             <>
               <Loader2 className="w-5 h-5 text-help-400 animate-spin" />
-              <span className="text-white/40 text-xs font-body">Uploaden…</span>
+              <span className="text-white/40 text-xs font-body">{t('adminPartners.uploading')}</span>
             </>
           ) : (
             <>
               <Upload className={`w-5 h-5 transition-colors ${dragOver ? 'text-help-400' : 'text-white/25'}`} />
               <div className="text-center">
-                <p className="text-white/50 text-xs font-body font-medium">{dragOver ? 'Loslaten om te uploaden' : 'Klik of sleep een logo'}</p>
+                <p className="text-white/50 text-xs font-body font-medium">{dragOver ? t('adminPartners.dropToUpload') : t('adminPartners.clickOrDrop')}</p>
                 <p className="text-white/25 text-[10px] font-body mt-0.5">PNG, JPG, JPEG, SVG · max 5 MB</p>
               </div>
             </>
@@ -472,7 +477,7 @@ function LogoUploadField({
       )}
 
       {/* Manual URL fallback */}
-      <AdminField label="Of voer URL handmatig in" hint="Optioneel — als alternatief voor upload">
+      <AdminField label={t('adminPartners.manualUrl')} hint={t('adminPartners.manualUrlHint')}>
         <AdminInput
           value={value}
           onChange={e => { setUploadError(''); onChange(e.target.value); }}
