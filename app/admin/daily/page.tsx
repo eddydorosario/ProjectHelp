@@ -7,6 +7,7 @@ import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import AdminCard from '@/components/admin/AdminCard';
 import { AdminInput, AdminTextarea, AdminSelect, AdminDivider } from '@/components/admin/AdminField';
 import { supabase } from '@/lib/supabase';
+import { useLanguage } from '@/hooks/useLanguage';
 import { Plus, Eye, EyeOff, Pencil, Trash2, X, Check, Heart, Moon, Zap } from 'lucide-react';
 
 interface DailyTip {
@@ -18,22 +19,6 @@ interface DailyTip {
   icon: string;
   created_at: string;
 }
-
-const TIP_TYPE_OPTIONS = [
-  { value: 'tip',          label: 'Dagelijkse tip' },
-  { value: 'night_thought',label: 'Nachtgedachte' },
-  { value: 'motivation',   label: 'Motivatiemoment' },
-];
-
-const CATEGORY_OPTIONS = [
-  { value: '',           label: 'Geen categorie' },
-  { value: 'stress',     label: 'Stress' },
-  { value: 'loneliness', label: 'Eenzaamheid' },
-  { value: 'identity',   label: 'Identiteit' },
-  { value: 'hope',       label: 'Hoop' },
-  { value: 'pressure',   label: 'Druk' },
-  { value: 'growth',     label: 'Groei' },
-];
 
 const TYPE_ICONS: Record<string, React.ElementType> = {
   tip: Heart,
@@ -52,6 +37,7 @@ function emptyTip(): Partial<DailyTip> {
 }
 
 export default function DailySupportAdmin() {
+  const { t } = useLanguage();
   const [tips, setTips] = useState<DailyTip[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeType, setActiveType] = useState<string>('all');
@@ -60,6 +46,22 @@ export default function DailySupportAdmin() {
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState('');
   const [deleteId, setDeleteId] = useState<string | null>(null);
+
+  const tipTypeOptions = [
+    { value: 'tip',          label: t('adminDaily.typeTip') },
+    { value: 'night_thought',label: t('adminDaily.typeNightThought') },
+    { value: 'motivation',   label: t('adminDaily.typeMotivation') },
+  ];
+
+  const categoryOptions = [
+    { value: '',           label: t('adminDaily.noCategory') },
+    { value: 'stress',     label: t('adminDaily.catStress') },
+    { value: 'loneliness', label: t('adminDaily.catLoneliness') },
+    { value: 'identity',   label: t('adminDaily.catIdentity') },
+    { value: 'hope',       label: t('adminDaily.catHope') },
+    { value: 'pressure',   label: t('adminDaily.catPressure') },
+    { value: 'growth',     label: t('adminDaily.catGrowth') },
+  ];
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -72,7 +74,7 @@ export default function DailySupportAdmin() {
   useEffect(() => { load(); }, [load]);
 
   const openNew = () => { setEditing(emptyTip()); setPanelOpen(true); };
-  const openEdit = (t: DailyTip) => { setEditing(t); setPanelOpen(true); };
+  const openEdit = (tip: DailyTip) => { setEditing(tip); setPanelOpen(true); };
   const closePanel = () => { setPanelOpen(false); setEditing(null); };
   const showToast = (msg: string) => { setToast(msg); setTimeout(() => setToast(''), 3000); };
 
@@ -84,46 +86,46 @@ export default function DailySupportAdmin() {
     const table = supabase.from('daily_tips') as any;
     if (!editing.id) {
       const { error } = await table.insert(payload);
-      if (error) { setSaving(false); showToast('Fout bij opslaan.'); return; }
+      if (error) { setSaving(false); showToast(t('adminDaily.saveError')); return; }
     } else {
       const { error } = await table.update(payload).eq('id', editing.id);
-      if (error) { setSaving(false); showToast('Fout bij opslaan.'); return; }
+      if (error) { setSaving(false); showToast(t('adminDaily.saveError')); return; }
     }
-    setSaving(false); showToast(!editing.id ? 'Content toegevoegd.' : 'Opgeslagen.');
+    setSaving(false); showToast(!editing.id ? t('adminDaily.contentAdded') : t('adminDaily.saved'));
     closePanel(); load();
   };
 
   const handleToggle = async (tip: DailyTip) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (supabase.from('daily_tips') as any).update({ active: !tip.active }).eq('id', tip.id);
-    showToast(tip.active ? 'Gedeactiveerd.' : 'Geactiveerd.'); load();
+    showToast(tip.active ? t('adminDaily.deactivated') : t('adminDaily.activated')); load();
   };
 
   const handleDelete = async () => {
     if (!deleteId) return;
-    await supabase.from('daily_tips').delete().eq('id', deleteId);
-    setDeleteId(null); showToast('Verwijderd.'); load();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (supabase.from('daily_tips') as any).delete().eq('id', deleteId);
+    setDeleteId(null); showToast(t('adminDaily.deleted')); load();
   };
 
-  const filtered = activeType === 'all' ? tips : tips.filter(t => t.tip_type === activeType);
+  const filtered = activeType === 'all' ? tips : tips.filter(tip => tip.tip_type === activeType);
 
   return (
     <AdminShell>
       <div className="px-5 sm:px-8 lg:px-10 py-8 max-w-5xl">
         <AdminPageHeader
-          title="Dagelijkse steun"
-          description="Beheer tips, nachtgedachten en motivatiemomenten."
+          title={t('adminDaily.title')}
+          description={t('adminDaily.description')}
           action={
             <button onClick={openNew} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-700 to-rose-600 hover:from-rose-600 hover:to-rose-500 text-white text-sm font-semibold transition-all">
               <Plus className="w-4 h-4" />
-              Nieuwe content
+              {t('adminDaily.newContent')}
             </button>
           }
         />
 
-        {/* Type filter tabs */}
         <div className="flex gap-2 mb-6 flex-wrap">
-          {[{ value: 'all', label: 'Alles' }, ...TIP_TYPE_OPTIONS.map(o => ({ value: o.value, label: o.label }))].map(tab => (
+          {[{ value: 'all', label: t('adminDaily.all') }, ...tipTypeOptions.map(o => ({ value: o.value, label: o.label }))].map(tab => (
             <button
               key={tab.value}
               onClick={() => setActiveType(tab.value)}
@@ -144,7 +146,7 @@ export default function DailySupportAdmin() {
           <AdminCard>
             <div className="flex flex-col items-center py-12 text-center">
               <Heart className="w-10 h-10 text-white/12 mb-4" />
-              <p className="text-white/30 font-body text-sm">Nog geen content. Voeg het eerste moment toe.</p>
+              <p className="text-white/30 font-body text-sm">{t('adminDaily.noContent')}</p>
             </div>
           </AdminCard>
         ) : (
@@ -163,10 +165,10 @@ export default function DailySupportAdmin() {
                     <p className="text-white/80 font-body text-sm line-clamp-1">{tip.content}</p>
                     <div className="flex items-center gap-2 mt-0.5">
                       <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded font-body ${tip.active ? 'bg-emerald-500/12 text-emerald-400' : 'bg-white/6 text-white/30'}`}>
-                        {tip.active ? 'Actief' : 'Inactief'}
+                        {tip.active ? t('adminDaily.active') : t('adminDaily.inactive')}
                       </span>
                       <span className={`text-[10px] font-body ${color.text}`}>
-                        {TIP_TYPE_OPTIONS.find(o => o.value === tip.tip_type)?.label}
+                        {tipTypeOptions.find(o => o.value === tip.tip_type)?.label}
                       </span>
                     </div>
                   </div>
@@ -198,10 +200,10 @@ export default function DailySupportAdmin() {
               transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
             >
               <div className="flex items-center justify-between px-6 py-4 border-b border-white/7 flex-shrink-0">
-                <h2 className="font-heading font-bold text-white text-lg">{editing.id ? 'Bewerken' : 'Nieuwe content'}</h2>
+                <h2 className="font-heading font-bold text-white text-lg">{editing.id ? t('adminDaily.edit') : t('adminDaily.newContentTitle')}</h2>
                 <div className="flex items-center gap-2">
                   <label className="flex items-center gap-2 cursor-pointer">
-                    <span className="text-xs text-white/40 font-body">Actief</span>
+                    <span className="text-xs text-white/40 font-body">{t('adminDaily.activeLabel')}</span>
                     <button onClick={() => setEditing(e => e ? { ...e, active: !e.active } : e)} className={`relative w-9 h-5 rounded-full transition-colors duration-200 ${editing.active ? 'bg-emerald-500' : 'bg-white/12'}`}>
                       <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform duration-200 ${editing.active ? 'translate-x-4' : 'translate-x-0.5'}`} />
                     </button>
@@ -211,51 +213,51 @@ export default function DailySupportAdmin() {
               </div>
 
               <div className="flex-1 overflow-y-auto px-6 py-6 space-y-5">
-                <AdminDivider label="Type & inhoud" />
+                <AdminDivider label={`${t('adminDaily.typeContent')} & ${t('adminDaily.text').toLowerCase()}`} />
 
                 <AdminSelect
-                  label="Type content"
+                  label={t('adminDaily.typeContent')}
                   value={editing.tip_type ?? 'tip'}
                   onChange={e => setEditing(p => ({ ...p!, tip_type: e.target.value }))}
-                  options={TIP_TYPE_OPTIONS}
+                  options={tipTypeOptions}
                 />
 
                 <AdminSelect
-                  label="Categorie"
+                  label={t('adminDaily.category')}
                   value={editing.category ?? ''}
                   onChange={e => setEditing(p => ({ ...p!, category: e.target.value || null }))}
-                  options={CATEGORY_OPTIONS}
+                  options={categoryOptions}
                 />
 
                 <AdminTextarea
-                  label="Tekst"
+                  label={t('adminDaily.text')}
                   required
                   rows={5}
                   value={editing.content ?? ''}
                   onChange={e => setEditing(p => ({ ...p!, content: e.target.value }))}
                   placeholder={
                     editing.tip_type === 'night_thought'
-                      ? 'Een rustige gedachte voor de nacht…'
+                      ? t('adminDaily.textPlaceholderNight')
                       : editing.tip_type === 'motivation'
-                      ? 'Een motiverend moment voor vandaag…'
-                      : 'Een ondersteunende tip voor vandaag…'
+                      ? t('adminDaily.textPlaceholderMotivation')
+                      : t('adminDaily.textPlaceholderTip')
                   }
                 />
 
                 <AdminInput
-                  label="Icoon (optioneel)"
-                  hint="Emoji of naam van het icoon"
+                  label={t('adminDaily.icon')}
+                  hint={t('adminDaily.iconHint')}
                   value={editing.icon ?? ''}
                   onChange={e => setEditing(p => ({ ...p!, icon: e.target.value }))}
-                  placeholder="💡 of heart"
+                  placeholder="💡 or heart"
                 />
               </div>
 
               <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-white/7 flex-shrink-0">
-                <button onClick={closePanel} className="px-4 py-2.5 rounded-xl text-sm text-white/40 hover:text-white/70 font-body transition-colors">Annuleren</button>
+                <button onClick={closePanel} className="px-4 py-2.5 rounded-xl text-sm text-white/40 hover:text-white/70 font-body transition-colors">{t('adminDaily.cancel')}</button>
                 <button onClick={handleSave} disabled={saving || !editing.content} className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-700 to-rose-600 hover:from-rose-600 hover:to-rose-500 text-white text-sm font-semibold transition-all disabled:opacity-50">
                   {saving ? <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Check className="w-4 h-4" />}
-                  {saving ? 'Opslaan…' : (editing.id ? 'Opslaan' : 'Toevoegen')}
+                  {saving ? t('adminDaily.saving') : (editing.id ? t('adminDaily.save') : t('adminDaily.add'))}
                 </button>
               </div>
             </motion.div>
@@ -269,11 +271,11 @@ export default function DailySupportAdmin() {
             <motion.div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
             <motion.div className="fixed inset-0 z-50 flex items-center justify-center px-4" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}>
               <div className="bg-[#0a0c12] border border-white/10 rounded-2xl p-6 max-w-sm w-full">
-                <h3 className="font-heading font-bold text-white text-lg mb-2">Verwijderen?</h3>
-                <p className="text-white/40 font-body text-sm mb-6">Dit kan niet ongedaan worden gemaakt.</p>
+                <h3 className="font-heading font-bold text-white text-lg mb-2">{t('adminDaily.deleteTitle')}</h3>
+                <p className="text-white/40 font-body text-sm mb-6">{t('adminDaily.deleteBody')}</p>
                 <div className="flex gap-3">
-                  <button onClick={() => setDeleteId(null)} className="flex-1 py-2.5 rounded-xl border border-white/10 text-white/50 text-sm hover:text-white/80 transition-colors">Annuleren</button>
-                  <button onClick={handleDelete} className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition-colors">Verwijderen</button>
+                  <button onClick={() => setDeleteId(null)} className="flex-1 py-2.5 rounded-xl border border-white/10 text-white/50 text-sm hover:text-white/80 transition-colors">{t('adminDaily.cancel')}</button>
+                  <button onClick={handleDelete} className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition-colors">{t('adminDaily.delete')}</button>
                 </div>
               </div>
             </motion.div>

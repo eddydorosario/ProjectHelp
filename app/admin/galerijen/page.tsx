@@ -9,16 +9,13 @@ import { AdminInput, AdminTextarea, AdminSelect, AdminDivider } from '@/componen
 import ImageUpload from '@/components/admin/ImageUpload';
 import { supabase } from '@/lib/supabase';
 import { useOrgFilter } from '@/hooks/useOrgFilter';
+import { useLanguage } from '@/hooks/useLanguage';
 import {
   Plus, Eye, EyeOff, Pencil, Trash2, X, Check,
   Image as ImageIcon, Star, Video, Upload, CloudUpload,
   ChevronUp, ChevronDown, Play, Film, GripVertical,
   Images,
 } from 'lucide-react';
-
-// ─────────────────────────────────────────────────────────────
-// Types
-// ─────────────────────────────────────────────────────────────
 
 interface GalleryAlbum {
   id: string;
@@ -49,26 +46,6 @@ interface GalleryMedia {
 }
 
 interface Workshop { id: string; title: string; }
-
-// ─────────────────────────────────────────────────────────────
-// Constants
-// ─────────────────────────────────────────────────────────────
-
-const CATEGORY_OPTIONS = [
-  { value: '', label: 'Kies categorie…' },
-  { value: 'Workshop', label: 'Workshop' },
-  { value: 'Event', label: 'Event' },
-  { value: 'Impact', label: 'Impact' },
-  { value: 'Community', label: 'Community' },
-  { value: 'Sport', label: 'Sportactiviteit' },
-  { value: 'School', label: 'Schoolactiviteit' },
-  { value: 'Behind the Scenes', label: 'Behind the Scenes' },
-  { value: 'Anders', label: 'Anders' },
-];
-
-// ─────────────────────────────────────────────────────────────
-// Helpers
-// ─────────────────────────────────────────────────────────────
 
 function slugify(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9\s-]/g, '').trim().replace(/\s+/g, '-').replace(/-+/g, '-');
@@ -111,13 +88,10 @@ function captureVideoThumbnail(file: File): Promise<string> {
   });
 }
 
-// ─────────────────────────────────────────────────────────────
-// Page
-// ─────────────────────────────────────────────────────────────
-
 type View = 'albums' | 'media';
 
 export default function GalerijenAdmin() {
+  const { t } = useLanguage();
   const [albums, setAlbums]         = useState<GalleryAlbum[]>([]);
   const [loading, setLoading]       = useState(true);
   const [view, setView]             = useState<View>('albums');
@@ -125,26 +99,21 @@ export default function GalerijenAdmin() {
   const [media, setMedia]           = useState<GalleryMedia[]>([]);
   const [mediaLoading, setMediaLoading] = useState(false);
 
-  // Album panel
   const [panelOpen, setPanelOpen]   = useState(false);
   const [editing, setEditing]       = useState<Partial<GalleryAlbum> | null>(null);
   const [saving, setSaving]         = useState(false);
 
-  // Media upload
   const [uploading, setUploading]   = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [dragOver, setDragOver]     = useState(false);
   const fileInputRef                = useRef<HTMLInputElement>(null);
 
-  // Delete
   const [deleteAlbumId, setDeleteAlbumId] = useState<string | null>(null);
   const [deleteMediaId, setDeleteMediaId] = useState<string | null>(null);
   const [deleting, setDeleting]     = useState(false);
 
-  // Workshops (for linking)
   const [workshops, setWorkshops]   = useState<Workshop[]>([]);
 
-  // Toast
   const [toast, setToast]           = useState('');
   const [toastType, setToastType]   = useState<'success' | 'error'>('success');
 
@@ -154,7 +123,18 @@ export default function GalerijenAdmin() {
     setToast(msg); setToastType(type); setTimeout(() => setToast(''), 4000);
   };
 
-  // ── Load albums ──
+  const categoryOptions = [
+    { value: '', label: t('adminGalleries.categoryChoose') },
+    { value: 'Workshop', label: t('adminGalleries.catWorkshop') },
+    { value: 'Event', label: t('adminGalleries.catEvent') },
+    { value: 'Impact', label: t('adminGalleries.catImpact') },
+    { value: 'Community', label: t('adminGalleries.catCommunity') },
+    { value: 'Sport', label: t('adminGalleries.catSport') },
+    { value: 'School', label: t('adminGalleries.catSchool') },
+    { value: 'Behind the Scenes', label: t('adminGalleries.catBehind') },
+    { value: 'Anders', label: t('adminGalleries.catOther') },
+  ];
+
   const loadAlbums = useCallback(async () => {
     if (orgLoading) return;
     setLoading(true);
@@ -172,7 +152,6 @@ export default function GalerijenAdmin() {
     setLoading(false);
   }, [orgLoading, isGlobal, orgId]);
 
-  // ── Load media for active album ──
   const loadMedia = useCallback(async (albumId: string) => {
     setMediaLoading(true);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -193,7 +172,6 @@ export default function GalerijenAdmin() {
     });
   }, [loadAlbums]);
 
-  // ── Open album media view ──
   const openAlbum = (album: GalleryAlbum) => {
     setActiveAlbum(album);
     setView('media');
@@ -207,14 +185,13 @@ export default function GalerijenAdmin() {
     loadAlbums();
   };
 
-  // ── Album save ──
   const openNew  = () => { setEditing(emptyAlbum()); setPanelOpen(true); };
   const openEdit = (a: GalleryAlbum) => { setEditing({ ...a }); setPanelOpen(true); };
   const closePanel = () => { setPanelOpen(false); setEditing(null); };
   const set = (patch: Partial<GalleryAlbum>) => setEditing(e => e ? { ...e, ...patch } : e);
 
   const handleSave = async () => {
-    if (!editing?.title?.trim()) { showToast('Vul een titel in.', 'error'); return; }
+    if (!editing?.title?.trim()) { showToast(t('adminGalleries.titleRequired'), 'error'); return; }
     setSaving(true);
     const slug = editing.slug?.trim() || slugify(editing.title.trim());
     const payload = {
@@ -232,18 +209,17 @@ export default function GalerijenAdmin() {
     if (!editing.id) {
       const insertPayload = isGlobal ? payload : { ...payload, organization_id: ownOrgId };
       const { data, error } = await table.insert(insertPayload).select().single();
-      if (error || !data) { setSaving(false); console.error('[GalerijenAdmin] save failed:', error); showToast('Opslaan mislukt. Probeer het opnieuw.', 'error'); return; }
+      if (error || !data) { setSaving(false); console.error('[GalerijenAdmin] save failed:', error); showToast(t('adminGalleries.saveFailed'), 'error'); return; }
     } else {
-      // Ownership guard
       const target = albums.find(a => a.id === editing.id);
       if (!isGlobal && target && (target as GalleryAlbum & { organization_id?: string }).organization_id && (target as GalleryAlbum & { organization_id?: string }).organization_id !== ownOrgId) {
-        setSaving(false); showToast('Geen toegang: dit album behoort tot een andere organisatie.', 'error'); return;
+        setSaving(false); showToast(t('adminGalleries.noAccessOtherOrg'), 'error'); return;
       }
       const { error } = await table.update(payload).eq('id', editing.id);
-      if (error) { setSaving(false); console.error('[GalerijenAdmin] save failed:', error); showToast('Opslaan mislukt. Probeer het opnieuw.', 'error'); return; }
+      if (error) { setSaving(false); console.error('[GalerijenAdmin] save failed:', error); showToast(t('adminGalleries.saveFailed'), 'error'); return; }
     }
     setSaving(false);
-    showToast(editing.id ? 'Album opgeslagen.' : 'Album aangemaakt.');
+    showToast(editing.id ? t('adminGalleries.albumSaved') : t('adminGalleries.albumCreated'));
     closePanel(); loadAlbums();
   };
 
@@ -252,7 +228,7 @@ export default function GalerijenAdmin() {
     setAlbums(prev => prev.map(x => x.id === a.id ? { ...x, published: newVal } : x));
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (supabase.from('gallery_albums') as any).update({ published: newVal }).eq('id', a.id);
-    showToast(newVal ? 'Gepubliceerd.' : 'Offline gehaald.');
+    showToast(newVal ? t('adminGalleries.publishedToast') : t('adminGalleries.unpublishedToast'));
   };
 
   const toggleFeatured = async (a: GalleryAlbum) => {
@@ -260,16 +236,14 @@ export default function GalerijenAdmin() {
     setAlbums(prev => prev.map(x => x.id === a.id ? { ...x, is_featured: newVal } : x));
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (supabase.from('gallery_albums') as any).update({ is_featured: newVal }).eq('id', a.id);
-    showToast(newVal ? 'Uitgelicht.' : 'Uitgelicht verwijderd.');
+    showToast(newVal ? t('adminGalleries.featuredToast') : t('adminGalleries.unfeaturedToast'));
   };
 
-  // ── Delete album ──
   const handleDeleteAlbum = async () => {
     if (!deleteAlbumId || deleting) return;
-    // Ownership guard
     const target = albums.find(a => a.id === deleteAlbumId);
     if (!isGlobal && target && (target as GalleryAlbum & { organization_id?: string }).organization_id && (target as GalleryAlbum & { organization_id?: string }).organization_id !== ownOrgId) {
-      showToast('Geen toegang: dit album behoort tot een andere organisatie.', 'error');
+      showToast(t('adminGalleries.noAccessOtherOrg'), 'error');
       setDeleteAlbumId(null);
       return;
     }
@@ -278,11 +252,10 @@ export default function GalerijenAdmin() {
     await (supabase.from('gallery_albums') as any).delete().eq('id', deleteAlbumId);
     setDeleting(false);
     setDeleteAlbumId(null);
-    showToast('Album verwijderd.');
+    showToast(t('adminGalleries.albumDeleted'));
     loadAlbums();
   };
 
-  // ── Upload media to active album ──
   const handleUpload = async (files: FileList | null) => {
     if (!files || files.length === 0 || !activeAlbum) return;
     setUploading(true);
@@ -292,7 +265,7 @@ export default function GalerijenAdmin() {
       const file = files[i];
       const isVideo = file.type.startsWith('video/');
       const isImage = file.type.startsWith('image/');
-      if (!isVideo && !isImage) { showToast(`Overgeslagen: ${file.name}`, 'error'); continue; }
+      if (!isVideo && !isImage) { showToast(`${t('adminGalleries.uploadSkipped')}: ${file.name}`, 'error'); continue; }
 
       const bucket = isVideo ? 'videos' : 'images';
       const ext = file.name.split('.').pop()?.toLowerCase() ?? (isVideo ? 'mp4' : 'jpg');
@@ -304,7 +277,7 @@ export default function GalerijenAdmin() {
         .from(bucket)
         .upload(filename, file, { cacheControl: '3600', upsert: false });
 
-      if (uploadError) { console.error('[GalerijenAdmin] upload failed:', uploadError); showToast('Uploaden mislukt. Controleer het bestand en probeer opnieuw.', 'error'); continue; }
+      if (uploadError) { console.error('[GalerijenAdmin] upload failed:', uploadError); showToast(t('adminGalleries.uploadFailed'), 'error'); continue; }
 
       const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(uploadData.path);
       const fileUrl = urlData.publicUrl;
@@ -344,11 +317,10 @@ export default function GalerijenAdmin() {
 
     setUploading(false);
     setUploadProgress(0);
-    showToast(`${files.length} bestand${files.length > 1 ? 'en' : ''} geüpload.`);
+    showToast(`${files.length} ${files.length > 1 ? t('adminGalleries.uploadedCountPlural') : t('adminGalleries.uploadedCount')} ${t('adminGalleries.uploaded')}`);
     loadMedia(activeAlbum.id);
   };
 
-  // ── Media ordering ──
   const moveMedia = async (idx: number, dir: -1 | 1) => {
     const target = idx + dir;
     if (target < 0 || target >= media.length) return;
@@ -362,7 +334,6 @@ export default function GalerijenAdmin() {
     }
   };
 
-  // ── Set cover from media ──
   const setCoverFromMedia = async (m: GalleryMedia) => {
     if (!activeAlbum) return;
     const coverUrl = m.thumbnail_url || m.file_url;
@@ -370,10 +341,9 @@ export default function GalerijenAdmin() {
     await (supabase.from('gallery_albums') as any).update({ cover_image: coverUrl }).eq('id', activeAlbum.id);
     setActiveAlbum(prev => prev ? { ...prev, cover_image: coverUrl } : prev);
     setAlbums(prev => prev.map(a => a.id === activeAlbum.id ? { ...a, cover_image: coverUrl } : a));
-    showToast('Albumcover ingesteld.');
+    showToast(t('adminGalleries.coverSet'));
   };
 
-  // ── Delete media ──
   const handleDeleteMedia = async () => {
     if (!deleteMediaId || deleting) return;
     setDeleting(true);
@@ -388,7 +358,7 @@ export default function GalerijenAdmin() {
     setDeleting(false);
     setDeleteMediaId(null);
     setMedia(prev => prev.filter(m => m.id !== deleteMediaId));
-    showToast('Media verwijderd.');
+    showToast(t('adminGalleries.mediaDeleted'));
   };
 
   const toggleMediaPublish = async (m: GalleryMedia) => {
@@ -399,27 +369,22 @@ export default function GalerijenAdmin() {
   };
 
   const workshopOptions = [
-    { value: '', label: 'Geen koppeling' },
+    { value: '', label: t('adminGalleries.noLink') },
     ...workshops.map(w => ({ value: w.id, label: w.title })),
   ];
-
-  // ─────────────────────────────────────────────────────────────
-  // Render
-  // ─────────────────────────────────────────────────────────────
 
   return (
     <AdminShell>
       <div className="px-5 sm:px-8 lg:px-10 py-8 max-w-5xl">
 
-        {/* ── Albums view ── */}
         {view === 'albums' && (
           <>
             <AdminPageHeader
-              title="Galerijen"
-              description="Maak albums aan en beheer foto's en video's per album."
+              title={t('adminGalleries.title')}
+              description={t('adminGalleries.description')}
               action={
                 <button onClick={openNew} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-yellow-700 to-yellow-600 hover:from-yellow-600 hover:to-yellow-500 text-white text-sm font-semibold transition-all">
-                  <Plus className="w-4 h-4" />Nieuw album
+                  <Plus className="w-4 h-4" />{t('adminGalleries.newAlbum')}
                 </button>
               }
             />
@@ -430,7 +395,7 @@ export default function GalerijenAdmin() {
               <AdminCard>
                 <div className="flex flex-col items-center py-12 text-center">
                   <Images className="w-10 h-10 text-white/12 mb-4" />
-                  <p className="text-white/30 font-body text-sm">Nog geen albums. Maak het eerste aan.</p>
+                  <p className="text-white/30 font-body text-sm">{t('adminGalleries.noAlbums')}</p>
                 </div>
               </AdminCard>
             ) : (
@@ -455,17 +420,17 @@ export default function GalerijenAdmin() {
                       </div>
                       <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                         <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded font-body ${album.published ? 'bg-emerald-500/12 text-emerald-400' : 'bg-white/6 text-white/30'}`}>
-                          {album.published ? 'Gepubliceerd' : 'Concept'}
+                          {album.published ? t('adminGalleries.published') : t('adminGalleries.draft')}
                         </span>
                         {album.category && <span className="text-[10px] text-yellow-400/55 font-body">{album.category}</span>}
                         <span className="flex items-center gap-1 text-[10px] text-white/20 font-body">
-                          <ImageIcon className="w-2.5 h-2.5" />{album.media_count ?? 0} items
+                          <ImageIcon className="w-2.5 h-2.5" />{album.media_count ?? 0} {t('adminGalleries.items')}
                         </span>
                       </div>
                     </div>
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button onClick={() => openAlbum(album)} title="Beheer media" className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-body text-yellow-400/70 hover:text-yellow-300 hover:bg-yellow-500/8 border border-yellow-500/15 transition-colors">
-                        <ImageIcon className="w-3 h-3" />Media
+                      <button onClick={() => openAlbum(album)} title={t('adminGalleries.manageMedia')} className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-body text-yellow-400/70 hover:text-yellow-300 hover:bg-yellow-500/8 border border-yellow-500/15 transition-colors">
+                        <ImageIcon className="w-3 h-3" />{t('adminGalleries.media')}
                       </button>
                       <button onClick={() => toggleFeatured(album)} className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${album.is_featured ? 'text-yellow-400 bg-yellow-500/10' : 'text-white/30 hover:text-yellow-400 hover:bg-yellow-500/8'}`}>
                         <Star className={`w-3.5 h-3.5 ${album.is_featured ? 'fill-yellow-400' : ''}`} strokeWidth={album.is_featured ? 0 : 1.5} />
@@ -487,16 +452,15 @@ export default function GalerijenAdmin() {
           </>
         )}
 
-        {/* ── Media view ── */}
         {view === 'media' && activeAlbum && (
           <>
             <AdminPageHeader
               title={activeAlbum.title}
-              description={`Album media — ${activeAlbum.category || 'Galerij'}`}
+              description={`${t('adminGalleries.media')} — ${activeAlbum.category || t('adminGalleries.title')}`}
               action={
                 <div className="flex items-center gap-2">
                   <button onClick={backToAlbums} className="px-3 py-2 rounded-xl border border-white/10 text-white/45 hover:text-white/80 text-xs font-body transition-colors">
-                    ← Albums
+                    {t('adminGalleries.backToAlbums')}
                   </button>
                   <button
                     onClick={() => fileInputRef.current?.click()}
@@ -504,7 +468,7 @@ export default function GalerijenAdmin() {
                     className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-yellow-700 to-yellow-600 hover:from-yellow-600 hover:to-yellow-500 text-white text-sm font-semibold transition-all disabled:opacity-50"
                   >
                     <CloudUpload className="w-4 h-4" />
-                    {uploading ? 'Uploaden…' : 'Upload media'}
+                    {uploading ? t('adminGalleries.uploading') : t('adminGalleries.uploadMedia')}
                   </button>
                 </div>
               }
@@ -519,13 +483,12 @@ export default function GalerijenAdmin() {
               onChange={e => handleUpload(e.target.files)}
             />
 
-            {/* Upload progress */}
             <AnimatePresence>
               {uploading && (
                 <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mb-5 rounded-2xl border border-yellow-500/20 bg-yellow-500/5 p-4">
                   <div className="flex items-center gap-3 mb-2">
                     <div className="w-4 h-4 border-2 border-yellow-400/30 border-t-yellow-400 rounded-full animate-spin flex-shrink-0" />
-                    <p className="text-yellow-300/80 font-body text-sm">Uploaden… {uploadProgress}%</p>
+                    <p className="text-yellow-300/80 font-body text-sm">{t('adminGalleries.uploading')} {uploadProgress}%</p>
                   </div>
                   <div className="h-1.5 rounded-full bg-white/6 overflow-hidden">
                     <motion.div className="h-full rounded-full bg-gradient-to-r from-yellow-500 to-yellow-400" style={{ width: `${uploadProgress}%` }} transition={{ duration: 0.3 }} />
@@ -534,7 +497,6 @@ export default function GalerijenAdmin() {
               )}
             </AnimatePresence>
 
-            {/* Drag zone */}
             <div
               className={`mb-6 rounded-2xl border-2 border-dashed transition-all duration-300 p-5 text-center cursor-pointer ${dragOver ? 'border-yellow-500/60 bg-yellow-500/8' : 'border-white/8 hover:border-white/16 bg-white/[0.015] hover:bg-white/[0.025]'}`}
               onDragOver={e => { e.preventDefault(); setDragOver(true); }}
@@ -543,17 +505,16 @@ export default function GalerijenAdmin() {
               onClick={() => fileInputRef.current?.click()}
             >
               <Upload className={`w-6 h-6 mx-auto mb-2 transition-colors ${dragOver ? 'text-yellow-400' : 'text-white/18'}`} />
-              <p className="text-sm font-body text-white/30">Sleep bestanden of <span className="text-yellow-400/70">kies bestanden</span></p>
-              <p className="text-xs text-white/16 font-body mt-0.5">Afbeeldingen & videos — meerdere tegelijk</p>
+              <p className="text-sm font-body text-white/30">{t('adminGalleries.dragDrop')} <span className="text-yellow-400/70">{t('adminGalleries.chooseFiles')}</span></p>
+              <p className="text-xs text-white/16 font-body mt-0.5">{t('adminGalleries.dragDropHint')}</p>
             </div>
 
-            {/* Cover indicator */}
             {activeAlbum.cover_image && (
               <div className="mb-4 flex items-center gap-3 px-4 py-3 rounded-xl bg-yellow-500/5 border border-yellow-500/12">
                 <div className="w-10 h-7 rounded-lg overflow-hidden border border-white/10">
                   <img src={activeAlbum.cover_image} alt="" className="w-full h-full object-cover" />
                 </div>
-                <p className="text-xs text-white/40 font-body">Albumcover ingesteld. Klik op foto om te wijzigen.</p>
+                <p className="text-xs text-white/40 font-body">{t('adminGalleries.coverHint')}</p>
               </div>
             )}
 
@@ -565,7 +526,7 @@ export default function GalerijenAdmin() {
               <AdminCard>
                 <div className="flex flex-col items-center py-12 text-center">
                   <CloudUpload className="w-10 h-10 text-white/12 mb-4" />
-                  <p className="text-white/30 font-body text-sm">Nog geen media in dit album. Upload het eerste bestand.</p>
+                  <p className="text-white/30 font-body text-sm">{t('adminGalleries.noMedia')}</p>
                 </div>
               </AdminCard>
             ) : (
@@ -578,7 +539,6 @@ export default function GalerijenAdmin() {
                     transition={{ delay: Math.min(idx * 0.03, 0.25) }}
                     className="group relative aspect-square rounded-xl overflow-hidden border border-white/7 bg-white/[0.025]"
                   >
-                    {/* Thumbnail / preview */}
                     {item.thumbnail_url || item.type === 'image' ? (
                       <img
                         src={item.thumbnail_url || item.file_url}
@@ -592,7 +552,6 @@ export default function GalerijenAdmin() {
                       </div>
                     )}
 
-                    {/* Type badge */}
                     <div className="absolute top-2 left-2 z-10">
                       {item.type === 'video' ? (
                         <span className="flex items-center gap-0.5 text-[9px] font-semibold px-1.5 py-0.5 rounded bg-ember-600/80 text-white font-body backdrop-blur-sm">
@@ -603,18 +562,16 @@ export default function GalerijenAdmin() {
                       )}
                     </div>
 
-                    {/* Cover badge */}
                     {activeAlbum.cover_image === (item.thumbnail_url || item.file_url) && (
                       <div className="absolute top-2 right-2 z-10 w-5 h-5 rounded-full bg-yellow-500 flex items-center justify-center">
                         <Star className="w-2.5 h-2.5 text-white fill-white" strokeWidth={0} />
                       </div>
                     )}
 
-                    {/* Hover overlay */}
                     <div className="absolute inset-0 bg-black/75 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col items-center justify-center gap-2 p-2">
                       <p className="text-white/80 text-[10px] font-body text-center line-clamp-2 leading-tight">{item.title}</p>
                       <div className="flex gap-1 flex-wrap justify-center" onClick={e => e.stopPropagation()}>
-                        <button onClick={() => setCoverFromMedia(item)} title="Als albumcover instellen" className="w-7 h-7 rounded-lg bg-yellow-500/20 hover:bg-yellow-500/40 flex items-center justify-center text-yellow-400 transition-colors">
+                        <button onClick={() => setCoverFromMedia(item)} title={t('adminGalleries.setCover')} className="w-7 h-7 rounded-lg bg-yellow-500/20 hover:bg-yellow-500/40 flex items-center justify-center text-yellow-400 transition-colors">
                           <Star className="w-3 h-3" />
                         </button>
                         <button onClick={() => moveMedia(idx, -1)} disabled={idx === 0} className="w-7 h-7 rounded-lg bg-white/8 hover:bg-white/16 flex items-center justify-center text-white/50 disabled:opacity-20 transition-colors">
@@ -632,10 +589,9 @@ export default function GalerijenAdmin() {
                       </div>
                     </div>
 
-                    {/* Unpublished overlay */}
                     {!item.published && (
                       <div className="absolute bottom-2 left-2 z-10">
-                        <span className="text-[9px] font-body px-1.5 py-0.5 rounded bg-white/10 text-white/35">verborgen</span>
+                        <span className="text-[9px] font-body px-1.5 py-0.5 rounded bg-white/10 text-white/35">{t('adminGalleries.hidden')}</span>
                       </div>
                     )}
                   </motion.div>
@@ -646,7 +602,6 @@ export default function GalerijenAdmin() {
         )}
       </div>
 
-      {/* ── Album edit panel ── */}
       <AnimatePresence>
         {panelOpen && editing && (
           <>
@@ -657,7 +612,7 @@ export default function GalerijenAdmin() {
               transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] }}
             >
               <div className="flex items-center justify-between px-6 py-4 border-b border-white/7 flex-shrink-0">
-                <h2 className="font-heading font-bold text-white text-lg">{editing.id ? 'Album bewerken' : 'Nieuw album'}</h2>
+                <h2 className="font-heading font-bold text-white text-lg">{editing.id ? t('adminGalleries.editAlbum') : t('adminGalleries.newAlbum')}</h2>
                 <div className="flex items-center gap-3">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <Star className={`w-3.5 h-3.5 ${editing.is_featured ? 'text-yellow-400 fill-yellow-400' : 'text-white/25'}`} strokeWidth={editing.is_featured ? 0 : 1.5} />
@@ -666,7 +621,7 @@ export default function GalerijenAdmin() {
                     </button>
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer">
-                    <span className="text-xs text-white/35 font-body">Gepubliceerd</span>
+                    <span className="text-xs text-white/35 font-body">{t('adminGalleries.published')}</span>
                     <button onClick={() => set({ published: !editing.published })} className={`relative w-9 h-5 rounded-full transition-colors duration-200 ${editing.published ? 'bg-emerald-500' : 'bg-white/12'}`}>
                       <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform duration-200 ${editing.published ? 'translate-x-4' : 'translate-x-0.5'}`} />
                     </button>
@@ -678,31 +633,31 @@ export default function GalerijenAdmin() {
               </div>
 
               <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
-                <AdminDivider label="Album informatie" />
-                <AdminInput label="Titel *" required value={editing.title ?? ''} onChange={e => set({ title: e.target.value })} placeholder="Album naam…" />
-                <AdminInput label="Slug (URL)" value={editing.slug ?? ''} onChange={e => set({ slug: e.target.value })} placeholder="automatisch op basis van titel" />
-                <AdminSelect label="Categorie" value={editing.category ?? ''} onChange={e => set({ category: e.target.value })} options={CATEGORY_OPTIONS} />
-                <AdminTextarea label="Omschrijving" rows={3} value={editing.description ?? ''} onChange={e => set({ description: e.target.value })} placeholder="Korte beschrijving van dit album…" />
+                <AdminDivider label={t('adminGalleries.albumInfo')} />
+                <AdminInput label={t('adminGalleries.titleLabel')} required value={editing.title ?? ''} onChange={e => set({ title: e.target.value })} placeholder={t('adminGalleries.titlePlaceholder')} />
+                <AdminInput label={t('adminGalleries.slugLabel')} value={editing.slug ?? ''} onChange={e => set({ slug: e.target.value })} placeholder={t('adminGalleries.slugPlaceholder')} />
+                <AdminSelect label={t('adminGalleries.categoryLabel')} value={editing.category ?? ''} onChange={e => set({ category: e.target.value })} options={categoryOptions} />
+                <AdminTextarea label={t('adminGalleries.descriptionLabel')} rows={3} value={editing.description ?? ''} onChange={e => set({ description: e.target.value })} placeholder={t('adminGalleries.descriptionPlaceholder')} />
                 <AdminSelect
-                  label="Koppel aan workshop"
+                  label={t('adminGalleries.linkWorkshop')}
                   value={editing.linked_workshop_id ?? ''}
                   onChange={e => set({ linked_workshop_id: e.target.value || null })}
                   options={workshopOptions}
                 />
 
-                <AdminDivider label="Cover afbeelding" />
+                <AdminDivider label={t('adminGalleries.coverSection')} />
                 <ImageUpload
                   value={editing.cover_image ?? ''}
                   onChange={url => set({ cover_image: url })}
-                  label="Cover afbeelding"
+                  label={t('adminGalleries.coverLabel')}
                 />
               </div>
 
               <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-white/7 flex-shrink-0">
-                <button onClick={closePanel} className="px-4 py-2.5 rounded-xl text-sm text-white/40 hover:text-white/70 font-body transition-colors">Annuleren</button>
+                <button onClick={closePanel} className="px-4 py-2.5 rounded-xl text-sm text-white/40 hover:text-white/70 font-body transition-colors">{t('adminGalleries.cancel')}</button>
                 <button onClick={handleSave} disabled={saving || !editing.title} className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-yellow-700 to-yellow-600 hover:from-yellow-600 hover:to-yellow-500 text-white text-sm font-semibold transition-all disabled:opacity-50">
                   {saving ? <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Check className="w-4 h-4" />}
-                  {saving ? 'Opslaan…' : (editing.id ? 'Opslaan' : 'Aanmaken')}
+                  {saving ? t('adminGalleries.saving') : (editing.id ? t('adminGalleries.save') : t('adminGalleries.create'))}
                 </button>
               </div>
             </motion.div>
@@ -710,7 +665,6 @@ export default function GalerijenAdmin() {
         )}
       </AnimatePresence>
 
-      {/* ── Delete album confirm ── */}
       <AnimatePresence>
         {deleteAlbumId && (
           <>
@@ -718,12 +672,12 @@ export default function GalerijenAdmin() {
             <motion.div className="fixed inset-0 z-50 flex items-center justify-center px-4 pointer-events-none" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] }}>
               <div className="pointer-events-auto bg-[#0a0c12] border border-white/10 rounded-2xl p-6 max-w-sm w-full shadow-2xl">
                 <div className="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mb-4"><Trash2 className="w-4 h-4 text-rose-400" /></div>
-                <h3 className="font-heading font-bold text-white text-lg mb-2">Album verwijderen?</h3>
-                <p className="text-white/38 font-body text-sm mb-6 leading-relaxed">Het album en alle media-items worden permanent verwijderd.</p>
+                <h3 className="font-heading font-bold text-white text-lg mb-2">{t('adminGalleries.deleteAlbumTitle')}</h3>
+                <p className="text-white/38 font-body text-sm mb-6 leading-relaxed">{t('adminGalleries.deleteAlbumBody')}</p>
                 <div className="flex gap-3">
-                  <button onClick={() => setDeleteAlbumId(null)} disabled={deleting} className="flex-1 py-2.5 rounded-xl border border-white/10 text-white/50 text-sm font-body hover:text-white/80 transition-colors disabled:opacity-40">Annuleren</button>
+                  <button onClick={() => setDeleteAlbumId(null)} disabled={deleting} className="flex-1 py-2.5 rounded-xl border border-white/10 text-white/50 text-sm font-body hover:text-white/80 transition-colors disabled:opacity-40">{t('adminGalleries.cancel')}</button>
                   <button onClick={handleDeleteAlbum} disabled={deleting} className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition-colors disabled:opacity-60">
-                    {deleting ? 'Verwijderen…' : 'Verwijderen'}
+                    {deleting ? t('adminGalleries.deleting') : t('adminGalleries.delete')}
                   </button>
                 </div>
               </div>
@@ -732,7 +686,6 @@ export default function GalerijenAdmin() {
         )}
       </AnimatePresence>
 
-      {/* ── Delete media confirm ── */}
       <AnimatePresence>
         {deleteMediaId && (
           <>
@@ -740,12 +693,12 @@ export default function GalerijenAdmin() {
             <motion.div className="fixed inset-0 z-50 flex items-center justify-center px-4 pointer-events-none" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] }}>
               <div className="pointer-events-auto bg-[#0a0c12] border border-white/10 rounded-2xl p-6 max-w-sm w-full shadow-2xl">
                 <div className="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mb-4"><Trash2 className="w-4 h-4 text-rose-400" /></div>
-                <h3 className="font-heading font-bold text-white text-lg mb-2">Media verwijderen?</h3>
-                <p className="text-white/38 font-body text-sm mb-6 leading-relaxed">Het bestand wordt permanent verwijderd uit het album en Supabase Storage.</p>
+                <h3 className="font-heading font-bold text-white text-lg mb-2">{t('adminGalleries.deleteMediaTitle')}</h3>
+                <p className="text-white/38 font-body text-sm mb-6 leading-relaxed">{t('adminGalleries.deleteMediaBody')}</p>
                 <div className="flex gap-3">
-                  <button onClick={() => setDeleteMediaId(null)} disabled={deleting} className="flex-1 py-2.5 rounded-xl border border-white/10 text-white/50 text-sm font-body hover:text-white/80 transition-colors disabled:opacity-40">Annuleren</button>
+                  <button onClick={() => setDeleteMediaId(null)} disabled={deleting} className="flex-1 py-2.5 rounded-xl border border-white/10 text-white/50 text-sm font-body hover:text-white/80 transition-colors disabled:opacity-40">{t('adminGalleries.cancel')}</button>
                   <button onClick={handleDeleteMedia} disabled={deleting} className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition-colors disabled:opacity-60">
-                    {deleting ? 'Verwijderen…' : 'Verwijderen'}
+                    {deleting ? t('adminGalleries.deleting') : t('adminGalleries.delete')}
                   </button>
                 </div>
               </div>
@@ -754,7 +707,6 @@ export default function GalerijenAdmin() {
         )}
       </AnimatePresence>
 
-      {/* ── Toast ── */}
       <AnimatePresence>
         {toast && (
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}

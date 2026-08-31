@@ -15,6 +15,7 @@ import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import { AdminInput, AdminField } from '@/components/admin/AdminField';
 import { supabase } from '@/lib/supabase';
 import { useOrgFilter } from '@/hooks/useOrgFilter';
+import { useLanguage } from '@/hooks/useLanguage';
 import Link from 'next/link';
 import {
   useHelpWallSettingsAdmin,
@@ -33,12 +34,8 @@ import type { Country } from '@/lib/types';
 
 const TARGET_LANGUAGES = ['nl', 'en', 'fr', 'de', 'es', 'pt', 'it', 'pl', 'ro'];
 
-// ─── Types ─────────────────────────────────────────────────────
-
 type Status = 'pending' | 'approved' | 'rejected';
 type TabKey  = 'pending' | 'approved' | 'rejected' | 'translations' | 'countries';
-
-type AdminTabKey = TabKey;
 
 interface Post {
   id: string;
@@ -81,16 +78,6 @@ const EMPTY_DRAFT: PostDraft = {
   category:     'hoop',
 };
 
-// ─── Helpers ───────────────────────────────────────────────────
-
-function formatDate(iso: string) {
-  try {
-    return new Intl.DateTimeFormat('nl-NL', {
-      day: 'numeric', month: 'short', year: 'numeric',
-    }).format(new Date(iso));
-  } catch { return iso; }
-}
-
 const CATEGORY_ICONS: Record<string, string> = {
   hoop: '❤️', motivatie: '🔥', rust: '🌿', doorzetten: '💪', partners: '🤝',
 };
@@ -105,9 +92,19 @@ const BG_LABELS: Record<string, string> = {
   warm_glow: 'Warm Glow', calm_blue: 'Calm Blue', mountains: 'Mountains',
 };
 
+type TFn = (key: string) => string;
+
+function formatDate(iso: string, dateLocale: string) {
+  try {
+    return new Intl.DateTimeFormat(dateLocale, {
+      day: 'numeric', month: 'short', year: 'numeric',
+    }).format(new Date(iso));
+  } catch { return iso; }
+}
+
 // ─── Motion settings panel ──────────────────────────────────────
 
-function HelpWallMotionSettings() {
+function HelpWallMotionSettings({ t, dateLocale }: { t: TFn; dateLocale: string }) {
   const { orgId, isGlobal } = useOrgFilter();
   const { settings, loading, saving, update } = useHelpWallSettingsAdmin(isGlobal ? undefined : orgId ?? undefined);
   const [draft, setDraft] = useState<HelpWallSettings | null>(null);
@@ -123,14 +120,14 @@ function HelpWallMotionSettings() {
   async function handleSave() {
     if (!draft) return;
     const ok = await update(draft);
-    setSaveMsg(ok ? 'Opgeschlagen!' : 'Opslaan mislukt.');
+    setSaveMsg(ok ? t('adminHelpWall.settingsSaved') : t('adminHelpWall.settingsSaveFailed'));
     setTimeout(() => setSaveMsg(''), 3000);
   }
 
   if (loading || !current) {
     return (
       <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-5 flex items-center gap-2 text-white/28 text-sm font-body">
-        <Loader2 className="w-4 h-4 animate-spin" /> Instellingen laden...
+        <Loader2 className="w-4 h-4 animate-spin" /> {t('adminHelpWall.loadingSettings')}
       </div>
     );
   }
@@ -146,9 +143,9 @@ function HelpWallMotionSettings() {
       >
         <div className="flex items-center gap-2.5">
           <Settings className="w-4 h-4 text-help-400/70" />
-          <span className="text-sm font-semibold text-white/80 font-body">Bewegingsinstellingen</span>
+          <span className="text-sm font-semibold text-white/80 font-body">{t('adminHelpWall.motionSettings')}</span>
           <span className="text-[10px] text-white/25 font-body">
-            Snelheid: {current.speed === 'custom' ? `${current.speedCustom}s` : current.speed} · Kaartjes: {desktopCount} · Interval: {current.spawnInterval}s · Sterren: {current.stars}
+            {t('adminHelpWall.speed')}: {current.speed === 'custom' ? `${current.speedCustom}s` : current.speed} · {t('adminHelpWall.cards')}: {desktopCount} · {t('adminHelpWall.interval')}: {current.spawnInterval}s · {t('adminHelpWall.stars')}: {current.stars}
           </span>
         </div>
         <span className={`text-white/30 text-xs transition-transform ${showSettings ? 'rotate-180' : ''}`}>
@@ -158,10 +155,9 @@ function HelpWallMotionSettings() {
 
       {showSettings && (
         <div className="px-5 pb-5 pt-1 space-y-5 border-t border-white/[0.04]">
-          {/* Speed */}
           <div>
             <label className="flex items-center gap-1.5 text-xs font-medium text-white/45 font-body tracking-wide uppercase mb-2">
-              <Gauge className="w-3.5 h-3.5" /> Bewegingssnelheid
+              <Gauge className="w-3.5 h-3.5" /> {t('adminHelpWall.motionSpeed')}
             </label>
             <div className="flex gap-2 flex-wrap">
               {(['slow', 'normal', 'fast', 'custom'] as HelpWallSpeed[]).map(s => (
@@ -174,7 +170,7 @@ function HelpWallMotionSettings() {
                       : 'border-white/[0.08] text-white/40 hover:text-white/70 hover:border-white/18'
                   }`}
                 >
-                  {s === 'slow' ? 'Traag' : s === 'normal' ? 'Normaal' : s === 'fast' ? 'Snel' : 'Aangepast'}
+                  {s === 'slow' ? t('adminHelpWall.speedSlow') : s === 'normal' ? t('adminHelpWall.speedNormal') : s === 'fast' ? t('adminHelpWall.speedFast') : t('adminHelpWall.speedCustom')}
                 </button>
               ))}
             </div>
@@ -193,14 +189,13 @@ function HelpWallMotionSettings() {
               </div>
             )}
             <p className="text-[10px] text-white/25 font-body mt-1.5">
-              Duur per kaartje: {durMin.toFixed(0)}–{durMax.toFixed(0)} seconden
+              {t('adminHelpWall.durationPerCard')}: {durMin.toFixed(0)}–{durMax.toFixed(0)} {t('adminHelpWall.seconds')}
             </p>
           </div>
 
-          {/* Density */}
           <div>
             <label className="flex items-center gap-1.5 text-xs font-medium text-white/45 font-body tracking-wide uppercase mb-2">
-              <LayoutGrid className="w-3.5 h-3.5" /> Aantal kaartjes
+              <LayoutGrid className="w-3.5 h-3.5" /> {t('adminHelpWall.cardCount')}
             </label>
             <div className="flex gap-2 flex-wrap">
               {(['calm', 'balanced', 'full'] as HelpWallDensity[]).map(d => (
@@ -213,19 +208,18 @@ function HelpWallMotionSettings() {
                       : 'border-white/[0.08] text-white/40 hover:text-white/70 hover:border-white/18'
                   }`}
                 >
-                  {d === 'calm' ? 'Rustig' : d === 'balanced' ? 'Gebalanceerd' : 'Vol'}
+                  {d === 'calm' ? t('adminHelpWall.densityCalm') : d === 'balanced' ? t('adminHelpWall.densityBalanced') : t('adminHelpWall.densityFull')}
                 </button>
               ))}
             </div>
             <p className="text-[10px] text-white/25 font-body mt-1.5">
-              Desktop: {desktopCount} kaartjes · Tablet: {Math.max(4, Math.round(desktopCount * 0.7))} · Mobiel: 3
+              {t('adminHelpWall.desktop')}: {desktopCount} · {t('adminHelpWall.tablet')}: {Math.max(4, Math.round(desktopCount * 0.7))} · {t('adminHelpWall.mobile')}: 3
             </p>
           </div>
 
-          {/* Spawn interval */}
           <div>
             <label className="flex items-center gap-1.5 text-xs font-medium text-white/45 font-body tracking-wide uppercase mb-2">
-              <Clock className="w-3.5 h-3.5" /> Tijd tussen nieuwe kaartjes
+              <Clock className="w-3.5 h-3.5" /> {t('adminHelpWall.timeBetweenCards')}
             </label>
             <div className="flex items-center gap-3">
               <input
@@ -241,10 +235,9 @@ function HelpWallMotionSettings() {
             </div>
           </div>
 
-          {/* Stars */}
           <div>
             <label className="flex items-center gap-1.5 text-xs font-medium text-white/45 font-body tracking-wide uppercase mb-2">
-              <Star className="w-3.5 h-3.5" /> Sterren op de achtergrond
+              <Star className="w-3.5 h-3.5" /> {t('adminHelpWall.starsBg')}
             </label>
             <div className="flex gap-2 flex-wrap">
               {(['off', 'subtle', 'visible'] as HelpWallStars[]).map(s => (
@@ -257,29 +250,27 @@ function HelpWallMotionSettings() {
                       : 'border-white/[0.08] text-white/40 hover:text-white/70 hover:border-white/18'
                   }`}
                 >
-                  {s === 'off' ? 'Uit' : s === 'subtle' ? 'Subtiel' : 'Zichtbaar'}
+                  {s === 'off' ? t('adminHelpWall.starsOff') : s === 'subtle' ? t('adminHelpWall.starsSubtle') : t('adminHelpWall.starsVisible')}
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Preview */}
           <div>
             <label className="flex items-center gap-1.5 text-xs font-medium text-white/45 font-body tracking-wide uppercase mb-2">
-              <Sparkles className="w-3.5 h-3.5" /> Voorbeeld
+              <Sparkles className="w-3.5 h-3.5" /> {t('adminHelpWall.preview')}
             </label>
             <div className="rounded-xl border border-white/[0.06] bg-[#030508] p-4 text-xs text-white/35 font-body leading-relaxed">
-              <p>De Help Wall toont momenteel:</p>
+              <p>{t('adminHelpWall.previewIntro')}</p>
               <ul className="mt-2 space-y-1 pl-4 list-disc">
-                <li>{current.speed === 'custom' ? `${current.speedCustom}s per kaartje (aangepast)` : `${current.speed === 'slow' ? 'traag' : current.speed === 'fast' ? 'snel' : 'normaal'} (${durMin.toFixed(0)}–${durMax.toFixed(0)}s)`} bewegingssnelheid</li>
-                <li>{desktopCount} kaartjes op desktop, {Math.max(4, Math.round(desktopCount * 0.7))} op tablet, 3 op mobiel</li>
-                <li>Eén nieuw kaartje elke ~{current.spawnInterval}s per baan</li>
-                <li>Sterren: {current.stars === 'off' ? 'uitgeschakeld' : current.stars === 'subtle' ? 'subtiel' : 'zichtbaar'}</li>
+                <li>{current.speed === 'custom' ? `${current.speedCustom}s` : `${current.speed}`} · {durMin.toFixed(0)}–{durMax.toFixed(0)}s</li>
+                <li>{desktopCount} {t('adminHelpWall.desktop').toLowerCase()} · {Math.max(4, Math.round(desktopCount * 0.7))} {t('adminHelpWall.tablet').toLowerCase()} · 3 {t('adminHelpWall.mobile').toLowerCase()}</li>
+                <li>~{current.spawnInterval}s</li>
+                <li>{t('adminHelpWall.stars')}: {current.stars === 'off' ? t('adminHelpWall.starsOff').toLowerCase() : current.stars === 'subtle' ? t('adminHelpWall.starsSubtle').toLowerCase() : t('adminHelpWall.starsVisible').toLowerCase()}</li>
               </ul>
             </div>
           </div>
 
-          {/* Save */}
           <div className="flex items-center gap-3 pt-2 border-t border-white/[0.04]">
             <button
               onClick={handleSave}
@@ -287,10 +278,10 @@ function HelpWallMotionSettings() {
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-help-600 hover:bg-help-500 disabled:opacity-40 text-white text-sm font-body font-medium transition-all"
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              Instellingen opslaan
+              {t('adminHelpWall.saveSettings')}
             </button>
             {saveMsg && (
-              <span className={`text-xs font-body ${saveMsg.includes('mislukt') ? 'text-red-400' : 'text-green-400'}`}>
+              <span className={`text-xs font-body ${saveMsg.includes(t('adminHelpWall.settingsSaveFailed').split(' ')[0]) ? 'text-red-400' : 'text-green-400'}`}>
                 {saveMsg}
               </span>
             )}
@@ -304,16 +295,7 @@ function HelpWallMotionSettings() {
 // ─── Review card ───────────────────────────────────────────────
 
 function ReviewCard({
-  post,
-  onApprove,
-  onReject,
-  onRestore,
-  onUnapprove,
-  onEdit,
-  onDelete,
-  onFeature,
-  onOpenDetail,
-  index,
+  post, onApprove, onReject, onRestore, onUnapprove, onEdit, onDelete, onFeature, onOpenDetail, index, t,
 }: {
   post: Post;
   onApprove?: () => void;
@@ -325,6 +307,7 @@ function ReviewCard({
   onFeature?: () => void;
   onOpenDetail?: () => void;
   index: number;
+  t: TFn;
 }) {
   return (
     <motion.div
@@ -335,7 +318,6 @@ function ReviewCard({
       className="group relative rounded-2xl border border-white/[0.07] bg-white/[0.025] hover:border-help-500/20 hover:bg-white/[0.04] transition-all duration-300 overflow-hidden"
     >
       <div className="flex gap-4 p-4">
-        {/* Thumbnail */}
         <div className="flex-shrink-0">
           {post.image_url ? (
             <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden border border-white/[0.08] bg-white/[0.03]">
@@ -345,14 +327,12 @@ function ReviewCard({
           ) : (
             <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl border border-white/[0.06] bg-white/[0.02] flex flex-col items-center justify-center gap-1.5">
               <ImageIcon className="w-5 h-5 text-white/12" />
-              <span className="text-[9px] text-white/18 font-body">Geen foto</span>
+              <span className="text-[9px] text-white/18 font-body">{t('adminHelpWall.noPhoto')}</span>
             </div>
           )}
         </div>
 
-        {/* Main content */}
         <div className="flex-1 min-w-0">
-          {/* Header row */}
           <div className="flex items-start justify-between gap-3 mb-2">
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
@@ -362,13 +342,12 @@ function ReviewCard({
                 )}
                 {post.is_featured && (
                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-help-500/10 border border-help-500/20 text-help-400 text-[9px] font-semibold font-body">
-                    <Star className="w-2.5 h-2.5 fill-help-400" /> uitgelicht
+                    <Star className="w-2.5 h-2.5 fill-help-400" /> {t('adminHelpWall.feature').toLowerCase()}
                   </span>
                 )}
               </div>
             </div>
 
-            {/* Status badge */}
             <span className={`flex-shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold font-body border ${
               post.status === 'approved'
                 ? 'border-green-500/25 bg-green-500/[0.08] text-green-400'
@@ -376,16 +355,14 @@ function ReviewCard({
                 ? 'border-amber-500/25 bg-amber-500/[0.08] text-amber-400'
                 : 'border-red-500/20 bg-red-500/[0.06] text-red-400/70'
             }`}>
-              {post.status === 'approved' ? 'Goedgekeurd' : post.status === 'pending' ? 'In behandeling' : 'Afgewezen'}
+              {post.status === 'approved' ? t('adminHelpWall.statusApproved') : post.status === 'pending' ? t('adminHelpWall.statusPending') : t('adminHelpWall.statusRejected')}
             </span>
           </div>
 
-          {/* Message snippet */}
           <p className="text-sm text-white/55 font-body leading-relaxed line-clamp-2 mb-3">
             &ldquo;{post.message}&rdquo;
           </p>
 
-          {/* Meta row */}
           <div className="flex items-center flex-wrap gap-x-3 gap-y-1.5">
             {post.category && (
               <span className="text-[11px] text-white/25 font-body">
@@ -412,7 +389,6 @@ function ReviewCard({
                 <Globe className="w-2.5 h-2.5" /> {post.original_language}
               </span>
             )}
-            <span className="text-[11px] text-white/18 font-body">{formatDate(post.created_at)}</span>
             <span className="flex items-center gap-0.5 text-[11px] text-white/18 font-body">
               <Heart className="w-2.5 h-2.5" /> {post.likes_count}
             </span>
@@ -421,71 +397,42 @@ function ReviewCard({
         </div>
       </div>
 
-      {/* Action bar */}
       <div className="flex items-center gap-1.5 px-4 py-3 bg-white/[0.015] border-t border-white/[0.05] flex-wrap">
-        {/* Pending actions */}
         {post.status === 'pending' && (
           <>
-            <ActionBtn
-              onClick={onApprove!}
-              icon={<Check className="w-3.5 h-3.5" />}
-              label="Goedkeuren"
-              variant="green"
-            />
-            <ActionBtn
-              onClick={onReject!}
-              icon={<X className="w-3.5 h-3.5" />}
-              label="Afwijzen"
-              variant="red"
-            />
+            <ActionBtn onClick={onApprove!} icon={<Check className="w-3.5 h-3.5" />} label={t('adminHelpWall.approve')} variant="green" />
+            <ActionBtn onClick={onReject!} icon={<X className="w-3.5 h-3.5" />} label={t('adminHelpWall.reject')} variant="red" />
           </>
         )}
 
-        {/* Approved actions */}
         {post.status === 'approved' && (
           <>
             <ActionBtn
               onClick={onFeature!}
               icon={post.is_featured ? <StarOff className="w-3.5 h-3.5" /> : <Star className="w-3.5 h-3.5" />}
-              label={post.is_featured ? 'Uitlichten ongedaan' : 'Uitlichten'}
+              label={post.is_featured ? t('adminHelpWall.unfeature') : t('adminHelpWall.feature')}
               variant={post.is_featured ? 'orange-active' : 'ghost'}
             />
-            <ActionBtn
-              onClick={onUnapprove!}
-              icon={<EyeOff className="w-3.5 h-3.5" />}
-              label="Afwijzen"
-              variant="ghost"
-            />
+            <ActionBtn onClick={onUnapprove!} icon={<EyeOff className="w-3.5 h-3.5" />} label={t('adminHelpWall.reject')} variant="ghost" />
           </>
         )}
 
-        {/* Rejected actions */}
         {post.status === 'rejected' && (
-          <ActionBtn
-            onClick={onRestore!}
-            icon={<RotateCcw className="w-3.5 h-3.5" />}
-            label="Herstellen"
-            variant="green"
-          />
+          <ActionBtn onClick={onRestore!} icon={<RotateCcw className="w-3.5 h-3.5" />} label={t('adminHelpWall.restore')} variant="green" />
         )}
 
-        {/* Always available */}
-        <ActionBtn onClick={onEdit} icon={<Pencil className="w-3.5 h-3.5" />} label="Bewerken" variant="ghost" />
+        <ActionBtn onClick={onEdit} icon={<Pencil className="w-3.5 h-3.5" />} label={t('adminHelpWall.edit')} variant="ghost" />
         {onOpenDetail && (
-          <ActionBtn onClick={onOpenDetail} icon={<MessageSquare className="w-3.5 h-3.5" />} label="Details" variant="ghost" />
+          <ActionBtn onClick={onOpenDetail} icon={<MessageSquare className="w-3.5 h-3.5" />} label={t('adminHelpWall.details')} variant="ghost" />
         )}
-        <ActionBtn onClick={onDelete} icon={<Trash2 className="w-3.5 h-3.5" />} label="Verwijderen" variant="red-ghost" />
+        <ActionBtn onClick={onDelete} icon={<Trash2 className="w-3.5 h-3.5" />} label={t('adminHelpWall.delete')} variant="red-ghost" />
       </div>
     </motion.div>
   );
 }
 
-function ActionBtn({
-  onClick, icon, label, variant,
-}: {
-  onClick: () => void;
-  icon: React.ReactNode;
-  label: string;
+function ActionBtn({ onClick, icon, label, variant }: {
+  onClick: () => void; icon: React.ReactNode; label: string;
   variant: 'green' | 'red' | 'red-ghost' | 'ghost' | 'orange-active';
 }) {
   const cls: Record<string, string> = {
@@ -497,13 +444,9 @@ function ActionBtn({
   };
 
   return (
-    <button
-      onClick={onClick}
-      title={label}
-      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-medium font-body transition-all ${cls[variant]}`}
-    >
-      {icon}
-      <span className="hidden sm:inline">{label}</span>
+    <button onClick={onClick} title={label}
+      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-medium font-body transition-all ${cls[variant]}`}>
+      {icon}<span className="hidden sm:inline">{label}</span>
     </button>
   );
 }
@@ -511,6 +454,9 @@ function ActionBtn({
 // ─── Main page ──────────────────────────────────────────────────
 
 export default function HelpWallAdminPage() {
+  const { t, locale } = useLanguage();
+  const dateLocale = locale === 'pt' ? 'pt-PT' : 'nl-NL';
+
   const [posts, setPosts] = useState<Post[]>([]);
   const [countries, setCountries] = useState<Country[]>([]);
   const [loading, setLoading] = useState(true);
@@ -558,7 +504,6 @@ export default function HelpWallAdminPage() {
     await supabase.from('help_wall_posts').update({ status } as never).eq('id', id);
     setPosts(prev => prev.map(p => p.id === id ? { ...p, status } : p));
 
-    // Trigger auto-translation when approved
     if (status === 'approved') {
       const post = posts.find(p => p.id === id);
       if (post) {
@@ -578,7 +523,6 @@ export default function HelpWallAdminPage() {
           apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '',
           ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
         },
-        // The message text is read from the stored post server-side.
         body: JSON.stringify({ post_id: post.id }),
       });
       if (res.ok) {
@@ -612,7 +556,6 @@ export default function HelpWallAdminPage() {
       translation_status: 'approved',
     } as never, { onConflict: 'post_id,language_code' });
     setEditingTranslation(null);
-    // Refetch translations
     if (detailPost) openDetail(detailPost);
   }
 
@@ -650,13 +593,13 @@ export default function HelpWallAdminPage() {
   }
 
   async function uploadImage(file: File) {
-    if (file.size > 8 * 1024 * 1024) { setUploadError('Max 8 MB'); return; }
+    if (file.size > 8 * 1024 * 1024) { setUploadError(t('adminHelpWall.maxFileSize')); return; }
     setUploadError('');
     setUploading(true);
     const ext = file.name.split('.').pop() ?? 'jpg';
     const fn = `uploads/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
     const { error } = await supabase.storage.from('helpwall').upload(fn, file, { upsert: false, contentType: file.type });
-    if (error) { setUploadError('Upload mislukt.'); setUploading(false); return; }
+    if (error) { setUploadError(t('adminHelpWall.uploadError')); setUploading(false); return; }
     const { data } = supabase.storage.from('helpwall').getPublicUrl(fn);
     setDraft(d => ({ ...d, image_url: data.publicUrl }));
     setUploading(false);
@@ -705,11 +648,11 @@ export default function HelpWallAdminPage() {
   }
 
   const TABS: { key: TabKey; label: string; dotCls: string }[] = [
-    { key: 'pending',  label: 'In behandeling', dotCls: 'bg-amber-400' },
-    { key: 'approved', label: 'Goedgekeurd',    dotCls: 'bg-green-400' },
-    { key: 'rejected', label: 'Afgewezen',      dotCls: 'bg-red-400/60' },
-    { key: 'translations', label: 'Vertalingen', dotCls: 'bg-blue-400' },
-    { key: 'countries', label: 'Landen', dotCls: 'bg-help-400' },
+    { key: 'pending',  label: t('adminHelpWall.tabPending'), dotCls: 'bg-amber-400' },
+    { key: 'approved', label: t('adminHelpWall.tabApproved'),    dotCls: 'bg-green-400' },
+    { key: 'rejected', label: t('adminHelpWall.tabRejected'),      dotCls: 'bg-red-400/60' },
+    { key: 'translations', label: t('adminHelpWall.tabTranslations'), dotCls: 'bg-blue-400' },
+    { key: 'countries', label: t('adminHelpWall.tabCountries'), dotCls: 'bg-help-400' },
   ];
 
   const visiblePosts = activeTab === 'translations' || activeTab === 'countries'
@@ -721,8 +664,8 @@ export default function HelpWallAdminPage() {
     <AdminAuthGuard>
       <div className="p-6 sm:p-8 max-w-5xl mx-auto space-y-6">
         <AdminPageHeader
-          title="Help Wall"
-          description="Beheer ingezonden boodschappen voor de Help Wall."
+          title={t('adminHelpWall.title')}
+          description={t('adminHelpWall.description')}
           action={
             <div className="flex items-center gap-2 flex-wrap">
               <Link
@@ -730,23 +673,21 @@ export default function HelpWallAdminPage() {
                 className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-white/[0.09] text-white/50 hover:text-white/80 hover:border-white/20 text-sm font-medium font-body transition-all"
               >
                 <Sparkles className="w-4 h-4" />
-                Creator
+                {t('adminHelpWall.creator')}
               </Link>
               <button
                 onClick={() => { setDraft(EMPTY_DRAFT); setNewModal(true); setUploadError(''); }}
                 className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-help-600 hover:bg-help-500 text-white text-sm font-medium font-body transition-colors"
               >
                 <Plus className="w-4 h-4" />
-                Nieuw
+                {t('adminHelpWall.new')}
               </button>
             </div>
           }
         />
 
-        {/* Motion settings panel */}
-        <HelpWallMotionSettings />
+        <HelpWallMotionSettings t={t} dateLocale={dateLocale} />
 
-        {/* Country filter */}
         {(activeTab === 'pending' || activeTab === 'approved' || activeTab === 'rejected') && (
           <div className="flex items-center gap-2 flex-wrap">
             <Filter className="w-3.5 h-3.5 text-white/30" />
@@ -758,7 +699,7 @@ export default function HelpWallAdminPage() {
                   : 'text-white/35 border-white/[0.06] hover:text-white/60'
               }`}
             >
-              Alle landen
+              {t('adminHelpWall.allCountries')}
             </button>
             {countries.map(c => (
               <button
@@ -776,7 +717,6 @@ export default function HelpWallAdminPage() {
           </div>
         )}
 
-        {/* Tabs */}
         <div className="flex gap-1 p-1 rounded-xl bg-white/[0.03] border border-white/[0.06] w-fit">
           {TABS.map(tab => {
             const count  = tab.key === 'translations' || tab.key === 'countries' ? 0 : filteredByStatus(tab.key as Status).length;
@@ -801,26 +741,25 @@ export default function HelpWallAdminPage() {
           })}
         </div>
 
-        {/* Cards */}
         {activeTab === 'translations' ? (
-          <TranslationsTab posts={filteredPosts.filter(p => p.status === 'approved')} onOpenDetail={openDetail} />
+          <TranslationsTab posts={filteredPosts.filter(p => p.status === 'approved')} onOpenDetail={openDetail} t={t} dateLocale={dateLocale} />
         ) : activeTab === 'countries' ? (
-          <CountriesTab countries={countries} posts={posts} onReorder={fetchCountries} />
+          <CountriesTab countries={countries} posts={posts} onReorder={fetchCountries} t={t} />
         ) : loading ? (
           <div className="py-14 text-center text-white/28 font-body text-sm flex items-center justify-center gap-2">
-            <Loader2 className="w-4 h-4 animate-spin" /> Laden...
+            <Loader2 className="w-4 h-4 animate-spin" /> {t('adminHelpWall.loading')}
           </div>
         ) : visiblePosts.length === 0 ? (
           <div className="py-16 text-center">
             <p className="text-white/22 font-body text-sm">
               {activeTab === 'pending'
-                ? 'Geen nieuwe inzendingen.'
+                ? t('adminHelpWall.noPending')
                 : activeTab === 'approved'
-                ? 'Geen goedgekeurde boodschappen.'
-                : 'Geen afgewezen boodschappen.'}
+                ? t('adminHelpWall.noApproved')
+                : t('adminHelpWall.noRejected')}
             </p>
             {activeTab === 'pending' && (
-              <p className="text-white/14 font-body text-xs mt-2">Nieuwe boodschappen van de Help Wall verschijnen hier.</p>
+              <p className="text-white/14 font-body text-xs mt-2">{t('adminHelpWall.pendingHint')}</p>
             )}
           </div>
         ) : (
@@ -831,6 +770,7 @@ export default function HelpWallAdminPage() {
                   key={post.id}
                   post={post}
                   index={i}
+                  t={t}
                   onApprove={() => setStatus(post.id, 'approved')}
                   onReject={() => setStatus(post.id, 'rejected')}
                   onRestore={() => setStatus(post.id, 'approved')}
@@ -846,11 +786,10 @@ export default function HelpWallAdminPage() {
         )}
       </div>
 
-      {/* Edit / New modal */}
       <AnimatePresence>
         {(modalPost || newModal) && (
           <PostModal
-            title={newModal ? 'Nieuwe boodschap' : 'Boodschap bewerken'}
+            title={newModal ? t('adminHelpWall.newMessage') : t('adminHelpWall.editMessage')}
             draft={draft}
             setDraft={setDraft}
             saving={saving}
@@ -860,28 +799,27 @@ export default function HelpWallAdminPage() {
             onSave={newModal ? saveNew : saveEdit}
             onClose={() => { setModalPost(null); setNewModal(false); }}
             isNew={newModal}
+            t={t}
           />
         )}
       </AnimatePresence>
 
-      {/* Delete confirm */}
       <AnimatePresence>
         {deleteId && (
-          <SimpleModal title="Boodschap verwijderen?" onClose={() => setDeleteId(null)}>
-            <p className="text-sm text-white/40 font-body mb-6">Dit kan niet ongedaan worden gemaakt.</p>
+          <SimpleModal title={t('adminHelpWall.deleteTitle')} onClose={() => setDeleteId(null)}>
+            <p className="text-sm text-white/40 font-body mb-6">{t('adminHelpWall.deleteBody')}</p>
             <div className="flex gap-3">
               <button onClick={() => setDeleteId(null)} className="flex-1 py-2.5 rounded-xl text-sm font-body text-white/45 border border-white/[0.08] hover:text-white/75 transition-all">
-                Annuleer
+                {t('adminHelpWall.cancel')}
               </button>
               <button onClick={doDelete} className="flex-1 py-2.5 rounded-xl text-sm font-body bg-red-600 hover:bg-red-500 text-white transition-all">
-                Verwijderen
+                {t('adminHelpWall.delete')}
               </button>
             </div>
           </SimpleModal>
         )}
       </AnimatePresence>
 
-      {/* Message detail modal with translations */}
       <AnimatePresence>
         {detailPost && (
           <MessageDetailModal
@@ -892,6 +830,8 @@ export default function HelpWallAdminPage() {
             editingTranslation={editingTranslation}
             setEditingTranslation={setEditingTranslation}
             onSaveTranslation={(lang, msg) => saveTranslation(detailPost.id, lang, msg)}
+            t={t}
+            dateLocale={dateLocale}
           />
         )}
       </AnimatePresence>
@@ -904,7 +844,7 @@ export default function HelpWallAdminPage() {
 
 function PostModal({
   title, draft, setDraft, saving, uploading, uploadError,
-  onUpload, onSave, onClose, isNew,
+  onUpload, onSave, onClose, isNew, t,
 }: {
   title: string;
   draft: PostDraft;
@@ -916,39 +856,53 @@ function PostModal({
   onSave: () => void;
   onClose: () => void;
   isNew: boolean;
+  t: TFn;
 }) {
   const fileRef = React.useRef<HTMLInputElement>(null);
+
+  const categoryOptions = [
+    { value: 'hoop', label: t('adminHelpWall.catHoop') },
+    { value: 'motivatie', label: t('adminHelpWall.catMotivatie') },
+    { value: 'rust', label: t('adminHelpWall.catRust') },
+    { value: 'doorzetten', label: t('adminHelpWall.catDoorzetten') },
+    { value: 'partners', label: t('adminHelpWall.catPartners') },
+  ];
+
+  const statusOptions = [
+    { value: 'pending', label: t('adminHelpWall.statusPendingOpt') },
+    { value: 'approved', label: t('adminHelpWall.statusApprovedOpt') },
+    { value: 'rejected', label: t('adminHelpWall.statusRejectedOpt') },
+  ];
 
   return (
     <SimpleModal title={title} onClose={onClose}>
       <div className="space-y-4 max-h-[68vh] overflow-y-auto pr-1">
-        <AdminField label="Naam">
+        <AdminField label={t('adminHelpWall.nameLabel')}>
           <AdminInput
             value={draft.author_name}
             onChange={e => setDraft(d => ({ ...d, author_name: e.target.value }))}
-            placeholder="Naam"
+            placeholder={t('adminHelpWall.namePlaceholder')}
           />
         </AdminField>
-        <AdminField label="Organisatie" hint="Optioneel">
+        <AdminField label={t('adminHelpWall.organization')} hint={t('adminHelpWall.organizationHint')}>
           <AdminInput
             value={draft.organization}
             onChange={e => setDraft(d => ({ ...d, organization: e.target.value }))}
-            placeholder="Organisatie"
+            placeholder={t('adminHelpWall.organizationPlaceholder')}
           />
         </AdminField>
-        <AdminField label="Boodschap">
+        <AdminField label={t('adminHelpWall.messageLabel')}>
           <textarea
             value={draft.message}
             onChange={e => setDraft(d => ({ ...d, message: e.target.value }))}
             rows={4}
-            placeholder="Boodschap..."
+            placeholder={t('adminHelpWall.messagePlaceholder')}
             className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/85 placeholder-white/20 font-body text-sm outline-none focus:border-help-500/40 transition-all resize-none"
           />
         </AdminField>
 
-        {/* Image */}
         <div>
-          <label className="block text-xs font-medium text-white/40 font-body tracking-wide uppercase mb-1.5">Afbeelding</label>
+          <label className="block text-xs font-medium text-white/40 font-body tracking-wide uppercase mb-1.5">{t('adminHelpWall.image')}</label>
           <input
             ref={fileRef}
             type="file"
@@ -962,7 +916,7 @@ function PostModal({
               <img src={draft.image_url} alt="" className="w-full h-full object-cover" />
               <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
                 <button type="button" onClick={() => fileRef.current?.click()} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 text-white text-xs font-body">
-                  <Upload className="w-3 h-3" /> Vervangen
+                  <Upload className="w-3 h-3" /> {t('adminHelpWall.replace')}
                 </button>
                 <button type="button" onClick={() => setDraft(d => ({ ...d, image_url: '' }))} className="w-8 h-8 rounded-lg bg-rose-500/20 flex items-center justify-center text-rose-400">
                   <X className="w-3.5 h-3.5" />
@@ -977,45 +931,36 @@ function PostModal({
               className="w-full h-20 rounded-xl border-2 border-dashed border-white/[0.09] flex items-center justify-center gap-2 text-white/28 hover:text-white/55 hover:border-white/18 transition-all text-xs font-body"
             >
               {uploading
-                ? <><Loader2 className="w-4 h-4 animate-spin" /> Uploaden...</>
-                : <><Upload className="w-4 h-4" /> Afbeelding uploaden</>
+                ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('adminHelpWall.uploading')}</>
+                : <><Upload className="w-4 h-4" /> {t('adminHelpWall.uploadImage')}</>
               }
             </button>
           )}
           {uploadError && <p className="text-red-400/75 text-xs font-body mt-1">{uploadError}</p>}
         </div>
 
-        {/* Category */}
-        <AdminField label="Categorie">
+        <AdminField label={t('adminHelpWall.category')}>
           <select
             value={draft.category}
             onChange={e => setDraft(d => ({ ...d, category: e.target.value }))}
             className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/85 font-body text-sm outline-none focus:border-help-500/40 transition-all"
           >
-            <option value="hoop" className="bg-[#0c0f18]">❤️ Hoop</option>
-            <option value="motivatie" className="bg-[#0c0f18]">🔥 Motivatie</option>
-            <option value="rust" className="bg-[#0c0f18]">🌿 Rust</option>
-            <option value="doorzetten" className="bg-[#0c0f18]">💪 Doorzetten</option>
-            <option value="partners" className="bg-[#0c0f18]">🤝 Partners</option>
+            {categoryOptions.map(o => <option key={o.value} value={o.value} className="bg-[#0c0f18]">{o.label}</option>)}
           </select>
         </AdminField>
 
-        {/* Status */}
-        <AdminField label="Status">
+        <AdminField label={t('adminHelpWall.status')}>
           <select
             value={draft.status}
             onChange={e => setDraft(d => ({ ...d, status: e.target.value as Status }))}
             className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/85 font-body text-sm outline-none focus:border-help-500/40 transition-all"
           >
-            <option value="pending" className="bg-[#0c0f18]">In behandeling</option>
-            <option value="approved" className="bg-[#0c0f18]">Goedgekeurd</option>
-            <option value="rejected" className="bg-[#0c0f18]">Afgewezen</option>
+            {statusOptions.map(o => <option key={o.value} value={o.value} className="bg-[#0c0f18]">{o.label}</option>)}
           </select>
         </AdminField>
 
-        {/* Featured */}
         <div className="flex items-center justify-between py-1 px-1">
-          <span className="text-sm text-white/48 font-body">Uitgelicht (featured)</span>
+          <span className="text-sm text-white/48 font-body">{t('adminHelpWall.featuredLabel')}</span>
           <button
             type="button"
             onClick={() => setDraft(d => ({ ...d, is_featured: !d.is_featured }))}
@@ -1030,14 +975,14 @@ function PostModal({
 
       <div className="flex gap-3 pt-3 mt-3 border-t border-white/[0.06]">
         <button onClick={onClose} className="flex-1 py-2.5 rounded-xl text-sm font-body text-white/40 border border-white/[0.08] hover:text-white/75 transition-all">
-          Annuleer
+          {t('adminHelpWall.cancel')}
         </button>
         <button
           onClick={onSave}
           disabled={!draft.author_name.trim() || !draft.message.trim() || saving || uploading}
           className="flex-1 py-2.5 rounded-xl text-sm font-body bg-help-600 hover:bg-help-500 disabled:opacity-40 disabled:cursor-not-allowed text-white transition-all"
         >
-          {saving ? 'Opslaan...' : isNew ? 'Toevoegen' : 'Opslaan'}
+          {saving ? t('adminHelpWall.saving') : isNew ? t('adminHelpWall.add') : t('adminHelpWall.save')}
         </button>
       </div>
     </SimpleModal>
@@ -1046,7 +991,7 @@ function PostModal({
 
 // ─── Translations tab ──────────────────────────────────────────
 
-function TranslationsTab({ posts, onOpenDetail }: { posts: Post[]; onOpenDetail: (p: Post) => void }) {
+function TranslationsTab({ posts, onOpenDetail, t, dateLocale }: { posts: Post[]; onOpenDetail: (p: Post) => void; t: TFn; dateLocale: string }) {
   const [translationStatuses, setTranslationStatuses] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
 
@@ -1059,9 +1004,9 @@ function TranslationsTab({ posts, onOpenDetail }: { posts: Post[]; onOpenDetail:
         .select('post_id, translation_status')
         .in('post_id', postIds);
       const counts: Record<string, number> = {};
-      for (const t of (data as { post_id: string; translation_status: string }[] | null) ?? []) {
-        if (t.translation_status === 'translated' || t.translation_status === 'approved') {
-          counts[t.post_id] = (counts[t.post_id] ?? 0) + 1;
+      for (const tr of (data as { post_id: string; translation_status: string }[] | null) ?? []) {
+        if (tr.translation_status === 'translated' || tr.translation_status === 'approved') {
+          counts[tr.post_id] = (counts[tr.post_id] ?? 0) + 1;
         }
       }
       setTranslationStatuses(counts);
@@ -1072,22 +1017,22 @@ function TranslationsTab({ posts, onOpenDetail }: { posts: Post[]; onOpenDetail:
   if (loading) {
     return (
       <div className="py-14 text-center text-white/28 font-body text-sm flex items-center justify-center gap-2">
-        <Loader2 className="w-4 h-4 animate-spin" /> Vertalingen laden...
+        <Loader2 className="w-4 h-4 animate-spin" /> {t('adminHelpWall.translationsLoading')}
       </div>
     );
   }
 
   if (!posts.length) {
-    return <p className="py-16 text-center text-white/22 font-body text-sm">Geen goedgekeurde boodschappen.</p>;
+    return <p className="py-16 text-center text-white/22 font-body text-sm">{t('adminHelpWall.noApproved')}</p>;
   }
 
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2 text-xs text-white/30 font-body mb-2">
         <Languages className="w-3.5 h-3.5" />
-        Vertaalstatus per boodschap (doeltalen: {TARGET_LANGUAGES.join(', ')})
+        {t('adminHelpWall.translationStatus')} ({t('adminHelpWall.targetLanguages')}: {TARGET_LANGUAGES.join(', ')})
       </div>
-      {posts.map((post, i) => {
+      {posts.map((post) => {
         const translatedCount = translationStatuses[post.id] ?? 0;
         const totalNeeded = TARGET_LANGUAGES.filter(l => l !== post.original_language).length;
         const pct = totalNeeded > 0 ? Math.round((translatedCount / totalNeeded) * 100) : 100;
@@ -1115,7 +1060,7 @@ function TranslationsTab({ posts, onOpenDetail }: { posts: Post[]; onOpenDetail:
                       style={{ width: `${pct}%` }}
                     />
                   </div>
-                  <span className="text-[10px] text-white/30 font-body">{translatedCount}/{totalNeeded} vertaald</span>
+                  <span className="text-[10px] text-white/30 font-body">{translatedCount}/{totalNeeded} {t('adminHelpWall.translated')}</span>
                 </div>
               </div>
               <ChevronRight className="w-4 h-4 text-white/20 flex-shrink-0 mt-1" />
@@ -1129,7 +1074,7 @@ function TranslationsTab({ posts, onOpenDetail }: { posts: Post[]; onOpenDetail:
 
 // ─── Countries tab ──────────────────────────────────────────────
 
-function CountriesTab({ countries, posts, onReorder }: { countries: Country[]; posts: Post[]; onReorder: () => void }) {
+function CountriesTab({ countries, posts, onReorder, t }: { countries: Country[]; posts: Post[]; onReorder: () => void; t: TFn }) {
   const [editingCode, setEditingCode] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<{ name: string; default_language: string; is_active: boolean; display_order: number }>({ name: '', default_language: '', is_active: true, display_order: 0 });
   const [saving, setSaving] = useState(false);
@@ -1161,7 +1106,7 @@ function CountriesTab({ countries, posts, onReorder }: { countries: Country[]; p
     <div className="space-y-3">
       <div className="flex items-center gap-2 text-xs text-white/30 font-body mb-2">
         <Flag className="w-3.5 h-3.5" />
-        Beheer Europese landen en hun standaardtaal
+        {t('adminHelpWall.countriesManage')}
       </div>
       {countries.map(c => {
         const isEditing = editingCode === c.code;
@@ -1171,13 +1116,13 @@ function CountriesTab({ countries, posts, onReorder }: { countries: Country[]; p
             {isEditing ? (
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
-                  <AdminField label="Land code">
+                  <AdminField label="Code">
                     <span className="text-sm text-white/60 font-body">{c.code}</span>
                   </AdminField>
-                  <AdminField label="Naam">
+                  <AdminField label={t('adminHelpWall.countryName')}>
                     <AdminInput value={editForm.name} onChange={e => setEditForm(f => ({ ...f, name: e.target.value }))} />
                   </AdminField>
-                  <AdminField label="Standaardtaal">
+                  <AdminField label={t('adminHelpWall.countryDefaultLanguage')}>
                     <select
                       value={editForm.default_language}
                       onChange={e => setEditForm(f => ({ ...f, default_language: e.target.value }))}
@@ -1188,7 +1133,7 @@ function CountriesTab({ countries, posts, onReorder }: { countries: Country[]; p
                       ))}
                     </select>
                   </AdminField>
-                  <AdminField label="Weergave volgorde">
+                  <AdminField label={t('adminHelpWall.countryDisplayOrder')}>
                     <AdminInput
                       type="number"
                       value={editForm.display_order}
@@ -1199,15 +1144,15 @@ function CountriesTab({ countries, posts, onReorder }: { countries: Country[]; p
                 <div className="flex items-center gap-3">
                   <label className="flex items-center gap-2 text-sm text-white/50 font-body">
                     <input type="checkbox" checked={editForm.is_active} onChange={e => setEditForm(f => ({ ...f, is_active: e.target.checked }))} className="accent-help-500" />
-                    Actief
+                    {t('adminHelpWall.countryActive')}
                   </label>
                 </div>
                 <div className="flex gap-2">
                   <button onClick={() => saveCountry(c.code)} disabled={saving} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-help-600 hover:bg-help-500 disabled:opacity-40 text-white text-xs font-body font-medium transition-all">
-                    {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />} Opslaan
+                    {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />} {t('adminHelpWall.countrySave')}
                   </button>
                   <button onClick={() => setEditingCode(null)} className="px-3 py-2 rounded-lg border border-white/[0.08] text-white/40 hover:text-white/70 text-xs font-body transition-all">
-                    Annuleer
+                    {t('adminHelpWall.countryCancel')}
                   </button>
                 </div>
               </div>
@@ -1218,12 +1163,12 @@ function CountriesTab({ countries, posts, onReorder }: { countries: Country[]; p
                   <div>
                     <p className="text-sm font-semibold text-white/80 font-body">{c.name}</p>
                     <p className="text-[11px] text-white/30 font-body">
-                      {LANGUAGE_DISPLAY_NAMES[c.default_language] ?? c.default_language} · {postCount} boodschappen · {c.is_active ? 'Actief' : 'Inactief'}
+                      {LANGUAGE_DISPLAY_NAMES[c.default_language] ?? c.default_language} · {postCount} {t('adminHelpWall.countryMessages')} · {c.is_active ? t('adminHelpWall.countryActive') : t('adminHelpWall.countryInactive')}
                     </p>
                   </div>
                 </div>
                 <button onClick={() => startEdit(c)} className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-white/[0.07] text-white/30 hover:text-white/70 hover:border-white/18 text-[11px] font-body transition-all">
-                  <Pencil className="w-3 h-3" /> Bewerken
+                  <Pencil className="w-3 h-3" /> {t('adminHelpWall.countryEdit')}
                 </button>
               </div>
             )}
@@ -1237,7 +1182,7 @@ function CountriesTab({ countries, posts, onReorder }: { countries: Country[]; p
 // ─── Message detail modal with translations ─────────────────────
 
 function MessageDetailModal({
-  post, translations, loading, onClose, editingTranslation, setEditingTranslation, onSaveTranslation,
+  post, translations, loading, onClose, editingTranslation, setEditingTranslation, onSaveTranslation, t, dateLocale,
 }: {
   post: Post;
   translations: PostTranslation[];
@@ -1246,15 +1191,16 @@ function MessageDetailModal({
   editingTranslation: { lang: string; message: string } | null;
   setEditingTranslation: (v: { lang: string; message: string } | null) => void;
   onSaveTranslation: (lang: string, message: string) => void;
+  t: TFn;
+  dateLocale: string;
 }) {
   return (
-    <SimpleModal title="Boodschap details" onClose={onClose}>
+    <SimpleModal title={t('adminHelpWall.messageDetails')} onClose={onClose}>
       <div className="space-y-4 max-h-[68vh] overflow-y-auto pr-1">
-        {/* Original message */}
         <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
           <div className="flex items-center gap-2 mb-2">
             <Globe className="w-3.5 h-3.5 text-help-400/60" />
-            <span className="text-xs font-semibold text-white/50 font-body uppercase tracking-wide">Origineel ({post.original_language ?? 'nl'})</span>
+            <span className="text-xs font-semibold text-white/50 font-body uppercase tracking-wide">{t('adminHelpWall.original')} ({post.original_language ?? 'nl'})</span>
           </div>
           <p className="text-sm text-white/80 font-body leading-relaxed">&ldquo;{post.message}&rdquo;</p>
           <p className="text-xs text-white/30 font-body mt-2">— {post.author_name}</p>
@@ -1263,20 +1209,19 @@ function MessageDetailModal({
           )}
         </div>
 
-        {/* Translations */}
         <div>
           <div className="flex items-center gap-2 mb-3">
             <Languages className="w-3.5 h-3.5 text-blue-400/60" />
-            <span className="text-xs font-semibold text-white/50 font-body uppercase tracking-wide">Vertalingen</span>
+            <span className="text-xs font-semibold text-white/50 font-body uppercase tracking-wide">{t('adminHelpWall.translations')}</span>
           </div>
           {loading ? (
             <div className="flex items-center gap-2 text-white/28 text-sm font-body py-4">
-              <Loader2 className="w-4 h-4 animate-spin" /> Laden...
+              <Loader2 className="w-4 h-4 animate-spin" /> {t('adminHelpWall.loading')}
             </div>
           ) : (
             <div className="space-y-2">
               {TARGET_LANGUAGES.map(lang => {
-                const tr = translations.find(t => t.language_code === lang);
+                const tr = translations.find(t2 => t2.language_code === lang);
                 const isEditing = editingTranslation?.lang === lang;
                 const isOriginal = post.original_language === lang;
 
@@ -1292,10 +1237,10 @@ function MessageDetailModal({
                         />
                         <div className="flex gap-2">
                           <button onClick={() => onSaveTranslation(lang, editingTranslation!.message)} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-help-600 hover:bg-help-500 text-white text-xs font-body font-medium transition-all">
-                            <Check className="w-3 h-3" /> Opslaan
+                            <Check className="w-3 h-3" /> {t('adminHelpWall.saveTranslation')}
                           </button>
                           <button onClick={() => setEditingTranslation(null)} className="px-2.5 py-1.5 rounded-lg border border-white/[0.08] text-white/40 hover:text-white/70 text-xs font-body transition-all">
-                            Annuleer
+                            {t('adminHelpWall.cancel')}
                           </button>
                         </div>
                       </div>
@@ -1304,7 +1249,7 @@ function MessageDetailModal({
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-1">
                             <span className="text-xs font-semibold text-white/50 font-body">{LANGUAGE_DISPLAY_NAMES[lang]} ({lang})</span>
-                            {isOriginal && <span className="text-[9px] text-help-400/50 font-body">(origineel)</span>}
+                            {isOriginal && <span className="text-[9px] text-help-400/50 font-body">{t('adminHelpWall.originalLabel')}</span>}
                             {tr && (
                               <span className={`text-[9px] font-body px-1.5 py-0.5 rounded-full ${
                                 tr.translation_status === 'approved' ? 'bg-green-500/10 text-green-400/70' :
@@ -1319,10 +1264,10 @@ function MessageDetailModal({
                           {tr ? (
                             <p className="text-sm text-white/65 font-body leading-relaxed">&ldquo;{tr.translated_message}&rdquo;</p>
                           ) : (
-                            <p className="text-xs text-white/20 font-body italic">Geen vertaling</p>
+                            <p className="text-xs text-white/20 font-body italic">{t('adminHelpWall.noTranslation')}</p>
                           )}
                           {tr && (
-                            <p className="text-[10px] text-white/15 font-body mt-1">Provider: {tr.provider ?? '-'} · {formatDate(tr.updated_at)}</p>
+                            <p className="text-[10px] text-white/15 font-body mt-1">Provider: {tr.provider ?? '-'} · {formatDate(tr.updated_at, dateLocale)}</p>
                           )}
                         </div>
                         {!isOriginal && (
@@ -1330,7 +1275,7 @@ function MessageDetailModal({
                             onClick={() => setEditingTranslation({ lang, message: tr?.translated_message ?? post.message })}
                             className="flex-shrink-0 flex items-center gap-1 px-2 py-1 rounded-lg border border-white/[0.06] text-white/25 hover:text-white/55 hover:border-white/15 text-[10px] font-body transition-all"
                           >
-                            <Pencil className="w-3 h-3" /> Bewerken
+                            <Pencil className="w-3 h-3" /> {t('adminHelpWall.editTranslation')}
                           </button>
                         )}
                       </div>
