@@ -12,17 +12,22 @@ const INTL_DOMAIN = 'projecthelpeu.com';
 // Default country to show when visiting the intl domain root with no locale.
 const INTL_DEFAULT_LOCALE = 'en';
 
-// Legacy PT slugs that should redirect to the new localized PT slugs.
-// Built from the route map: Dutch slug → new PT slug for each route.
+// Legacy PT/ES slugs that should redirect to the new localized slugs.
+// Built from the route map: Dutch slug → new localized slug for each route.
 const LEGACY_PT_REDIRECTS: Record<string, string> = {};
+const LEGACY_ES_REDIRECTS: Record<string, string> = {};
 
 function buildLegacyRedirects() {
   const { ROUTE_MAP } = require('@/lib/i18n/routes') as typeof import('@/lib/i18n/routes');
   for (const [, entry] of Object.entries(ROUTE_MAP) as [RouteId, typeof ROUTE_MAP[RouteId]][]) {
     const nlSlug = entry.nl;
     const ptSlug = entry.pt;
+    const esSlug = entry.es;
     if (nlSlug !== ptSlug && nlSlug !== '/' && ptSlug !== '/') {
       LEGACY_PT_REDIRECTS[nlSlug.toLowerCase()] = ptSlug;
+    }
+    if (nlSlug !== esSlug && nlSlug !== '/' && esSlug !== '/') {
+      LEGACY_ES_REDIRECTS[nlSlug.toLowerCase()] = esSlug;
     }
   }
 }
@@ -165,6 +170,30 @@ export function middleware(request: NextRequest) {
           const rest = restSegments.slice(1).join('/');
           const url = request.nextUrl.clone();
           url.pathname = `/pt${newPtSlug}/${rest}`;
+          return NextResponse.redirect(url, { status: 308 });
+        }
+      }
+    }
+
+    // For ES: check legacy Dutch slugs and redirect to new ES slugs
+    if (firstSegment === 'es') {
+      if (restSegments.length === 1) {
+        const legacyKey = ('/' + restSegments[0]).toLowerCase();
+        const newEsSlug = LEGACY_ES_REDIRECTS[legacyKey];
+        if (newEsSlug) {
+          const url = request.nextUrl.clone();
+          url.pathname = `/es${newEsSlug}`;
+          return NextResponse.redirect(url, { status: 308 });
+        }
+      }
+      // Also handle dynamic route parents (e.g. /es/verborgen-gevechten/slug)
+      if (restSegments.length >= 2) {
+        const legacyKey = ('/' + restSegments[0]).toLowerCase();
+        const newEsSlug = LEGACY_ES_REDIRECTS[legacyKey];
+        if (newEsSlug) {
+          const rest = restSegments.slice(1).join('/');
+          const url = request.nextUrl.clone();
+          url.pathname = `/es${newEsSlug}/${rest}`;
           return NextResponse.redirect(url, { status: 308 });
         }
       }

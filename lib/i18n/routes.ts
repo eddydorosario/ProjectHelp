@@ -24,23 +24,24 @@ interface RouteEntry {
   nl: string;
   pt: string;
   en: string;
+  es: string;
   [key: string]: string;
 }
 
 const ROUTE_MAP: Record<RouteId, RouteEntry> = {
-  home:           { nl: '/',                    pt: '/',              en: '/' },
-  about:          { nl: '/over-project-help',   pt: '/sobre-project-help',  en: '/about-project-help' },
-  hiddenBattles:  { nl: '/verborgen-gevechten',  pt: '/lutas-invisiveis',     en: '/hidden-battles' },
-  videoStories:   { nl: '/video-verhalen',      pt: '/historias-em-video',  en: '/video-stories' },
-  galleries:      { nl: '/galerijen',           pt: '/galerias',            en: '/galleries' },
-  dailySupport:   { nl: '/dagelijks',           pt: '/apoio-diario',        en: '/daily-support' },
-  helpWall:       { nl: '/HelpWall',            pt: '/HelpWall',            en: '/HelpWall' },
-  events:         { nl: '/events',              pt: '/eventos',             en: '/events' },
-  workshops:      { nl: '/groei',               pt: '/crescimento',         en: '/growth' },
-  live:           { nl: '/live',                pt: '/live',                en: '/live' },
-  contact:        { nl: '/contact',             pt: '/contacto',            en: '/contact' },
-  start:          { nl: '/start',               pt: '/start',               en: '/start' },
-  praat:          { nl: '/praat',               pt: '/conversar',           en: '/talk' },
+  home:           { nl: '/',                    pt: '/',              en: '/',                es: '/' },
+  about:          { nl: '/over-project-help',   pt: '/sobre-project-help',  en: '/about-project-help',   es: '/sobre-project-help' },
+  hiddenBattles:  { nl: '/verborgen-gevechten',  pt: '/lutas-invisiveis',     en: '/hidden-battles',      es: '/luchas-invisibles' },
+  videoStories:   { nl: '/video-verhalen',      pt: '/historias-em-video',  en: '/video-stories',       es: '/historias-en-video' },
+  galleries:      { nl: '/galerijen',           pt: '/galerias',            en: '/galleries',           es: '/galerias' },
+  dailySupport:   { nl: '/dagelijks',           pt: '/apoio-diario',        en: '/daily-support',      es: '/apoyo-diario' },
+  helpWall:       { nl: '/HelpWall',            pt: '/HelpWall',            en: '/HelpWall',           es: '/muro-de-ayuda' },
+  events:         { nl: '/events',              pt: '/eventos',             en: '/events',             es: '/eventos' },
+  workshops:      { nl: '/groei',               pt: '/crescimento',         en: '/growth',             es: '/talleres' },
+  live:           { nl: '/live',                pt: '/live',                en: '/live',               es: '/directo' },
+  contact:        { nl: '/contact',             pt: '/contacto',            en: '/contact',           es: '/contacto' },
+  start:          { nl: '/start',               pt: '/start',               en: '/start',              es: '/inicio' },
+  praat:          { nl: '/praat',               pt: '/conversar',           en: '/talk',              es: '/hablar' },
 };
 
 // Reverse map: external slug → { routeId, locale } for middleware lookups.
