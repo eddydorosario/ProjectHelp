@@ -230,8 +230,8 @@ function OfferForm({ materials, t: _t }: { materials: Material[]; t: (k: string)
           quantity: form.quantity ? parseInt(form.quantity, 10) : null,
           description: form.description.trim() || null,
           city: form.city.trim() || null,
-          delivery_possible: form.delivery_possible,
-          pickup_needed: form.pickup_needed,
+          delivery_possible: false,
+          pickup_needed: false,
           message: form.message.trim() || null,
           status: 'new',
         });
@@ -403,20 +403,6 @@ function OfferForm({ materials, t: _t }: { materials: Material[]; t: (k: string)
           </div>
         )}
 
-        {/* Delivery options — only for material */}
-        {form.type === 'material' && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="flex items-center gap-3 cursor-pointer rounded-xl border border-white/10 px-4 py-3 hover:border-white/20 transition-colors">
-              <input type="checkbox" checked={form.delivery_possible} onChange={set('delivery_possible')} className="w-4 h-4 rounded accent-teal-500" />
-              <span className="text-sm text-white/55 font-body">Ik kan het brengen</span>
-            </label>
-            <label className="flex items-center gap-3 cursor-pointer rounded-xl border border-white/10 px-4 py-3 hover:border-white/20 transition-colors">
-              <input type="checkbox" checked={form.pickup_needed} onChange={set('pickup_needed')} className="w-4 h-4 rounded accent-teal-500" />
-              <span className="text-sm text-white/55 font-body">Project HELP moet het ophalen</span>
-            </label>
-          </div>
-        )}
-
         {/* Description for non-material types */}
         {form.type !== 'material' && (
           <div>
@@ -507,7 +493,7 @@ export default function LeerVandaagPage() {
         {/* ---------------------------------------------------------------- */}
         {/*  HERO                                                            */}
         {/* ---------------------------------------------------------------- */}
-        <section ref={heroRef} className="relative flex flex-col overflow-hidden" style={{ height: 'clamp(520px, 80svh, 100dvh)' }}>
+        <section ref={heroRef} className="relative flex flex-col overflow-visible lg:overflow-hidden min-h-[420px] lg:min-h-[520px] lg:h-[80svh] lg:max-h-[100dvh]">
           <motion.div className="absolute inset-0" style={{ y: heroY }}>
             <div className="absolute inset-0 bg-gradient-to-b from-[#040814] via-[#061018]/60 to-[#0a1410]" />
             <motion.div
@@ -538,7 +524,7 @@ export default function LeerVandaagPage() {
             <div className="absolute top-0 left-0 right-0 h-16 bg-gradient-to-b from-[#040814] to-transparent" />
           </motion.div>
 
-          <motion.div style={{ opacity: heroOpacity }} className="relative z-10 max-w-7xl mx-auto w-full px-5 sm:px-8 lg:px-10 pt-40 sm:pt-48 pb-16 sm:pb-24">
+          <motion.div style={{ opacity: heroOpacity }} className="relative z-10 max-w-7xl mx-auto w-full px-5 sm:px-8 lg:px-10 pt-28 sm:pt-48 pb-8 sm:pb-24">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
               {/* Left: text */}
               <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="max-w-xl">
@@ -561,15 +547,15 @@ export default function LeerVandaagPage() {
                 <motion.p variants={fadeInUp} className="text-white/45 font-body leading-relaxed max-w-lg" style={{ fontSize: 'clamp(0.95rem, 2vw, 1.1rem)' }}>
                   Een plek voor huiswerk, taal, workshops en digitale vaardigheden.
                 </motion.p>
-                <motion.p variants={fadeInUp} className="text-white/30 font-body leading-relaxed max-w-lg mt-3" style={{ fontSize: 'clamp(0.85rem, 1.6vw, 0.95rem)' }}>
+                <motion.p variants={fadeInUp} className="text-white/55 font-body leading-relaxed max-w-lg mt-3" style={{ fontSize: 'clamp(0.85rem, 1.6vw, 0.95rem)' }}>
                   Een plek waar je vragen mag stellen, kunt leren en stap voor stap verder komt.
                 </motion.p>
-                <motion.div variants={fadeInUp} className="flex flex-wrap gap-4 mt-8">
-                  <a href="#aanbieden" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-ember-600 to-ember-500 hover:from-ember-500 hover:to-ember-400 shadow-lg shadow-ember-900/30 transition-all">
+                <motion.div variants={fadeInUp} className="flex flex-col sm:flex-row flex-wrap gap-3 sm:gap-4 mt-8">
+                  <a href="#aanbieden" className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-ember-600 to-ember-500 hover:from-ember-500 hover:to-ember-400 shadow-lg shadow-ember-900/30 transition-all">
                     Ik wil materiaal aanbieden
                     <ArrowRight className="w-4 h-4" />
                   </a>
-                  <a href="#nodig" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-medium text-white/60 border border-white/12 hover:text-white hover:border-white/25 transition-all">
+                  <a href="#nodig" className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-medium text-white/60 border border-white/12 hover:text-white hover:border-white/25 transition-all">
                     Bekijk wat we nodig hebben
                     <ChevronRight className="w-4 h-4" />
                   </a>
@@ -588,7 +574,7 @@ export default function LeerVandaagPage() {
                   <img
                     src={HERO_IMAGE}
                     alt="Diverse groep jongeren die samen leren aan een tafel"
-                    className="w-full h-[280px] sm:h-[380px] lg:h-[460px] object-cover"
+                    className="w-full aspect-[4/3] sm:aspect-auto sm:h-[380px] lg:h-[460px] object-cover"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#080c14]/85 via-transparent to-transparent" />
                   <div className="absolute bottom-4 left-5 right-5 flex items-center justify-center gap-2.5">
@@ -603,7 +589,7 @@ export default function LeerVandaagPage() {
             </div>
           </motion.div>
 
-          <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[#080c14] to-transparent pointer-events-none z-10" />
+          <div className="hidden lg:block absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[#080c14] to-transparent pointer-events-none z-10" />
         </section>
 
         {/* ---------------------------------------------------------------- */}
@@ -766,7 +752,10 @@ export default function LeerVandaagPage() {
                 Ik wil materiaal aanbieden
               </motion.h2>
               <motion.p variants={fadeInUp} className="text-white/40 font-body text-sm leading-relaxed">
-                Vul het formulier in en we nemen contact met je op. We vragen geen geld en vragen op dit moment geen vrijwilligers.
+                Vul je gegevens in en vertel ons wat je wilt aanbieden. We nemen daarna contact met je op om de praktische afspraken te bespreken.
+              </motion.p>
+              <motion.p variants={fadeInUp} className="text-white/30 font-body text-xs leading-relaxed mt-2">
+                We vragen geen geld en vragen op dit moment geen vrijwilligers.
               </motion.p>
             </motion.div>
             <motion.div
