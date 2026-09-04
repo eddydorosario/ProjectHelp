@@ -306,6 +306,8 @@ export interface Database {
           quantity_needed: number;
           quantity_received: number;
           image_url: string | null;
+          priority: number;
+          sort_order: number;
           active: boolean;
           created_at: string;
           updated_at: string;
@@ -317,7 +319,9 @@ export interface Database {
         Row: {
           id: string;
           type: string;
+          offer_type: string;
           name: string;
+          organization: string | null;
           email: string;
           phone: string | null;
           material_id: string | null;
@@ -329,10 +333,28 @@ export interface Database {
           image_url: string | null;
           message: string | null;
           status: string;
+          internal_notes: string | null;
+          created_at: string;
+          updated_at: string;
+          received_at: string | null;
+        };
+        Insert: Omit<Database['public']['Tables']['leer_vandaag_offers']['Row'], 'id' | 'created_at' | 'updated_at' | 'offer_type'>;
+        Update: Partial<Database['public']['Tables']['leer_vandaag_offers']['Insert']>;
+      };
+      leer_vandaag_material_transactions: {
+        Row: {
+          id: string;
+          material_id: string;
+          transaction_type: string;
+          quantity: number;
+          offer_id: string | null;
+          source_name: string | null;
+          notes: string | null;
+          created_by: string | null;
           created_at: string;
         };
-        Insert: Omit<Database['public']['Tables']['leer_vandaag_offers']['Row'], 'id' | 'created_at'>;
-        Update: Partial<Database['public']['Tables']['leer_vandaag_offers']['Insert']>;
+        Insert: Omit<Database['public']['Tables']['leer_vandaag_material_transactions']['Row'], 'id' | 'created_at'>;
+        Update: Partial<Database['public']['Tables']['leer_vandaag_material_transactions']['Insert']>;
       };
     };
     Views: Record<string, never>;

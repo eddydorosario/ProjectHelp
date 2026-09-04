@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
-import { BookOpen, Video, CalendarDays, Heart, Image as ImageIcon, Menu, X, LayoutDashboard, ArrowLeft, LayoutGrid, FileText, Images, ClipboardList, Languages, ChartBar as BarChart2, Ticket, Handshake, Wallpaper, Globe, Rocket, Inbox, Frame } from 'lucide-react';
+import { BookOpen, Video, CalendarDays, Heart, Image as ImageIcon, Menu, X, LayoutDashboard, ArrowLeft, LayoutGrid, FileText, Images, ClipboardList, Languages, ChartBar as BarChart2, Ticket, Handshake, Wallpaper, Globe, Rocket, Inbox, Frame, GraduationCap } from 'lucide-react';
 import AdminAuthBadge from './AdminAuthBadge';
 import AdminLanguageSwitcher from './AdminLanguageSwitcher';
 import { useLanguage } from '@/hooks/useLanguage';
@@ -29,7 +29,8 @@ const NAV_KEYS = [
   { href: '/admin/partners',                     tKey: 'adminNav.partners',        icon: Handshake       },
   { href: '/admin/global-os',                    tKey: 'adminNav.globalOs',        icon: Globe           },
   { href: '/admin/global-os/access-requests',    tKey: 'adminNav.accessRequests',  icon: Inbox           },
-  { href: '/admin/cover-studio',                  tKey: 'adminNav.coverStudio',     icon: Frame           },
+  { href: '/admin/cover-studio',                  tKey: 'adminNav.coverStudio',     icon: Frame               },
+  { href: '/admin/leer-vandaag',                   tKey: 'adminNav.leerVandaag',    icon: GraduationCap      },
 ];
 
 export default function AdminSidebar() {

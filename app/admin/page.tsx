@@ -7,7 +7,7 @@ import AdminShell from '@/components/admin/AdminShell';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
 import { supabase } from '@/lib/supabase';
-import { BookOpen, Video, CalendarDays, Heart, Image as ImageIcon, ArrowRight, LayoutGrid, FileText, Images, ClipboardList, Mail, Check, CircleAlert as AlertCircle, Loader as Loader2, Languages, ChartBar as BarChart2, Ticket, MapPin, Sparkles, CircleCheck as CheckCircle2 } from 'lucide-react';
+import { BookOpen, Video, CalendarDays, Heart, Image as ImageIcon, ArrowRight, LayoutGrid, FileText, Images, ClipboardList, Mail, Check, CircleAlert as AlertCircle, Loader as Loader2, Languages, ChartBar as BarChart2, Ticket, MapPin, Sparkles, CircleCheck as CheckCircle2, GraduationCap } from 'lucide-react';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
@@ -229,6 +229,7 @@ export default function AdminDashboard() {
     { href: '/admin/media',          icon: ImageIcon,    title: t('adminDashboard.sectionMedia'),      description: t('adminDashboard.sectionMediaDesc'),      accent: 'amber' },
     { href: '/admin/modules',        icon: LayoutGrid,   title: t('adminDashboard.sectionModules'),    description: t('adminDashboard.sectionModulesDesc'),    accent: 'slate' },
     { href: '/admin/languages',      icon: Languages,    title: t('adminDashboard.sectionLanguages'),  description: t('adminDashboard.sectionLanguagesDesc'),  accent: 'ocean' },
+    { href: '/admin/leer-vandaag',   icon: GraduationCap,title: 'Leer Vandaag',                          description: 'Materiaalbehoeften, aanbiedingen en workshops beheren',                   accent: 'teal'  },
   ];
 
   return (

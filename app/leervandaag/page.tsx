@@ -37,6 +37,7 @@ interface OfferForm {
   name: string;
   email: string;
   phone: string;
+  organization: string;
   material_id: string;
   quantity: string;
   description: string;
@@ -176,13 +177,10 @@ function MaterialCard({ m }: { m: Material }) {
 /*  Offer form                                                         */
 /* ------------------------------------------------------------------ */
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
-const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
-
 function OfferForm({ materials, t: _t }: { materials: Material[]; t: (k: string) => string }) {
   const [form, setForm] = useState<OfferForm>({
     type: 'material',
-    name: '', email: '', phone: '', material_id: '',
+    name: '', email: '', phone: '', organization: '', material_id: '',
     quantity: '', description: '', city: '',
     delivery_possible: false, pickup_needed: false, message: '',
   });
@@ -227,6 +225,7 @@ function OfferForm({ materials, t: _t }: { materials: Material[]; t: (k: string)
           name: form.name.trim(),
           email: form.email.trim(),
           phone: form.phone.trim() || null,
+          organization: form.organization.trim() || null,
           material_id: form.type === 'material' ? form.material_id : null,
           quantity: form.quantity ? parseInt(form.quantity, 10) : null,
           description: form.description.trim() || null,
@@ -382,6 +381,14 @@ function OfferForm({ materials, t: _t }: { materials: Material[]; t: (k: string)
           </div>
         </div>
 
+        {/* Organization — only for workshop/collaboration */}
+        {form.type !== 'material' && form.type !== 'other' && (
+          <div>
+            <label className={lc}>Organisatie (optioneel)</label>
+            <input className={ic} value={form.organization} onChange={set('organization')} placeholder="Naam van je organisatie" />
+          </div>
+        )}
+
         {/* Quantity + description — only for material */}
         {form.type === 'material' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -476,6 +483,7 @@ export default function LeerVandaagPage() {
         .select('*')
         .eq('active', true)
         .order('category', { ascending: true })
+        .order('sort_order', { ascending: true })
         .order('name', { ascending: true });
       setMaterials((data as Material[]) ?? []);
       setLoading(false);
