@@ -297,6 +297,43 @@ export interface Database {
         Insert: { post_id: string; language_code: string; translated_message: string; provider?: string | null };
         Update: Partial<Database['public']['Tables']['help_wall_translations']['Insert']>;
       };
+      leer_vandaag_materials: {
+        Row: {
+          id: string;
+          name: string;
+          category: string;
+          description: string | null;
+          quantity_needed: number;
+          quantity_received: number;
+          image_url: string | null;
+          active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Omit<Database['public']['Tables']['leer_vandaag_materials']['Row'], 'id' | 'created_at' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['leer_vandaag_materials']['Insert']>;
+      };
+      leer_vandaag_offers: {
+        Row: {
+          id: string;
+          type: string;
+          name: string;
+          email: string;
+          phone: string | null;
+          material_id: string | null;
+          quantity: number | null;
+          description: string | null;
+          city: string | null;
+          delivery_possible: boolean;
+          pickup_needed: boolean;
+          image_url: string | null;
+          message: string | null;
+          status: string;
+          created_at: string;
+        };
+        Insert: Omit<Database['public']['Tables']['leer_vandaag_offers']['Row'], 'id' | 'created_at'>;
+        Update: Partial<Database['public']['Tables']['leer_vandaag_offers']['Insert']>;
+      };
     };
     Views: Record<string, never>;
     Functions: {
