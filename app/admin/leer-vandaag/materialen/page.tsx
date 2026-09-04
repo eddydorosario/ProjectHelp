@@ -63,6 +63,38 @@ function emptyMaterial(): Partial<Material> {
   };
 }
 
+function PanelSection({
+  id, label, icon: Icon, children, sections, toggleSection,
+}: {
+  id: string;
+  label: string;
+  icon: React.ElementType;
+  children: React.ReactNode;
+  sections: Record<string, boolean>;
+  toggleSection: (k: string) => void;
+}) {
+  const open = sections[id];
+  return (
+    <div>
+      <button type="button" onClick={() => toggleSection(id)} className="w-full flex items-center justify-between py-1 mb-3 group">
+        <div className="flex items-center gap-2">
+          <Icon className="w-3.5 h-3.5 text-teal-400/50" />
+          <span className="text-[10px] font-medium tracking-[0.2em] uppercase text-white/30 font-body">{label}</span>
+        </div>
+        {open ? <ChevronUp className="w-3.5 h-3.5 text-white/20" /> : <ChevronDown className="w-3.5 h-3.5 text-white/20" />}
+      </button>
+      <div className="h-px bg-white/6 mb-4" />
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25 }} className="overflow-hidden">
+            <div className="space-y-4 pb-2">{children}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 export default function LeerVandaagMaterialen() {
   const [materials, setMaterials] = useState<Material[]>([]);
   const [loading, setLoading] = useState(true);
@@ -78,8 +110,8 @@ export default function LeerVandaagMaterialen() {
   const [receiptSaving, setReceiptSaving] = useState(false);
   const [historyFor, setHistoryFor] = useState<Material | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [sections, setSections] = useState({ basis: true, voorraad: true });
-  const toggleSection = (k: keyof typeof sections) => setSections(s => ({ ...s, [k]: !s[k] }));
+  const [sections, setSections] = useState<Record<string, boolean>>({ basis: true, voorraad: true });
+  const toggleSection = (k: string) => setSections(s => ({ ...s, [k]: !s[k] }));
 
   const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
     setToast(msg); setToastType(type); setTimeout(() => setToast(''), 4000);
@@ -193,29 +225,6 @@ export default function LeerVandaagMaterialen() {
     setTransactions((data as Transaction[]) ?? []);
   };
 
-  function PanelSection({ id, label, icon: Icon, children }: { id: keyof typeof sections; label: string; icon: React.ElementType; children: React.ReactNode }) {
-    const open = sections[id];
-    return (
-      <div>
-        <button type="button" onClick={() => toggleSection(id)} className="w-full flex items-center justify-between py-1 mb-3 group">
-          <div className="flex items-center gap-2">
-            <Icon className="w-3.5 h-3.5 text-teal-400/50" />
-            <span className="text-[10px] font-medium tracking-[0.2em] uppercase text-white/30 font-body">{label}</span>
-          </div>
-          {open ? <ChevronUp className="w-3.5 h-3.5 text-white/20" /> : <ChevronDown className="w-3.5 h-3.5 text-white/20" />}
-        </button>
-        <div className="h-px bg-white/6 mb-4" />
-        <AnimatePresence initial={false}>
-          {open && (
-            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25 }} className="overflow-hidden">
-              <div className="space-y-4 pb-2">{children}</div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    );
-  }
-
   // Group by category
   const byCategory = materials.reduce<Record<string, Material[]>>((acc, m) => {
     (acc[m.category] ??= []).push(m);
@@ -323,13 +332,13 @@ export default function LeerVandaagMaterialen() {
                 </button>
               </div>
               <div className="flex-1 overflow-y-auto px-6 py-6 space-y-8">
-                <PanelSection id="basis" label="Basisgegevens" icon={Package}>
+                <PanelSection id="basis" label="Basisgegevens" icon={Package} sections={sections} toggleSection={toggleSection}>
                   <AdminInput label="Naam" required value={editing.name ?? ''} onChange={e => set({ name: e.target.value })} placeholder="Bijv. Laptops" />
                   <AdminSelect label="Categorie" required value={editing.category ?? 'techniek'} onChange={e => set({ category: e.target.value })} options={CATEGORIES} />
                   <AdminTextarea label="Omschrijving" rows={2} value={editing.description ?? ''} onChange={e => set({ description: e.target.value })} placeholder="Korte beschrijving (optioneel)" />
                   <AdminInput label="Afbeelding URL" value={editing.image_url ?? ''} onChange={e => set({ image_url: e.target.value })} placeholder="https://…" />
                 </PanelSection>
-                <PanelSection id="voorraad" label="Voorraad" icon={TrendingUp}>
+                <PanelSection id="voorraad" label="Voorraad" icon={TrendingUp} sections={sections} toggleSection={toggleSection}>
                   <div className="grid grid-cols-2 gap-4">
                     <AdminInput label="Benodigd" type="number" min="0" value={editing.quantity_needed ?? 0} onChange={e => set({ quantity_needed: parseInt(e.target.value) || 0 })} />
                     <AdminInput label="Ontvangen" type="number" min="0" value={editing.quantity_received ?? 0} onChange={e => set({ quantity_received: parseInt(e.target.value) || 0 })} />

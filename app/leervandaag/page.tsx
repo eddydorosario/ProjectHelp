@@ -52,7 +52,7 @@ interface OfferForm {
 /* ------------------------------------------------------------------ */
 
 const HERO_IMAGE =
-  'https://images.pexels.com/photos/6684514/pexels-photo-6684514.jpeg?auto=compress&cs=tinysrgb&w=1200';
+  'https://images.pexels.com/photos/5940844/pexels-photo-5940844.jpeg?auto=compress&cs=tinysrgb&w=1200';
 
 const CATEGORY_META: Record<string, { label: string; icon: typeof Laptop }> = {
   techniek: { label: 'Techniek', icon: Laptop },
@@ -509,7 +509,7 @@ export default function LeerVandaagPage() {
         {/* ---------------------------------------------------------------- */}
         <section ref={heroRef} className="relative flex flex-col overflow-hidden" style={{ height: 'clamp(520px, 80svh, 100dvh)' }}>
           <motion.div className="absolute inset-0" style={{ y: heroY }}>
-            <div className="absolute inset-0 bg-gradient-to-b from-[#030810] via-[#060b14]/60 to-[#080a0e]" />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#040814] via-[#061018]/60 to-[#0a1410]" />
             <motion.div
               className="absolute inset-0"
               animate={{ opacity: [0.5, 1, 0.5] }}
@@ -522,6 +522,12 @@ export default function LeerVandaagPage() {
               transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut', delay: 5 }}
               style={{ background: 'radial-gradient(ellipse at 20% 70%, rgba(249,115,22,0.06) 0%, transparent 50%)' }}
             />
+            <motion.div
+              className="absolute inset-0"
+              animate={{ opacity: [0.35, 0.65, 0.35] }}
+              transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut', delay: 2 }}
+              style={{ background: 'radial-gradient(ellipse at 28% 42%, rgba(20,184,166,0.10) 0%, transparent 50%)' }}
+            />
             <div
               className="absolute inset-0 opacity-[0.022] pointer-events-none"
               style={{
@@ -529,7 +535,7 @@ export default function LeerVandaagPage() {
                 backgroundSize: '160px',
               }}
             />
-            <div className="absolute top-0 left-0 right-0 h-16 bg-gradient-to-b from-[#030810] to-transparent" />
+            <div className="absolute top-0 left-0 right-0 h-16 bg-gradient-to-b from-[#040814] to-transparent" />
           </motion.div>
 
           <motion.div style={{ opacity: heroOpacity }} className="relative z-10 max-w-7xl mx-auto w-full px-5 sm:px-8 lg:px-10 pt-40 sm:pt-48 pb-16 sm:pb-24">
@@ -548,12 +554,15 @@ export default function LeerVandaagPage() {
                   style={{ fontSize: 'clamp(2.4rem, 8vw, 5rem)', lineHeight: 1.04, letterSpacing: '-0.03em' }}
                 >
                   Leer{' '}
-                  <span style={{ background: 'linear-gradient(135deg, #2dd4bf 0%, #14b8a6 45%, #0d9488 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
+                  <span style={{ background: 'linear-gradient(135deg, #5eead4 0%, #2dd4bf 40%, #14b8a6 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
                     Vandaag
                   </span>
                 </motion.h1>
                 <motion.p variants={fadeInUp} className="text-white/45 font-body leading-relaxed max-w-lg" style={{ fontSize: 'clamp(0.95rem, 2vw, 1.1rem)' }}>
                   Een plek voor huiswerk, taal, workshops en digitale vaardigheden.
+                </motion.p>
+                <motion.p variants={fadeInUp} className="text-white/30 font-body leading-relaxed max-w-lg mt-3" style={{ fontSize: 'clamp(0.85rem, 1.6vw, 0.95rem)' }}>
+                  Een plek waar je vragen mag stellen, kunt leren en stap voor stap verder komt.
                 </motion.p>
                 <motion.div variants={fadeInUp} className="flex flex-wrap gap-4 mt-8">
                   <a href="#aanbieden" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-ember-600 to-ember-500 hover:from-ember-500 hover:to-ember-400 shadow-lg shadow-ember-900/30 transition-all">
@@ -572,22 +581,29 @@ export default function LeerVandaagPage() {
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 1, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                className="relative hidden lg:block"
+                className="relative block mt-8 lg:mt-0"
               >
+                <div className="absolute -inset-4 rounded-3xl bg-gradient-to-br from-teal-500/10 via-transparent to-ember-500/8 blur-2xl pointer-events-none" />
                 <div className="relative rounded-2xl overflow-hidden border border-white/10 shadow-2xl shadow-black/40">
                   <img
                     src={HERO_IMAGE}
-                    alt="Jongeren die samen leren aan een tafel"
-                    className="w-full h-[400px] object-cover"
+                    alt="Diverse groep jongeren die samen leren aan een tafel"
+                    className="w-full h-[280px] sm:h-[380px] lg:h-[460px] object-cover"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#080a0e]/80 via-transparent to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#080c14]/85 via-transparent to-transparent" />
+                  <div className="absolute bottom-4 left-5 right-5 flex items-center justify-center gap-2.5">
+                    <span className="text-[11px] font-body font-medium tracking-[0.15em] uppercase text-teal-300/70">Leren</span>
+                    <span className="text-teal-400/30 text-xs">•</span>
+                    <span className="text-[11px] font-body font-medium tracking-[0.15em] uppercase text-teal-300/70">Groeien</span>
+                    <span className="text-teal-400/30 text-xs">•</span>
+                    <span className="text-[11px] font-body font-medium tracking-[0.15em] uppercase text-teal-300/70">Verbinden</span>
+                  </div>
                 </div>
-                <div className="absolute -bottom-3 -right-3 w-24 h-24 rounded-2xl bg-gradient-to-br from-teal-500/20 to-ember-500/10 border border-white/10 blur-xl" />
               </motion.div>
             </div>
           </motion.div>
 
-          <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[#080a0e] to-transparent pointer-events-none z-10" />
+          <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[#080c14] to-transparent pointer-events-none z-10" />
         </section>
 
         {/* ---------------------------------------------------------------- */}
@@ -600,7 +616,7 @@ export default function LeerVandaagPage() {
               <span className="text-xs font-medium tracking-[0.2em] uppercase text-teal-400/55 font-body">Wat bieden we aan?</span>
             </motion.div>
             <motion.h2 variants={fadeInUp} className="font-heading font-bold text-white" style={{ fontSize: 'clamp(1.6rem, 4vw, 2.4rem)', letterSpacing: '-0.02em' }}>
-              Vier plekken om te leren en te groeien
+              Vier manieren om te leren en te groeien
             </motion.h2>
           </motion.div>
 
