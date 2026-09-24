@@ -1,16 +1,25 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import AppLayout from '@/components/layout/AppLayout';
 import { supabase } from '@/lib/supabase';
 import type { WorkshopForm, WorkshopFormQuestion, WorkshopFormOption, QuestionType } from '@/lib/workshop-forms-types';
-import { AlertTriangle, CheckCircle2, Loader2, RotateCcw } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
 
 interface QuestionWithOptions extends WorkshopFormQuestion {
   options: WorkshopFormOption[];
 }
+
+interface AnswerState {
+  text: string;
+  options: string[];
+  other: string;
+  otherChecked: boolean;
+}
+
+const EMPTY_ANSWER: AnswerState = { text: '', options: [], other: '', otherChecked: false };
 
 export default function PublicFormPage() {
   const params = useParams();
@@ -20,10 +29,12 @@ export default function PublicFormPage() {
   const [questions, setQuestions] = useState<QuestionWithOptions[]>([]);
   const [loading, setLoading] = useState(true);
   const [closed, setClosed] = useState(false);
-  const [answers, setAnswers] = useState<Record<string, { text: string; options: string[]; other: string; otherChecked: boolean }>>({});
+  const [answers, setAnswers] = useState<Record<string, AnswerState>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [error, setError] = useState(false);
+  const [validationErrors, setValidationErrors] = useState<Set<string>>(new Set());
+  const [dbError, setDbError] = useState(false);
+  const questionRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const load = useCallback(async () => {
     const { data: f } = await (supabase.from('workshop_forms') as any)
@@ -64,16 +75,26 @@ export default function PublicFormPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  const updateAnswer = (qId: string, patch: Partial<{ text: string; options: string[]; other: string; otherChecked: boolean }>) => {
-    setAnswers(prev => ({
-      ...prev,
-      [qId]: { ...prev[qId], ...patch },
-    }));
+  const getAnswer = useCallback((qId: string): AnswerState => {
+    return answers[qId] ?? EMPTY_ANSWER;
+  }, [answers]);
+
+  const updateAnswer = (qId: string, patch: Partial<AnswerState>) => {
+    setAnswers(prev => {
+      const current = prev[qId] ?? EMPTY_ANSWER;
+      return { ...prev, [qId]: { ...current, ...patch } };
+    });
+    setValidationErrors(prev => {
+      if (prev.size === 0) return prev;
+      const next = new Set(prev);
+      next.delete(qId);
+      return next;
+    });
   };
 
   const toggleOption = (qId: string, option: string, multiple: boolean) => {
     setAnswers(prev => {
-      const current = prev[qId] ?? { text: '', options: [], other: '', otherChecked: false };
+      const current = prev[qId] ?? EMPTY_ANSWER;
       if (multiple) {
         const opts = current.options.includes(option)
           ? current.options.filter(o => o !== option)
@@ -83,32 +104,59 @@ export default function PublicFormPage() {
         return { ...prev, [qId]: { ...current, options: [option], otherChecked: option === 'Iets anders' } };
       }
     });
+    setValidationErrors(prev => {
+      if (prev.size === 0) return prev;
+      const next = new Set(prev);
+      next.delete(qId);
+      return next;
+    });
   };
 
-  const validate = (): boolean => {
+  const validate = (): { valid: boolean; firstErrorId: string | null } => {
+    const errors = new Set<string>();
+    let firstErrorId: string | null = null;
+
     for (const q of questions) {
       if (q.question_type === 'info_text') continue;
       if (!q.required) continue;
-      const a = answers[q.id];
-      if (!a) return false;
+
+      const a = getAnswer(q.id);
+      let isValid = true;
+
       if (q.question_type === 'short_text' || q.question_type === 'long_text') {
-        if (!a.text.trim()) return false;
+        if (!a.text.trim()) isValid = false;
+      } else if (q.question_type === 'single_choice' || q.question_type === 'multiple_choice' || q.question_type === 'yes_no' || q.question_type === 'dropdown') {
+        if (a.options.length === 0) isValid = false;
+        if (a.otherChecked && !a.other.trim()) isValid = false;
       }
-      if (q.question_type === 'single_choice' || q.question_type === 'multiple_choice' || q.question_type === 'yes_no' || q.question_type === 'dropdown') {
-        if (a.options.length === 0) return false;
-        if (a.otherChecked && !a.other.trim()) return false;
+
+      if (!isValid) {
+        errors.add(q.id);
+        if (firstErrorId === null) firstErrorId = q.id;
       }
     }
-    return true;
+
+    return { valid: errors.size === 0, firstErrorId };
   };
 
   const submit = async () => {
-    if (!validate()) {
-      setError(true);
+    if (submitting || submitted) return;
+
+    const { valid, firstErrorId } = validate();
+    if (!valid) {
+      setValidationErrors(new Set(firstErrorId ? [firstErrorId] : []));
+      if (firstErrorId && questionRefs.current[firstErrorId]) {
+        questionRefs.current[firstErrorId]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
       return;
     }
-    setError(false);
+
+    setValidationErrors(new Set());
+    setDbError(false);
     setSubmitting(true);
+
+    const clientSubmissionId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    let submissionId = '';
 
     try {
       const { data: sub, error: subErr } = await (supabase.from('workshop_form_submissions') as any)
@@ -116,38 +164,60 @@ export default function PublicFormPage() {
         .select('id')
         .single();
 
-      if (subErr || !sub) throw new Error('Verzenden mislukt');
+      if (subErr || !sub) {
+        console.error('[formulier] Fout bij aanmaken inzending:', { step: 'insert_submission', error: subErr?.message, code: subErr?.code });
+        throw new Error('submission_failed');
+      }
 
-      const answerRows = questions
-        .filter(q => q.question_type !== 'info_text')
-        .map(q => {
-          const a = answers[q.id];
-          if (!a) return null;
-          return {
-            submission_id: sub.id,
-            question_id: q.id,
-            answer_text: (q.question_type === 'short_text' || q.question_type === 'long_text') ? a.text : null,
-            selected_options: a.options.length > 0 ? a.options : null,
-            other_text: a.otherChecked && a.other.trim() ? a.other.trim() : null,
-          };
-        })
-        .filter(Boolean);
+      submissionId = sub.id;
+
+      const answerRows: { submission_id: string; question_id: string; answer_text: string | null; selected_options: string[] | null; other_text: string | null }[] = [];
+
+      for (const q of questions) {
+        if (q.question_type === 'info_text') continue;
+        const a = getAnswer(q.id);
+
+        const isText = q.question_type === 'short_text' || q.question_type === 'long_text';
+        const hasOptions = a.options && a.options.length > 0;
+        const hasOther = a.otherChecked && a.other.trim();
+
+        if (!isText && !hasOptions && !hasOther) continue;
+
+        answerRows.push({
+          submission_id: submissionId,
+          question_id: q.id,
+          answer_text: isText ? a.text.trim() : null,
+          selected_options: hasOptions ? a.options : null,
+          other_text: hasOther ? a.other.trim() : null,
+        });
+      }
 
       if (answerRows.length > 0) {
         const { error: ansErr } = await (supabase.from('workshop_form_answers') as any)
           .insert(answerRows);
-        if (ansErr) throw new Error('Antwoorden opslaan mislukt');
+
+        if (ansErr) {
+          console.error('[formulier] Fout bij opslaan antwoorden:', { step: 'insert_answers', submission_id: submissionId, error: ansErr.message, code: ansErr.code });
+          await (supabase.from('workshop_form_submissions') as any).delete().eq('id', submissionId);
+          throw new Error('answers_failed');
+        }
       }
 
       setSubmitted(true);
-    } catch {
-      setError(true);
+    } catch (err: any) {
+      console.error('[formulier] Verzending mislukt:', { clientSubmissionId, submissionId, error: err?.message });
+      setDbError(true);
     } finally {
       setSubmitting(false);
     }
   };
 
-  const answeredCount = questions.filter(q => q.question_type !== 'info_text' && answers[q.id]).length;
+  const answeredCount = questions.filter(q => {
+    if (q.question_type === 'info_text') return false;
+    const a = getAnswer(q.id);
+    if (q.question_type === 'short_text' || q.question_type === 'long_text') return a.text.trim().length > 0;
+    return a.options.length > 0;
+  }).length;
   const totalQuestions = questions.filter(q => q.question_type !== 'info_text').length;
 
   if (loading) {
@@ -251,12 +321,16 @@ export default function PublicFormPage() {
           {/* Questions */}
           <div className="space-y-8">
             {questions.map((q, idx) => {
-              const a = answers[q.id] ?? { text: '', options: [], other: '', otherChecked: false };
+              const a = getAnswer(q.id);
               const isChoice = ['single_choice', 'multiple_choice', 'yes_no', 'dropdown'].includes(q.question_type);
               const multiple = q.question_type === 'multiple_choice';
+              const hasError = validationErrors.has(q.id);
 
               return (
-                <div key={q.id}>
+                <div
+                  key={q.id}
+                  ref={(el) => { questionRefs.current[q.id] = el; }}
+                >
                   {/* Question label */}
                   <div className="mb-3">
                     <p className="font-heading font-semibold text-white text-base sm:text-lg leading-snug">
@@ -278,7 +352,9 @@ export default function PublicFormPage() {
                       type="text"
                       value={a.text}
                       onChange={(e) => updateAnswer(q.id, { text: e.target.value })}
-                      className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3.5 text-white font-body text-base placeholder:text-white/20 outline-none focus:border-teal-500/40 focus:bg-white/[0.06] transition-all"
+                      className={`w-full bg-white/[0.04] border rounded-xl px-4 py-3.5 text-white font-body text-base placeholder:text-white/20 outline-none focus:bg-white/[0.06] transition-all ${
+                        hasError ? 'border-rose-500/40 focus:border-rose-500/50' : 'border-white/10 focus:border-teal-500/40'
+                      }`}
                       style={{ fontSize: '16px' }}
                       placeholder="Uw antwoord…"
                     />
@@ -290,7 +366,9 @@ export default function PublicFormPage() {
                       value={a.text}
                       onChange={(e) => updateAnswer(q.id, { text: e.target.value })}
                       rows={5}
-                      className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3.5 text-white font-body text-base placeholder:text-white/20 outline-none focus:border-teal-500/40 focus:bg-white/[0.06] transition-all resize-none"
+                      className={`w-full bg-white/[0.04] border rounded-xl px-4 py-3.5 text-white font-body text-base placeholder:text-white/20 outline-none focus:bg-white/[0.06] transition-all resize-none ${
+                        hasError ? 'border-rose-500/40 focus:border-rose-500/50' : 'border-white/10 focus:border-teal-500/40'
+                      }`}
                       style={{ fontSize: '16px', minHeight: '120px' }}
                       placeholder="Uw antwoord…"
                     />
@@ -301,7 +379,9 @@ export default function PublicFormPage() {
                     <select
                       value={a.options[0] ?? ''}
                       onChange={(e) => updateAnswer(q.id, { options: e.target.value ? [e.target.value] : [], otherChecked: e.target.value === 'Iets anders' })}
-                      className="w-full bg-[#0c0e14] border border-white/10 rounded-xl px-4 py-3.5 text-white font-body text-base outline-none focus:border-teal-500/40 transition-all cursor-pointer"
+                      className={`w-full bg-[#0c0e14] border rounded-xl px-4 py-3.5 text-white font-body text-base outline-none transition-all cursor-pointer ${
+                        hasError ? 'border-rose-500/40' : 'border-white/10 focus:border-teal-500/40'
+                      }`}
                       style={{ fontSize: '16px' }}
                     >
                       <option value="">Kies…</option>
@@ -324,14 +404,14 @@ export default function PublicFormPage() {
                             className={`w-full flex items-center gap-3.5 px-4 py-3.5 rounded-xl border text-left transition-all min-h-[44px] ${
                               checked
                                 ? 'bg-teal-500/10 border-teal-500/30 text-white'
-                                : 'bg-white/[0.03] border-white/8 text-white/70 hover:bg-white/[0.06] hover:border-white/15'
+                                : hasError
+                                  ? 'bg-white/[0.03] border-rose-500/30 text-white/70 hover:border-rose-500/40'
+                                  : 'bg-white/[0.03] border-white/8 text-white/70 hover:bg-white/[0.06] hover:border-white/15'
                             }`}
                           >
                             <span className={`flex-shrink-0 w-5 h-5 border-2 rounded-md flex items-center justify-center transition-colors ${
                               checked
-                                ? multiple
-                                  ? 'bg-teal-500 border-teal-500'
-                                  : 'bg-teal-500 border-teal-500'
+                                ? 'bg-teal-500 border-teal-500'
                                 : multiple
                                   ? 'border-white/20'
                                   : 'border-white/20 rounded-full'
@@ -360,6 +440,13 @@ export default function PublicFormPage() {
                       )}
                     </div>
                   )}
+
+                  {/* Per-question validation error */}
+                  {hasError && (
+                    <p className="text-rose-400/80 font-body text-sm mt-2">
+                      Vul deze vraag nog in.
+                    </p>
+                  )}
                 </div>
               );
             })}
@@ -372,38 +459,39 @@ export default function PublicFormPage() {
             </p>
           </div>
 
-          {/* Error */}
-          {error && (
+          {/* Validation error — above submit button */}
+          {validationErrors.size > 0 && (
             <div className="mt-4 rounded-xl border border-rose-500/20 bg-rose-500/8 px-4 py-3 text-sm text-rose-300 font-body text-center">
-              Controleer of u alle verplichte vragen heeft ingevuld.
-              <br />
-              <button
-                onClick={() => setError(false)}
-                className="inline-flex items-center gap-1.5 mt-2 px-3 py-1.5 rounded-lg text-xs font-medium text-rose-300 border border-rose-500/20 hover:border-rose-500/30 transition-colors"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                Opnieuw proberen
-              </button>
+              Controleer de gemarkeerde vraag.
+            </div>
+          )}
+
+          {/* Database error */}
+          {dbError && (
+            <div className="mt-4 rounded-xl border border-rose-500/20 bg-rose-500/8 px-4 py-3 text-sm text-rose-300 font-body text-center">
+              Het opslaan is niet gelukt. Uw ingevulde antwoorden blijven staan. Probeer het opnieuw.
             </div>
           )}
 
           {/* Submit */}
-          <div className="mt-6">
-            <button
-              onClick={submit}
-              disabled={submitting}
-              className="w-full py-4 rounded-xl text-base font-semibold text-white bg-gradient-to-r from-ember-600 to-ember-500 hover:from-ember-500 hover:to-ember-400 shadow-lg shadow-ember-900/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px]"
-            >
-              {submitting ? (
-                <span className="inline-flex items-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Uw antwoorden worden verstuurd…
-                </span>
-              ) : (
-                'Versturen'
-              )}
-            </button>
-          </div>
+          {!submitted && (
+            <div className="mt-6">
+              <button
+                onClick={submit}
+                disabled={submitting}
+                className="w-full py-4 rounded-xl text-base font-semibold text-white bg-gradient-to-r from-ember-600 to-ember-500 hover:from-ember-500 hover:to-ember-400 shadow-lg shadow-ember-900/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px]"
+              >
+                {submitting ? (
+                  <span className="inline-flex items-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Uw antwoorden worden verstuurd…
+                  </span>
+                ) : (
+                  'Versturen'
+                )}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </AppLayout>
