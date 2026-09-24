@@ -31,6 +31,7 @@ const NAV_KEYS = [
   { href: '/admin/global-os/access-requests',    tKey: 'adminNav.accessRequests',  icon: Inbox           },
   { href: '/admin/cover-studio',                  tKey: 'adminNav.coverStudio',     icon: Frame               },
   { href: '/admin/leer-vandaag',                   tKey: 'adminNav.leerVandaag',    icon: GraduationCap      },
+  { href: '/admin/formulieren',                    tKey: 'adminNav.formulieren',    icon: ClipboardList       },
 ];
 
 export default function AdminSidebar() {

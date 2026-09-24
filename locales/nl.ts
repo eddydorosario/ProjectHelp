@@ -62,6 +62,7 @@ export const nl = {
     globalOs:        'Global OS',
     accessRequests:  'Toegangsverzoeken',
     coverStudio:     'Cover Studio',
+    formulieren:     'Formulieren',
     backToSite:      'Terug naar website',
     adminArea:       'Beheeromgeving',
     menu:            'Menu',

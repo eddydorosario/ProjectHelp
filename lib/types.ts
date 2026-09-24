@@ -356,6 +356,69 @@ export interface Database {
         Insert: Omit<Database['public']['Tables']['leer_vandaag_material_transactions']['Row'], 'id' | 'created_at'>;
         Update: Partial<Database['public']['Tables']['leer_vandaag_material_transactions']['Insert']>;
       };
+      workshop_forms: {
+        Row: {
+          id: string;
+          title: string;
+          description: string;
+          slug: string;
+          status: 'draft' | 'active' | 'closed';
+          closing_date: string | null;
+          thank_you_text: string;
+          closed_text: string;
+          allow_anonymous: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Omit<Database['public']['Tables']['workshop_forms']['Row'], 'id' | 'created_at' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['workshop_forms']['Insert']>;
+      };
+      workshop_form_questions: {
+        Row: {
+          id: string;
+          form_id: string;
+          question_text: string;
+          help_text: string | null;
+          question_type: string;
+          required: boolean;
+          sort_order: number;
+          has_other: boolean;
+          created_at: string;
+        };
+        Insert: Omit<Database['public']['Tables']['workshop_form_questions']['Row'], 'id' | 'created_at'>;
+        Update: Partial<Database['public']['Tables']['workshop_form_questions']['Insert']>;
+      };
+      workshop_form_options: {
+        Row: {
+          id: string;
+          question_id: string;
+          option_text: string;
+          sort_order: number;
+        };
+        Insert: Omit<Database['public']['Tables']['workshop_form_options']['Row'], 'id'>;
+        Update: Partial<Database['public']['Tables']['workshop_form_options']['Insert']>;
+      };
+      workshop_form_submissions: {
+        Row: {
+          id: string;
+          form_id: string;
+          created_at: string;
+        };
+        Insert: Omit<Database['public']['Tables']['workshop_form_submissions']['Row'], 'id' | 'created_at'>;
+        Update: Partial<Database['public']['Tables']['workshop_form_submissions']['Insert']>;
+      };
+      workshop_form_answers: {
+        Row: {
+          id: string;
+          submission_id: string;
+          question_id: string;
+          answer_text: string | null;
+          selected_options: string[] | null;
+          other_text: string | null;
+        };
+        Insert: Omit<Database['public']['Tables']['workshop_form_answers']['Row'], 'id'>;
+        Update: Partial<Database['public']['Tables']['workshop_form_answers']['Insert']>;
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -374,6 +437,10 @@ export interface Database {
       unlike_help_wall_post: {
         Args: { p_post_id: string; p_visitor_id: string };
         Returns: number;
+      };
+      is_admin: {
+        Args: Record<string, never>;
+        Returns: boolean;
       };
     };
     Enums: Record<string, never>;

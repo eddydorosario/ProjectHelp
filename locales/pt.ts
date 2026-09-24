@@ -64,6 +64,7 @@ export const pt: TranslationDict = {
     globalOs:        'Global OS',
     accessRequests:  'Pedidos de acesso',
     coverStudio:     'Estúdio de capas',
+    formulieren:     'Formulários',
     backToSite:      'Voltar ao site',
     adminArea:       'Administração',
     menu:            'Menu',
