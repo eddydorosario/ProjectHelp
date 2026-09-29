@@ -191,8 +191,8 @@ export default function WinterjassenPage() {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: '🧥 50 winterjassen gezocht | Project HELP',
-          text: 'Help ons 50 goede winterjassen in te zamelen voor jongeren van 15 t/m 18 jaar.',
+          title: '50 winterjassen gezocht | Project HELP',
+          text: '🧥 Help ons 50 winterjassen in te zamelen voor jongeren van 15 t/m 18 jaar.',
           url: PAGE_URL,
         });
       } catch {}
