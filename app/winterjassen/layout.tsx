@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 const campaignTitle = '🧥 50 winterjassen gezocht | Project HELP';
 const campaignDescription = 'Help ons 50 goede winterjassen in te zamelen voor jongens van 15 t/m 18 jaar. Doneer een jas en lever hem in bij een locatie bij jou in de buurt.';
 const campaignUrl = 'https://projecthelp.nl/winterjassen';
-const campaignImage = 'https://projecthelp.nl/og-winterjassen.webp';
+const campaignImage = 'https://projecthelp.nl/og-winterjassen-2026.webp';
 
 export const metadata: Metadata = {
   title: { absolute: campaignTitle },
