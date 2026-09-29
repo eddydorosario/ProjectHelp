@@ -63,6 +63,7 @@ export const nl = {
     accessRequests:  'Toegangsverzoeken',
     coverStudio:     'Cover Studio',
     formulieren:     'Formulieren',
+    winterjassen:    'Winterjassenactie',
     backToSite:      'Terug naar website',
     adminArea:       'Beheeromgeving',
     menu:            'Menu',

@@ -65,6 +65,7 @@ export const pt: TranslationDict = {
     accessRequests:  'Pedidos de acesso',
     coverStudio:     'Estúdio de capas',
     formulieren:     'Formulários',
+    winterjassen:    'Ação casacos de inverno',
     backToSite:      'Voltar ao site',
     adminArea:       'Administração',
     menu:            'Menu',

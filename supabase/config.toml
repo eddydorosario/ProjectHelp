@@ -1,0 +1,20 @@
+[functions.send-contact]
+verify_jwt = false
+
+[functions.send-workshop-request]
+verify_jwt = false
+
+[functions.send-test-email]
+verify_jwt = false
+
+[functions.send-language-waitlist]
+verify_jwt = false
+
+[functions.approve-and-invite]
+verify_jwt = true
+
+[functions.auto-translate]
+verify_jwt = true
+
+[functions.send-winter-coat-confirmation]
+verify_jwt = false

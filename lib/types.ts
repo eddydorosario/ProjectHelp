@@ -419,8 +419,54 @@ export interface Database {
         Insert: Omit<Database['public']['Tables']['workshop_form_answers']['Row'], 'id'>;
         Update: Partial<Database['public']['Tables']['workshop_form_answers']['Insert']>;
       };
+      winter_coat_locations: {
+        Row: {
+          id: string;
+          name: string;
+          street: string;
+          postal_code: string;
+          city: string;
+          is_active: boolean;
+          internal_note: string | null;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Omit<Database['public']['Tables']['winter_coat_locations']['Row'], 'id' | 'created_at' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['winter_coat_locations']['Insert']>;
+      };
+      winter_coat_donations: {
+        Row: {
+          id: string;
+          name: string;
+          email: string;
+          phone: string | null;
+          quantity_pledged: number;
+          sizes: string[];
+          location_id: string;
+          confirmed_condition: boolean;
+          status: 'pledged' | 'received' | 'cancelled';
+          quantity_received: number;
+          received_at: string | null;
+          internal_note: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Omit<Database['public']['Tables']['winter_coat_donations']['Row'], 'id' | 'created_at' | 'updated_at' | 'quantity_received' | 'received_at'>;
+        Update: Partial<Database['public']['Tables']['winter_coat_donations']['Insert']>;
+      };
+      winter_coat_settings: {
+        Row: {
+          id: number;
+          goal: number;
+          accept_new_pledges_after_goal: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Omit<Database['public']['Tables']['winter_coat_settings']['Row'], 'created_at' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['winter_coat_settings']['Insert']>;
+      };
     };
-    Views: Record<string, never>;
     Functions: {
       increment_help_wall_likes: {
         Args: { post_id: string };

@@ -89,6 +89,7 @@ export const es: TranslationDict = {
     accessRequests:  'Solicitudes de acceso',
     coverStudio:     'Estudio de portadas',
     formulieren:     'Formularios',
+    winterjassen:    'Acción abrigos de invierno',
     backToSite:      'Volver al sitio',
     adminArea:       'Administración',
     menu:            'Menú',
