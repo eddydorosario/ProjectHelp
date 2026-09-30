@@ -67,19 +67,10 @@ export default function WinterjassenPage() {
       .eq('id', 1)
       .maybeSingle();
 
-    const { data: donations } = await (supabase.from('winter_coat_donations') as any)
-      .select('quantity_pledged, quantity_received, status');
+    const { data: stats } = await (supabase.rpc('get_winter_coat_stats') as any);
 
-    let pledged = 0;
-    let received = 0;
-    if (donations) {
-      for (const d of donations) {
-        if (d.status !== 'cancelled') {
-          pledged += d.quantity_pledged;
-          received += d.quantity_received;
-        }
-      }
-    }
+    let pledged = stats?.total_pledged ?? 0;
+    let received = stats?.total_received ?? 0;
 
     setStats({
       goal: settings?.goal ?? 50,
@@ -126,7 +117,7 @@ export default function WinterjassenPage() {
     setSubmitting(true);
 
     try {
-      const { data: donation, error: insertErr } = await (supabase.from('winter_coat_donations') as any)
+      const { error: insertErr } = await (supabase.from('winter_coat_donations') as any)
         .insert({
           name: name.trim(),
           email: email.trim(),
@@ -136,11 +127,9 @@ export default function WinterjassenPage() {
           location_id: locationId,
           confirmed_condition: true,
           status: 'pledged',
-        })
-        .select('id')
-        .single();
+        });
 
-      if (insertErr || !donation) {
+      if (insertErr) {
         throw new Error(insertErr?.message ?? 'Opslaan mislukt');
       }
 
