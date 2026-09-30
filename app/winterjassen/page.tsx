@@ -217,7 +217,7 @@ export default function WinterjassenPage() {
               Help een jongere warm de winter door.
             </p>
             <p className="text-white/55 font-body text-base leading-relaxed mb-8">
-              Voor jongens van 15 t/m 18 jaar zamelen we 50 goede, warme winterjassen in. Deze jongeren hebben momenteel niet de financiële middelen om zelf een goede winterjas te kopen.
+              Voor jongens in het AZC van 15 t/m 18 jaar zamelen we 50 goede, warme winterjassen in. Deze jongeren hebben momenteel niet de financiële middelen om zelf een goede winterjas te kopen.
             </p>
 
             {/* Progress */}
