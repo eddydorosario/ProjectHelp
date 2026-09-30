@@ -67,10 +67,11 @@ export default function WinterjassenPage() {
       .eq('id', 1)
       .maybeSingle();
 
-    const { data: stats } = await (supabase.rpc('get_winter_coat_stats') as any);
+    const { data: statsData } = await (supabase.rpc('get_winter_coat_stats') as any);
+    const statsRow = Array.isArray(statsData) ? statsData[0] : statsData;
 
-    let pledged = stats?.total_pledged ?? 0;
-    let received = stats?.total_received ?? 0;
+    let pledged = statsRow?.total_pledged ?? 0;
+    let received = statsRow?.total_received ?? 0;
 
     setStats({
       goal: settings?.goal ?? 50,
