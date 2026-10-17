@@ -133,16 +133,17 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    // Fallback: store pending translations (no API key configured)
-    // This ensures the system tracks which translations are needed
+    // Fallback: no API key configured — mark translations as pending-missing
+    // WITHOUT storing Dutch text as if it were a real translation.
+    // This keeps the system tracking which translations are still needed.
     for (const lang of langsToTranslate) {
       const alreadyAdded = translationsToInsert.some((t) => t.language_code === lang);
       if (!alreadyAdded) {
         translationsToInsert.push({
           post_id,
           language_code: lang,
-          translated_message: message, // Store original as placeholder
-          provider: "pending",
+          translated_message: "", // empty = unmistakably not translated
+          provider: "none",
           translation_status: "pending",
         });
       }

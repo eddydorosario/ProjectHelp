@@ -80,6 +80,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     },
     alternates: {
       canonical,
+      languages: {
+        'nl-NL': canonical,
+        'en': `${SITE_URL}/en/events/${event.slug}`,
+        'pt-BR': `${SITE_URL}/pt/eventos/${event.slug}`,
+        'es': `${SITE_URL}/es/eventos/${event.slug}`,
+        'x-default': canonical,
+      },
     },
   };
 }
