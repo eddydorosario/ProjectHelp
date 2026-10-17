@@ -52,6 +52,13 @@ export function middleware(request: NextRequest) {
   // Skip files with extensions (public assets)
   if (/\.\w+$/.test(pathname)) return NextResponse.next();
 
+  // Legacy /eng/* → /en/* permanent redirect (both domains)
+  if (pathname === '/eng' || pathname.startsWith('/eng/')) {
+    const url = request.nextUrl.clone();
+    url.pathname = pathname.replace(/^\/eng/, '/en');
+    return NextResponse.redirect(url, { status: 308 });
+  }
+
   const segments = pathname.split('/').filter(Boolean);
   const firstSegment = segments[0];
   const onIntl = isIntlDomain(hostname);
