@@ -18,6 +18,7 @@ export type RouteId =
   | 'live'
   | 'contact'
   | 'tips'
+  | 'getreal'
   | 'start'
   | 'praat';
 
@@ -44,6 +45,7 @@ const ROUTE_MAP: Record<RouteId, RouteEntry> = {
   start:          { nl: '/start',               pt: '/start',               en: '/start',              es: '/inicio' },
   praat:          { nl: '/praat',               pt: '/conversar',           en: '/talk',              es: '/hablar' },
   tips:           { nl: '/tips',                pt: '/dicas',               en: '/tips',              es: '/consejos' },
+  getreal:        { nl: '/getreal',             pt: '/getreal',             en: '/getreal',           es: '/getreal' },
 };
 
 // Reverse map: external slug → { routeId, locale } for middleware lookups.
