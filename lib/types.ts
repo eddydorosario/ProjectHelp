@@ -158,6 +158,11 @@ export interface HelpWallReaction {
   created_at: string;
 }
 
+// ─── HELP Tips domain ────────────────────────────────────────────────────────
+
+import type { TipContent, TipTopic } from './tips';
+export type { TipContent, TipTopic };
+
 // ─── Database schema ─────────────────────────────────────────────────────────
 
 export interface Database {
@@ -199,6 +204,16 @@ export interface Database {
         };
         Insert: Omit<Database['public']['Tables']['workshops']['Row'], 'id' | 'created_at' | 'updated_at'>;
         Update: Partial<Database['public']['Tables']['workshops']['Insert']>;
+      };
+      tip_topics: {
+        Row: TipTopic;
+        Insert: Omit<TipTopic, 'id' | 'created_at' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['tip_topics']['Insert']>;
+      };
+      tip_content: {
+        Row: TipContent;
+        Insert: Omit<TipContent, 'id' | 'created_at' | 'updated_at' | 'created_by' | 'topic'>;
+        Update: Partial<Database['public']['Tables']['tip_content']['Insert']>;
       };
       daily_tips: {
         Row: {

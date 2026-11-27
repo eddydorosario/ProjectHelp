@@ -18,7 +18,8 @@ export type ModuleSlug =
   | 'help_wall'
   | 'workshops'
   | 'live'
-  | 'samen_verder';
+  | 'samen_verder'
+  | 'help_tips';
 
 // Fallback defaults — used when DB hasn't loaded yet
 const DEFAULTS: Record<ModuleSlug, boolean> = {
@@ -29,6 +30,7 @@ const DEFAULTS: Record<ModuleSlug, boolean> = {
   workshops:        true,
   live:             false,
   samen_verder:     false,
+  help_tips:        true,
 };
 
 export function useSiteModules() {

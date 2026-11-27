@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
-import { BookOpen, Video, CalendarDays, Heart, Image as ImageIcon, Menu, X, LayoutDashboard, ArrowLeft, LayoutGrid, FileText, Images, ClipboardList, Languages, ChartBar as BarChart2, Ticket, Handshake, Wallpaper, Globe, Rocket, Inbox, Frame, GraduationCap, Shirt } from 'lucide-react';
+import { BookOpen, Video, CalendarDays, Heart, Image as ImageIcon, Menu, X, LayoutDashboard, ArrowLeft, LayoutGrid, FileText, Images, ClipboardList, Languages, ChartBar as BarChart2, Ticket, Handshake, Wallpaper, Globe, Rocket, Inbox, Frame, GraduationCap, Shirt, Lightbulb } from 'lucide-react';
 import AdminAuthBadge from './AdminAuthBadge';
 import AdminLanguageSwitcher from './AdminLanguageSwitcher';
 import { useLanguage } from '@/hooks/useLanguage';
@@ -33,6 +33,7 @@ const NAV_KEYS = [
   { href: '/admin/leer-vandaag',                   tKey: 'adminNav.leerVandaag',    icon: GraduationCap      },
   { href: '/admin/formulieren',                    tKey: 'adminNav.formulieren',    icon: ClipboardList       },
   { href: '/admin/winterjassen',                   tKey: 'adminNav.winterjassen',   icon: Shirt                 },
+  { href: '/admin/tips',                           tKey: 'adminNav.tips',           icon: Lightbulb             },
 ];
 
 export default function AdminSidebar() {

@@ -7,7 +7,7 @@ import AdminAuthGuard from '@/components/admin/AdminAuthGuard';
 import { useSiteModules } from '@/lib/site-modules';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
 import { useLanguage } from '@/hooks/useLanguage';
-import { BookOpen, Video, Heart, CalendarDays, Radio, Users, Images, Eye, EyeOff, Loader as Loader2, Wallpaper, ShieldAlert } from 'lucide-react';
+import { BookOpen, Video, Heart, CalendarDays, Radio, Users, Images, Eye, EyeOff, Loader as Loader2, Wallpaper, ShieldAlert, Lightbulb } from 'lucide-react';
 
 const MODULE_META: Record<string, { icon: typeof BookOpen; descriptionKey: string; color: string }> = {
   hidden_battles:   { icon: BookOpen,    descriptionKey: 'descHiddenBattles',    color: 'ocean' },
@@ -18,6 +18,7 @@ const MODULE_META: Record<string, { icon: typeof BookOpen; descriptionKey: strin
   galerijen:        { icon: Images,       descriptionKey: 'descGalleries',                  color: 'amber' },
   live:             { icon: Radio,        descriptionKey: 'descLive',                           color: 'amber' },
   samen_verder:     { icon: Users,        descriptionKey: 'descTogether',                    color: 'slate' },
+  help_tips:        { icon: Lightbulb,    descriptionKey: 'descHelpTips',                    color: 'teal' },
 };
 
 const COLOR_MAP: Record<string, string> = {
