@@ -1105,6 +1105,7 @@ export const nl = {
       label:    'Wie wij zijn',
       heading1: 'Wat is',
       heading2: 'Project HELP?',
+      body: '',
     },
     forWho: {
       label:    'Doelgroep',
@@ -1149,6 +1150,7 @@ export const nl = {
     },
     jvo: {
       label:  'JvO · Jeugdgroep van Oranje',
+      body: '',
       value1: 'Geloof',
       value2: 'Hoop',
       value3: 'Verbinding',

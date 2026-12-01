@@ -231,6 +231,11 @@ export const en: TranslationDict = {
       label:    'Who we are',
       heading1: 'What is',
       heading2: 'Project HELP?',
+      body: [
+        'Project HELP is an initiative of JvO (Jeugdgroep van Oranje) that supports young people and families with mental wellbeing, personal growth and social development.',
+        'We believe there is often a story behind someone’s behaviour. We look at the whole person, their talents and what they want for their future.',
+        'Project HELP helps young people build confidence and find support in their mental, social and everyday lives.',
+      ].join('\n\n'),
     },
     forWho: {
       label:    'Target group',
@@ -275,6 +280,10 @@ export const en: TranslationDict = {
     },
     jvo: {
       label:  'JvO · Youth Group of Orange',
+      body: [
+        'Project HELP is an initiative of JvO (Jeugdgroep van Oranje), where faith, hope, connection and care for others are central.',
+        'We believe everyone deserves to be seen, heard and supported, whatever their background or circumstances.',
+      ].join('\n\n'),
       value1: 'Faith',
       value2: 'Hope',
       value3: 'Connection',

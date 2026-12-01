@@ -30,6 +30,12 @@ const CMS_KEYS = [
 
 type TFn = (key: string) => string;
 
+// The page supplies translated copy and localized URLs when an English CMS field is empty.
+function aboutCms(...args: Parameters<typeof cms>): string {
+  return cms(...args) || (args[3] ?? '');
+}
+
+
 function getForWhoCards(t: TFn) {
   return [
     { text: t('about.forWho.card1'), icon: Heart },
@@ -163,7 +169,7 @@ function HeroSection({ cms: cmsData, t, locale }: { cms: ContentMap; t: TFn; loc
         >
           <div className="h-px w-8 bg-help-500/55" />
           <span className="text-xs font-body font-medium tracking-[0.25em] uppercase text-help-500/75">
-            {cms(cmsData, 'over_ons_hero', 'subtitle', t('about.hero.subtitle'), locale)}
+            {aboutCms(cmsData, 'over_ons_hero', 'subtitle', t('about.hero.subtitle'), locale)}
           </span>
           <div className="h-px w-8 bg-help-500/55" />
         </motion.div>
@@ -189,7 +195,7 @@ function HeroSection({ cms: cmsData, t, locale }: { cms: ContentMap; t: TFn; loc
                 filter: 'drop-shadow(0 0 32px rgba(255,209,0,0.35))',
               }}
             >
-              {cms(cmsData, 'over_ons_hero', 'title', t('about.hero.title'), locale)}
+              {aboutCms(cmsData, 'over_ons_hero', 'title', t('about.hero.title'), locale)}
             </span>
           </motion.h1>
         </motion.div>
@@ -200,7 +206,7 @@ function HeroSection({ cms: cmsData, t, locale }: { cms: ContentMap; t: TFn; loc
           transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.9 }}
           className="text-white/50 text-base sm:text-lg font-body mb-12 max-w-2xl mx-auto leading-relaxed"
         >
-          {cms(cmsData, 'over_ons_hero', 'content', t('about.hero.body'), locale)}
+          {aboutCms(cmsData, 'over_ons_hero', 'content', t('about.hero.body'), locale)}
         </motion.p>
 
         <motion.div
@@ -209,12 +215,12 @@ function HeroSection({ cms: cmsData, t, locale }: { cms: ContentMap; t: TFn; loc
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: 1.1 }}
           className="flex flex-col sm:flex-row items-center justify-center gap-4"
         >
-          <GlowButton href={cms(cmsData, 'over_ons_hero', 'button_link', localePath('/verborgen-gevechten', locale), locale)} variant="help" size="lg">
-            {cms(cmsData, 'over_ons_hero', 'button_text', t('about.hero.ctaPrimary'), locale)}
+          <GlowButton href={aboutCms(cmsData, 'over_ons_hero', 'button_link', localePath('/verborgen-gevechten', locale), locale)} variant="help" size="lg">
+            {aboutCms(cmsData, 'over_ons_hero', 'button_text', t('about.hero.ctaPrimary'), locale)}
             <ArrowRight className="w-4 h-4" />
           </GlowButton>
-          <GlowButton href={cms(cmsData, 'over_ons_hero', 'button_2_link', localePath('/groei', locale), locale)} variant="ghost" size="lg">
-            {cms(cmsData, 'over_ons_hero', 'button_2_text', t('about.hero.ctaSecondary'), locale)}
+          <GlowButton href={aboutCms(cmsData, 'over_ons_hero', 'button_2_link', localePath('/groei', locale), locale)} variant="ghost" size="lg">
+            {aboutCms(cmsData, 'over_ons_hero', 'button_2_text', t('about.hero.ctaSecondary'), locale)}
           </GlowButton>
         </motion.div>
       </motion.div>
@@ -260,7 +266,7 @@ function WatIsSection({ cms: cmsData, t, locale }: { cms: ContentMap; t: TFn; lo
           <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-6">
             <div className="h-px w-8 bg-help-500/50" />
             <span className="text-xs font-medium tracking-[0.2em] uppercase text-help-500/65 font-body">
-              {cms(cmsData, 'over_ons_wat_is', 'subtitle', t('about.whatIs.label'), locale)}
+              {aboutCms(cmsData, 'over_ons_wat_is', 'subtitle', t('about.whatIs.label'), locale)}
             </span>
           </motion.div>
           <motion.h2
@@ -281,7 +287,7 @@ function WatIsSection({ cms: cmsData, t, locale }: { cms: ContentMap; t: TFn; lo
             </span>
           </motion.h2>
           <motion.div variants={fadeInUp} className="space-y-4 text-white/55 font-body leading-[1.85]" style={{ fontSize: 'clamp(0.9rem, 2vw, 1.02rem)' }}>
-            {cms(cmsData, 'over_ons_wat_is', 'content', '', locale).split('\n\n').filter(Boolean).map((para, i) => (
+            {aboutCms(cmsData, 'over_ons_wat_is', 'content', locale === 'en' ? t('about.whatIs.body') : '', locale).split('\n\n').filter(Boolean).map((para, i) => (
               <p key={i}>{para}</p>
             ))}
           </motion.div>
@@ -494,7 +500,7 @@ function AanpakSection({ cms: cmsData, t, locale }: { cms: ContentMap; t: TFn; l
         <motion.div variants={staggerContainer} initial="hidden" animate={isInView ? 'visible' : 'hidden'} className="max-w-3xl mx-auto text-center mb-16">
           <motion.div variants={fadeInUp} className="flex items-center justify-center gap-3 mb-4">
             <div className="h-px w-8 bg-help-500/50" />
-            <span className="text-xs font-medium tracking-[0.2em] uppercase text-help-500/65 font-body">{cms(cmsData, 'over_ons_aanpak', 'subtitle', t('about.approach.label'), locale)}</span>
+            <span className="text-xs font-medium tracking-[0.2em] uppercase text-help-500/65 font-body">{aboutCms(cmsData, 'over_ons_aanpak', 'subtitle', t('about.approach.label'), locale)}</span>
             <div className="h-px w-8 bg-help-500/50" />
           </motion.div>
           <motion.h2
@@ -502,10 +508,10 @@ function AanpakSection({ cms: cmsData, t, locale }: { cms: ContentMap; t: TFn; l
             className="font-heading font-bold text-white mb-5"
             style={{ fontSize: 'clamp(1.8rem, 4.5vw, 3rem)', lineHeight: 1.12, letterSpacing: '-0.022em' }}
           >
-            {cms(cmsData, 'over_ons_aanpak', 'title', t('about.approach.heading'), locale)}
+            {aboutCms(cmsData, 'over_ons_aanpak', 'title', t('about.approach.heading'), locale)}
           </motion.h2>
           <motion.p variants={fadeInUp} className="text-white/50 font-body leading-relaxed" style={{ fontSize: 'clamp(0.9rem, 2vw, 1.05rem)' }}>
-            {cms(cmsData, 'over_ons_aanpak', 'content', t('about.approach.body'), locale)}
+            {aboutCms(cmsData, 'over_ons_aanpak', 'content', t('about.approach.body'), locale)}
           </motion.p>
         </motion.div>
 
@@ -575,12 +581,12 @@ function JvOSection({ cms: cmsData, t, locale }: { cms: ContentMap; t: TFn; loca
           <motion.div variants={fadeInUp} className="flex items-center justify-center gap-3 mb-6">
             <div className="h-px w-10 bg-gradient-to-r from-transparent to-help-500/35" />
             <span className="text-xs font-medium tracking-[0.22em] uppercase text-help-500/55 font-body">
-              {cms(cmsData, 'over_ons_jvo', 'subtitle', t('about.jvo.label'), locale)}
+              {aboutCms(cmsData, 'over_ons_jvo', 'subtitle', t('about.jvo.label'), locale)}
             </span>
             <div className="h-px w-10 bg-gradient-to-l from-transparent to-help-500/35" />
           </motion.div>
 
-          {cms(cmsData, 'over_ons_jvo', 'content', '', locale).split('\n\n').filter(Boolean).map((para, i) => (
+          {aboutCms(cmsData, 'over_ons_jvo', 'content', locale === 'en' ? t('about.jvo.body') : '', locale).split('\n\n').filter(Boolean).map((para, i) => (
             <motion.p
               key={i}
               variants={fadeInUp}
@@ -623,7 +629,7 @@ function WaaromSection({ cms: cmsData, t, locale }: { cms: ContentMap; t: TFn; l
           <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-4">
             <div className="h-px w-8 bg-help-500/50" />
             <span className="text-xs font-medium tracking-[0.2em] uppercase text-help-500/65 font-body">
-              {cms(cmsData, 'over_ons_waarom', 'subtitle', t('about.why.label'), locale)}
+              {aboutCms(cmsData, 'over_ons_waarom', 'subtitle', t('about.why.label'), locale)}
             </span>
           </motion.div>
           <motion.h2
@@ -724,7 +730,7 @@ function SamenwerkingenSection({ cms: cmsData, t, locale }: { cms: ContentMap; t
           <motion.div variants={fadeInUp} className="flex items-center justify-center gap-3 mb-4">
             <div className="h-px w-8 bg-help-500/50" />
             <span className="text-xs font-medium tracking-[0.2em] uppercase text-help-500/65 font-body">
-              {cms(cmsData, 'over_ons_samenwerkingen', 'subtitle', t('about.partners.label'), locale)}
+              {aboutCms(cmsData, 'over_ons_samenwerkingen', 'subtitle', t('about.partners.label'), locale)}
             </span>
             <div className="h-px w-8 bg-help-500/50" />
           </motion.div>
@@ -733,10 +739,10 @@ function SamenwerkingenSection({ cms: cmsData, t, locale }: { cms: ContentMap; t
             className="font-heading font-bold text-white mb-4"
             style={{ fontSize: 'clamp(1.8rem, 4.5vw, 3rem)', lineHeight: 1.12, letterSpacing: '-0.022em' }}
           >
-            {cms(cmsData, 'over_ons_samenwerkingen', 'title', t('about.partners.heading'), locale)}
+            {aboutCms(cmsData, 'over_ons_samenwerkingen', 'title', t('about.partners.heading'), locale)}
           </motion.h2>
           <motion.p variants={fadeInUp} className="text-white/45 font-body max-w-xl mx-auto leading-relaxed" style={{ fontSize: 'clamp(0.88rem, 1.8vw, 0.98rem)' }}>
-            {cms(cmsData, 'over_ons_samenwerkingen', 'content', t('about.partners.body'), locale)}
+            {aboutCms(cmsData, 'over_ons_samenwerkingen', 'content', t('about.partners.body'), locale)}
           </motion.p>
         </motion.div>
 
@@ -800,19 +806,19 @@ function WorkshopCTA({ cms: cmsData, t, locale }: { cms: ContentMap; t: TFn; loc
           </motion.div>
 
           <motion.h2 variants={fadeInUp} className="font-heading font-bold text-white mb-4" style={{ fontSize: 'clamp(1.8rem, 4.5vw, 3rem)', lineHeight: 1.12, letterSpacing: '-0.022em' }}>
-            {cms(cmsData, 'workshop_cta', 'title', t('about.workshopCta.heading'), locale)}
+            {aboutCms(cmsData, 'workshop_cta', 'title', t('about.workshopCta.heading'), locale)}
           </motion.h2>
           <motion.p variants={fadeInUp} className="text-white/50 font-body leading-relaxed mb-10 max-w-md mx-auto" style={{ fontSize: 'clamp(0.9rem, 2vw, 1.02rem)' }}>
-            {cms(cmsData, 'workshop_cta', 'content', t('about.workshopCta.body'), locale)}
+            {aboutCms(cmsData, 'workshop_cta', 'content', t('about.workshopCta.body'), locale)}
           </motion.p>
 
           <motion.div variants={fadeInUp} className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <GlowButton href={cms(cmsData, 'workshop_cta', 'button_link', localePath('/contact', locale), locale)} variant="help" size="lg">
+            <GlowButton href={aboutCms(cmsData, 'workshop_cta', 'button_link', localePath('/contact', locale), locale)} variant="help" size="lg">
               <MessageCircle className="w-5 h-5" />
-              {cms(cmsData, 'workshop_cta', 'button_text', t('about.workshopCta.ctaPrimary'), locale)}
+              {aboutCms(cmsData, 'workshop_cta', 'button_text', t('about.workshopCta.ctaPrimary'), locale)}
             </GlowButton>
-            <GlowButton href={cms(cmsData, 'workshop_cta', 'button_2_link', localePath('/groei', locale), locale)} variant="ghost" size="lg">
-              {cms(cmsData, 'workshop_cta', 'button_2_text', t('about.workshopCta.ctaSecondary'), locale)}
+            <GlowButton href={aboutCms(cmsData, 'workshop_cta', 'button_2_link', localePath('/groei', locale), locale)} variant="ghost" size="lg">
+              {aboutCms(cmsData, 'workshop_cta', 'button_2_text', t('about.workshopCta.ctaSecondary'), locale)}
               <ArrowRight className="w-4 h-4" />
             </GlowButton>
           </motion.div>
