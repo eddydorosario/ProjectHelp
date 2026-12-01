@@ -13,30 +13,39 @@ import { CATEGORY_LABELS } from '@/lib/stories-data';
 import type { Story } from '@/lib/types';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
 import { localePath } from '@/lib/i18n/config';
+import { CATEGORY_LABELS_EN, localizeStory } from '@/lib/i18n/localize-content';
 
-// NL demo cards — shown ONLY on the Dutch route when DB returns no published stories
-const NL_FALLBACK_STORIES = [
+const FALLBACK_STORIES = [
   {
     id: 'f1',
     tag: 'Angst',
+    tagEn: 'Anxiety',
     title: 'Ik lachte altijd. Van binnen brak ik af.',
+    titleEn: 'I was always laughing. Inside, I was falling apart.',
     excerpt: 'Niemand zag het aan mij. Ik was de grappige van de klas. Maar elke avond…',
+    excerptEn: 'Nobody could tell. I was the funny one in class. But every evening…',
     image: 'https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg?auto=compress&cs=tinysrgb&w=800',
     colorKey: 'ember' as const,
   },
   {
     id: 'f2',
     tag: 'Eenzaamheid',
+    tagEn: 'Loneliness',
     title: 'Omringd door mensen. Toch alleen.',
+    titleEn: 'Surrounded by people. Still alone.',
     excerpt: 'Honderd vrienden op Instagram. Niemand die echt vroeg hoe het ging…',
+    excerptEn: 'A hundred friends on Instagram. Nobody really asked how I was doing…',
     image: 'https://images.pexels.com/photos/2379005/pexels-photo-2379005.jpeg?auto=compress&cs=tinysrgb&w=800',
     colorKey: 'ocean' as const,
   },
   {
     id: 'f3',
     tag: 'Thuis',
+    tagEn: 'Home',
     title: 'Veilig voelen begon buiten mijn voordeur.',
+    titleEn: 'I started to feel safe outside my own front door.',
     excerpt: 'Thuis was de plek die ik het meest ontweek…',
+    excerptEn: 'Home was the place I tried hardest to avoid…',
     image: 'https://images.pexels.com/photos/3762800/pexels-photo-3762800.jpeg?auto=compress&cs=tinysrgb&w=800',
     colorKey: 'ocean' as const,
   },
@@ -51,22 +60,27 @@ export default function HiddenBattlesPreview() {
   const [stories, setStories] = useState<Story[]>([]);
   const [loaded, setLoaded] = useState(false);
   const { t, locale, organizationId } = usePublicLocale();
-  const isNl = locale === 'nl';
+  const isEnglish = locale === 'en';
+  const hasFallback = locale === 'nl' || isEnglish;
 
   useEffect(() => {
     (async () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data } = await (supabase.from('stories') as any)
-        .select('id, title, slug, excerpt, cover_image, category, emotional_tag, read_time_minutes, published, format')
+      let query = (supabase.from('stories') as any)
+        .select('id, title, slug, excerpt, cover_image, category, emotional_tag' + (isEnglish ? ', title_en, excerpt_en' : ''))
         .eq('format', 'written')
         .eq('published', true)
         .eq('organization_id', organizationId)
-        .order('created_at', { ascending: false })
+        .order('created_at', { ascending: false });
+      if (isEnglish) query = query.not('title_en', 'is', null).neq('title_en', '');
+      const { data } = await query
         .limit(3);
-      setStories((data as Story[]) ?? []);
+      setStories(((data ?? []) as Story[])
+        .map(story => localizeStory(locale, story))
+        .filter((story): story is Story => story !== null));
       setLoaded(true);
     })();
-  }, [organizationId]);
+  }, [organizationId, locale, isEnglish]);
 
   // Show skeleton while loading
   if (!loaded) {
@@ -81,11 +95,9 @@ export default function HiddenBattlesPreview() {
     );
   }
 
-  // Non-NL with no content — hide section entirely
-  if (!isNl && stories.length === 0) return null;
+  if (!hasFallback && stories.length === 0) return null;
 
-  // NL with no DB content — use demo cards
-  const usingFallback = isNl && stories.length === 0;
+  const usingFallback = stories.length === 0;
 
   return (
     <SectionContainer className="relative">
@@ -120,7 +132,7 @@ export default function HiddenBattlesPreview() {
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-12"
         >
           {usingFallback ? (
-            NL_FALLBACK_STORIES.map((story) => (
+            FALLBACK_STORIES.map((story) => (
               <motion.div key={story.id} variants={fadeInUp}>
                 <GlassCard glow={story.colorKey} className="overflow-hidden h-full">
                   <div className="relative h-44 overflow-hidden">
@@ -133,16 +145,16 @@ export default function HiddenBattlesPreview() {
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0d1017] via-[#0d1017]/40 to-transparent" />
                     <div className="absolute top-3 left-3">
                       <span className={`text-xs font-medium px-2.5 py-1 rounded-lg border font-body ${story.colorKey === 'ember' ? 'text-help-600 border-help-500/30 bg-help-500/10' : 'text-ocean-400 border-ocean-500/30 bg-ocean-500/10'}`}>
-                        {story.tag}
+                        {isEnglish ? story.tagEn : story.tag}
                       </span>
                     </div>
                   </div>
                   <div className="p-5">
                     <h3 className="font-heading font-bold text-base text-white leading-snug mb-2">
-                      {story.title}
+                      {isEnglish ? story.titleEn : story.title}
                     </h3>
                     <p className="text-white/45 text-sm font-body leading-relaxed mb-4">
-                      {story.excerpt}
+                      {isEnglish ? story.excerptEn : story.excerpt}
                     </p>
                     <Link
                       href={localePath('/verborgen-gevechten', locale)}
@@ -158,7 +170,9 @@ export default function HiddenBattlesPreview() {
           ) : (
             stories.map((story) => {
               const colorKey = categoryToColorKey(story.category);
-              const tag = story.emotional_tag || (story.category ? CATEGORY_LABELS[story.category] : 'Verhaal');
+              const tag = isEnglish
+                ? (story.category && CATEGORY_LABELS_EN[story.category]) || 'Story'
+                : story.emotional_tag || (story.category ? CATEGORY_LABELS[story.category] : 'Verhaal');
               return (
                 <motion.div key={story.id} variants={fadeInUp}>
                   <GlassCard glow={colorKey} className="overflow-hidden h-full">
