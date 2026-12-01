@@ -6,7 +6,7 @@ import { Globe, ArrowLeft, Bell } from 'lucide-react';
 import { useLocale } from '@/lib/i18n/context';
 import { useLanguageSettings } from '@/lib/use-language-settings';
 import { DEFAULT_LOCALE, LOCALE_FLAGS, LOCALE_LABELS, localePath, parseLocaleFromPath } from '@/lib/i18n/config';
-import { usePathname, useRouter } from 'next/navigation';
+import { switchLocalePath } from '@/lib/i18n/routes';
 import NotifyMeModal from './NotifyMeModal';
 
 const COPY = {
@@ -41,10 +41,8 @@ const COPY = {
 } as const;
 
 export default function ComingSoonOverlay() {
-  const { locale, setLocale } = useLocale();
+  const { locale, international } = useLocale();
   const { isComingSoon, loading } = useLanguageSettings();
-  const pathname = usePathname();
-  const router = useRouter();
   const [visible, setVisible] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -62,9 +60,11 @@ export default function ComingSoonOverlay() {
   const copy = COPY[locale as keyof typeof COPY];
 
   const handleContinueDutch = () => {
-    setLocale(DEFAULT_LOCALE);
-    const { path } = parseLocaleFromPath(pathname ?? '/');
-    router.push(localePath(path, DEFAULT_LOCALE));
+    const { pathname, search, hash } = window.location;
+    const { path } = parseLocaleFromPath(pathname);
+    const href = localePath(switchLocalePath(path, locale, DEFAULT_LOCALE), DEFAULT_LOCALE);
+    const origin = international ? 'https://projecthelp.nl' : '';
+    window.location.assign(origin + href + search + hash);
   };
 
   if (!copy) return null;
