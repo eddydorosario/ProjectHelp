@@ -1,20 +1,5 @@
 'use client';
 
-/**
- * usePublicLocale — public website locale + organization context.
- *
- * Priority chain (public):
- *   1. URL path prefix (/fr/..., /pt/..., etc.)
- *   2. organization default language
- *   3. English (public fallback)
- *
- * Returns the resolved locale, the matching organizationId, and a t()
- * function scoped to that locale.
- *
- * IMPORTANT: locale never changes organization access. The organizationId
- * is derived FROM the locale, not the other way around.
- */
-
 import { useLocale } from '@/lib/i18n/context';
 import { t as tFn } from '@/lib/i18n';
 import { getPublicOrgId } from '@/lib/org-context';
@@ -31,8 +16,9 @@ export interface PublicLocaleState {
 }
 
 export function usePublicLocale(): PublicLocaleState {
-  const { locale } = useLocale();
-  const organizationId = getPublicOrgId(locale);
+  const { locale, international } = useLocale();
+  // On the Dutch site, English is a translation of the same organization's public content.
+  const organizationId = getPublicOrgId(locale === 'en' && !international ? 'nl' : locale);
   const t = useCallback((key: string) => tFn(key, locale), [locale]);
   return { locale, organizationId, t };
 }
