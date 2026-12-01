@@ -3,7 +3,8 @@
 import { useMemo, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Check, X, Shuffle } from 'lucide-react';
-import { MYTHS } from '@/lib/getreal/content';
+import { useGetRealContent } from '@/lib/getreal/use-content';
+import { useLocale } from '@/lib/i18n/context';
 import { SectionLabel, GetRealCard } from './shared';
 import SourceRow from './SourceReference';
 
@@ -11,6 +12,46 @@ import SourceRow from './SourceReference';
 
 export default function MythBuster() {
   const reduceMotion = useReducedMotion();
+  const { MYTHS } = useGetRealContent();
+  const { locale } = useLocale();
+  const isEn = locale === 'en';
+  const T = isEn
+    ? {
+        head: 'True or false?',
+        shuffleTitle: 'Shuffle questions',
+        shuffle: 'New order',
+        q: (i: number, n: number) => `Question ${i} of ${n}`,
+        correct: (n: number) => `${n} correct`,
+        trueLabel: 'True',
+        falseLabel: 'False',
+        right: (a: boolean) => ` the correct answer is: ${a ? 'true' : 'false'}.`,
+        good: 'Correct!',
+        wrong: 'Not correct —',
+        next: 'Next',
+        seeScore: 'See your score',
+        again: 'Play again',
+        perfect: 'Perfect. You know the facts well — feel free to share them with friends.',
+        mid: 'Well done. A few myths are persistent — the industry designed them that way on purpose.',
+        low: 'All the more reason to do this: you now know the facts better than most people around you.',
+      }
+    : {
+        head: 'Waar of niet waar?',
+        shuffleTitle: 'Vragen opnieuw schudden',
+        shuffle: 'Nieuwe volgorde',
+        q: (i: number, n: number) => `Vraag ${i} van ${n}`,
+        correct: (n: number) => `${n} goed`,
+        trueLabel: 'Waar',
+        falseLabel: 'Niet waar',
+        right: (a: boolean) => ` het juiste antwoord is: ${a ? 'waar' : 'niet waar'}.`,
+        good: 'Goed!',
+        wrong: 'Niet correct —',
+        next: 'Volgende',
+        seeScore: 'Bekijk je score',
+        again: 'Nog een keer',
+        perfect: 'Perfect. Je snapt de feiten goed — deel ze gerust met vrienden.',
+        mid: 'Goed bezig. Een paar mythes zijn hardnekkig — dat heeft de industrie ook zo ontworpen.',
+        low: 'Juist goed dat je dit doet: nu ken je de feiten beter dan de meeste mensen om je heen.',
+      };
   const [seed, setSeed] = useState(0);
 
   const questions = useMemo(() => {
@@ -55,21 +96,21 @@ export default function MythBuster() {
         <div>
           <SectionLabel>Myth Buster</SectionLabel>
           <h3 className="font-heading font-bold text-2xl sm:text-3xl text-white leading-tight">
-            Waar of niet waar?
+            {T.head}
           </h3>
         </div>
         <button
           onClick={restart}
           className="shrink-0 inline-flex items-center gap-1.5 text-xs text-white/40 hover:text-white/80 transition-colors"
-          title="Vragen opnieuw schudden"
+          title={T.shuffleTitle}
         >
           <Shuffle className="w-3.5 h-3.5" />
-          Nieuwe volgorde
+          {T.shuffle}
         </button>
       </div>
 
       {!finished && (
-        <p className="text-xs text-white/35 mb-4">Vraag {index + 1} van {questions.length} · {score} goed</p>
+        <p className="text-xs text-white/35 mb-4">{T.q(index + 1, questions.length)} · {T.correct(score)}</p>
       )}
 
       <AnimatePresence mode="wait">
@@ -83,16 +124,16 @@ export default function MythBuster() {
             <p className="font-heading font-bold text-4xl text-ember-400">{score}<span className="text-white/30 text-2xl">/{questions.length}</span></p>
             <p className="mt-3 text-white/60 text-sm leading-relaxed max-w-sm mx-auto">
               {score === questions.length
-                ? 'Perfect. Je snapt de feiten goed — deel ze gerust met vrienden.'
+                ? T.perfect
                 : score >= questions.length / 2
-                  ? 'Goed bezig. Een paar mythes zijn hardnekkig — dat heeft de industrie ook zo ontworpen.'
-                  : 'Juist goed dat je dit doet: nu ken je de feiten beter dan de meeste mensen om je heen.'}
+                  ? T.mid
+                  : T.low}
             </p>
             <button
               onClick={restart}
               className="mt-6 px-6 py-3 rounded-xl bg-ember-500 text-charcoal-950 font-heading font-semibold text-sm hover:bg-ember-400 transition-colors"
             >
-              Nog een keer
+              {T.again}
             </button>
           </motion.div>
         ) : (
@@ -113,13 +154,13 @@ export default function MythBuster() {
                   onClick={() => answer(true)}
                   className="py-4 rounded-xl border border-white/12 bg-white/[0.03] text-white font-heading font-semibold hover:border-ember-500/50 hover:bg-ember-500/10 transition-all"
                 >
-                  Waar
+                  {T.trueLabel}
                 </button>
                 <button
                   onClick={() => answer(false)}
                   className="py-4 rounded-xl border border-white/12 bg-white/[0.03] text-white font-heading font-semibold hover:border-ember-500/50 hover:bg-ember-500/10 transition-all"
                 >
-                  Niet waar
+                  {T.falseLabel}
                 </button>
               </div>
             ) : (
@@ -137,8 +178,8 @@ export default function MythBuster() {
                     ? <Check className="w-5 h-5 text-emerald-400 shrink-0" />
                     : <X className="w-5 h-5 text-ember-400 shrink-0" />}
                   <p className="text-sm font-semibold text-white">
-                    {answered === q.answer ? 'Goed!' : 'Niet correct —'}
-                    <span className="text-white/60 font-normal"> het juiste antwoord is: {q.answer ? 'waar' : 'niet waar'}.</span>
+                    {answered === q.answer ? T.good : T.wrong}
+                    <span className="text-white/60 font-normal">{T.right(q.answer)}</span>
                   </p>
                 </div>
                 <p className="text-sm text-white/65 leading-relaxed mb-4">{q.explanation}</p>
@@ -147,7 +188,7 @@ export default function MythBuster() {
                   onClick={next}
                   className="mt-5 px-6 py-3 rounded-xl bg-ember-500 text-charcoal-950 font-heading font-semibold text-sm hover:bg-ember-400 transition-colors"
                 >
-                  {index + 1 === questions.length ? 'Bekijk je score' : 'Volgende'}
+                  {index + 1 === questions.length ? T.seeScore : T.next}
                 </button>
               </motion.div>
             )}

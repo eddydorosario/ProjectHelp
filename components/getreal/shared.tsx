@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
+import { useLocale } from '@/lib/i18n/context';
 
 // Section shell + scroll-reveal used across GET REAL pages.
 
@@ -27,6 +28,11 @@ export function SectionLabel({ children }: { children: ReactNode }) {
       {children}
     </p>
   );
+}
+
+export function useIsEn() {
+  const { locale } = useLocale();
+  return locale === 'en';
 }
 
 export function Reveal({ children, delay = 0 }: { children: ReactNode; delay?: number }) {
@@ -55,11 +61,17 @@ export function GetRealCard({ children, className = '' }: { children: ReactNode;
 
 // Discreet support banner (bottom of module pages).
 export function SupportStrip() {
+  const { locale } = useLocale();
+  const isEn = locale === 'en';
   return (
     <div className="glass rounded-2xl border border-white/8 p-5 sm:p-6 text-sm">
-      <p className="font-heading font-semibold text-white/90 mb-1.5">Hulp nodig of nieuwsgierig naar meer?</p>
+      <p className="font-heading font-semibold text-white/90 mb-1.5">
+        {isEn ? 'Need help or curious to learn more?' : 'Hulp nodig of nieuwsgierig naar meer?'}
+      </p>
       <p className="text-white/50 leading-relaxed mb-3">
-        GET REAL is een educatieve preventietool — geen medische diagnose. Praat gerust met iemand.
+        {isEn
+          ? 'GET REAL is an educational prevention tool — not a medical diagnosis. Feel free to talk to someone.'
+          : 'GET REAL is een educatieve preventietool — geen medische diagnose. Praat gerust met iemand.'}
       </p>
       <div className="flex flex-wrap gap-2">
         <a href="https://www.ikstopnu.nl/" target="_blank" rel="noopener noreferrer" className="text-ember-400 hover:text-ember-300 underline underline-offset-4 decoration-ember-500/40">
@@ -67,7 +79,7 @@ export function SupportStrip() {
         </a>
         <span className="text-white/20">·</span>
         <a href="/praat" className="text-ember-400 hover:text-ember-300 underline underline-offset-4 decoration-ember-500/40">
-          Praat met Project HELP
+          {isEn ? 'Talk to Project HELP' : 'Praat met Project HELP'}
         </a>
       </div>
     </div>
@@ -76,8 +88,9 @@ export function SupportStrip() {
 
 // Progress dots for module sections.
 export function SectionDots({ total, current }: { total: number; current: number }) {
+  const { locale } = useLocale();
   return (
-    <div className="flex items-center gap-1.5" aria-label={`Sectie ${current + 1} van ${total}`}>
+    <div className="flex items-center gap-1.5" aria-label={locale === 'en' ? `Section ${current + 1} of ${total}` : `Sectie ${current + 1} van ${total}`}>
       {Array.from({ length: total }).map((_, i) => (
         <span
           key={i}

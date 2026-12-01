@@ -3,17 +3,45 @@
 import { useMemo, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useGetRealSession } from '@/lib/getreal/session';
-import { QUESTIONS, NON_USER_PATH, type QuestionDef } from '@/lib/getreal/questions';
+import { QUESTIONS as QUESTIONS_NL, NON_USER_PATH, type QuestionDef } from '@/lib/getreal/questions';
+import { QUESTIONS_EN } from '@/lib/getreal/questions-en';
+import { useLocale } from '@/lib/i18n/context';
 import type { ProductUse, SpendUnit } from '@/lib/getreal/types';
 import { SectionLabel } from './shared';
 
 // Reality Check engine — one question at a time, conditional branches,
 // everything skippable, back without losing answers.
 
+const STRINGS = {
+  nl: {
+    doneTitle: 'Klaar — goed gedaan!',
+    doneText: 'Je antwoorden staan veilig in deze sessie. Scrol verder om te ontdekken wat ze betekenen.',
+    doneCta: 'Naar mijn Reality Report',
+    progress: (i: number, total: number) => `Reality Check — vraag ${i} van ${total}`,
+    back: 'Terug',
+    proceed: 'Verder',
+    skip: 'Overslaan',
+    skipUnknown: 'Weet ik niet',
+  },
+  en: {
+    doneTitle: 'Done — well done!',
+    doneText: 'Your answers are safe in this session. Scroll on to discover what they mean.',
+    doneCta: 'Go to my Reality Report',
+    progress: (i: number, total: number) => `Reality Check — question ${i} of ${total}`,
+    back: 'Back',
+    proceed: 'Continue',
+    skip: 'Skip',
+    skipUnknown: "I don't know",
+  },
+} as const;
+
 export default function RealityCheck({ onComplete }: { onComplete?: () => void }) {
   const { answers, setAnswer } = useGetRealSession();
   const [index, setIndex] = useState(0);
   const reduceMotion = useReducedMotion();
+  const { locale } = useLocale();
+  const T = STRINGS[locale === 'en' ? 'en' : 'nl'];
+  const QUESTIONS = locale === 'en' ? QUESTIONS_EN : QUESTIONS_NL;
 
   // Visible questions depend on the product answer.
   const visible = useMemo<QuestionDef[]>(() => {
@@ -33,9 +61,9 @@ export default function RealityCheck({ onComplete }: { onComplete?: () => void }
   if (done) {
     return (
       <div className="text-center py-10">
-        <p className="font-heading font-semibold text-xl text-white mb-2">Reality Check voltooid</p>
-        <p className="text-white/50 text-sm">Scroll verder om je resultaten te bekijken.</p>
-        {onComplete && <button onClick={onComplete} className="mt-4 text-ember-400 hover:text-ember-300 text-sm underline underline-offset-4">Naar je Impact Calculator →</button>}
+        <p className="font-heading font-semibold text-xl text-white mb-2">{T.doneTitle}</p>
+        <p className="text-white/50 text-sm">{T.doneText}</p>
+        {onComplete && <button onClick={onComplete} className="mt-4 text-ember-400 hover:text-ember-300 text-sm underline underline-offset-4">{T.doneCta}</button>}
       </div>
     );
   }
@@ -43,13 +71,13 @@ export default function RealityCheck({ onComplete }: { onComplete?: () => void }
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <SectionLabel>Reality Check — vraag {index + 1} van {total}</SectionLabel>
+        <SectionLabel>{T.progress(index + 1, total)}</SectionLabel>
         <button
           onClick={() => setIndex(i => Math.max(0, i - 1))}
           disabled={index === 0}
           className="text-sm text-white/50 hover:text-white disabled:opacity-30 transition-colors"
         >
-          ← Vorige
+          {T.back}
         </button>
       </div>
 
@@ -74,6 +102,7 @@ export default function RealityCheck({ onComplete }: { onComplete?: () => void }
             <QuestionBlock
               question={current}
               onNext={() => setIndex(i => i + 1)}
+              T={T}
             />
           </motion.div>
         )}
@@ -82,7 +111,7 @@ export default function RealityCheck({ onComplete }: { onComplete?: () => void }
   );
 }
 
-function QuestionBlock({ question, onNext }: { question: QuestionDef; onNext: () => void }) {
+function QuestionBlock({ question, onNext, T }: { question: QuestionDef; onNext: () => void; T: (typeof STRINGS)['nl'] | (typeof STRINGS)['en'] }) {
   const { answers, setAnswer } = useGetRealSession();
   const [local, setLocal] = useState<Record<string, string>>({});
 
@@ -239,10 +268,10 @@ function QuestionBlock({ question, onNext }: { question: QuestionDef; onNext: ()
           onClick={onNext}
           className="px-6 py-3 rounded-xl bg-ember-500 text-charcoal-950 font-heading font-semibold text-sm hover:bg-ember-400 transition-colors"
         >
-          {question.optional ? 'Doorgaan' : 'Doorgaan'}
+          {T.proceed}
         </button>
         <button onClick={onNext} className="text-sm text-white/40 hover:text-white/70 transition-colors">
-          {question.optional ? 'Overslaan' : 'Weet ik niet — overslaan'}
+          {question.optional ? T.skip : T.skipUnknown}
         </button>
       </div>
     </div>

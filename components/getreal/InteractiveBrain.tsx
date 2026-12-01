@@ -2,14 +2,33 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { BRAIN_AREAS, BRAIN_DEVELOPMENT } from '@/lib/getreal/content';
+import { useGetRealContent } from '@/lib/getreal/use-content';
+import { useLocale } from '@/lib/i18n/context';
 import { SectionLabel, GetRealCard } from './shared';
 import SourceRow from './SourceReference';
 
 // Inside Your Brain — clickable SVG brain areas.
 
+const STRINGS = {
+  nl: {
+    head: 'Wat gebeurt er in jouw hoofd?',
+    svgLabel: 'Illustratie van een hersenen met zes aanklikbare gebieden',
+    tapHint: 'Tik op een punt om meer te lezen',
+    empty: 'Selecteer een gebied in de hersenen om te ontdekken wat nicotine daar doet. Korte uitleg, zonder moeilijke woorden.',
+  },
+  en: {
+    head: 'What happens inside your head?',
+    svgLabel: 'Illustration of a brain with six clickable areas',
+    tapHint: 'Tap a point to read more',
+    empty: 'Select an area of the brain to discover what nicotine does there. Short explanations, without difficult words.',
+  },
+} as const;
+
 export default function InteractiveBrain() {
   const [activeId, setActiveId] = useState<string | null>(null);
+  const { BRAIN_AREAS, BRAIN_DEVELOPMENT } = useGetRealContent();
+  const { locale } = useLocale();
+  const T = STRINGS[locale === 'en' ? 'en' : 'nl'];
   const active = BRAIN_AREAS.find(a => a.id === activeId) ?? null;
 
   return (
@@ -17,13 +36,13 @@ export default function InteractiveBrain() {
       <GetRealCard>
         <SectionLabel>Inside Your Brain</SectionLabel>
         <h3 className="font-heading font-bold text-2xl sm:text-3xl text-white leading-tight mb-6">
-          Wat gebeurt er in jouw hoofd?
+          {T.head}
         </h3>
 
         <div className="grid sm:grid-cols-2 gap-6 items-start">
           {/* SVG brain */}
           <div className="relative mx-auto w-full max-w-xs">
-            <svg viewBox="0 0 100 100" className="w-full h-auto" role="img" aria-label="Illustratie van een hersenen met zes aanklikbare gebieden">
+            <svg viewBox="0 0 100 100" className="w-full h-auto" role="img" aria-label={T.svgLabel}>
               {/* Brain outline */}
               <path
                 d="M50 8 C 26 8, 12 24, 12 44 C 12 58, 18 68, 26 74 C 24 80, 28 88, 36 88 C 40 92, 48 94, 52 90 C 56 94, 64 92, 68 88 C 76 88, 80 80, 78 74 C 86 68, 92 58, 92 44 C 92 24, 78 8, 54 8 Z"
@@ -68,7 +87,7 @@ export default function InteractiveBrain() {
                 );
               })}
             </svg>
-            <p className="text-center text-[11px] text-white/30 mt-2">Tik op een punt om meer te lezen</p>
+            <p className="text-center text-[11px] text-white/30 mt-2">{T.tapHint}</p>
           </div>
 
           {/* Area detail */}
@@ -93,7 +112,7 @@ export default function InteractiveBrain() {
                   animate={{ opacity: 1 }}
                   className="text-sm text-white/40 leading-relaxed pt-4"
                 >
-                  Selecteer een gebied in de hersenen om te ontdekken wat nicotine daar doet. Korte uitleg, zonder moeilijke woorden.
+                  {T.empty}
                 </motion.p>
               )}
             </AnimatePresence>

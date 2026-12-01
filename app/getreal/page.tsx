@@ -4,12 +4,47 @@ import Link from 'next/link';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Lock } from 'lucide-react';
 import GetRealBar from '@/components/getreal/GetRealBar';
-import { GET_REAL_MODULES } from '@/lib/getreal/modules';
-
-const TRUST = ['Gratis', 'Anoniem', 'Geen account nodig', 'Gebaseerd op betrouwbare informatie'];
+import { useGetRealContent } from '@/lib/getreal/use-content';
+import { useLocale } from '@/lib/i18n/context';
 
 export default function GetRealLanding() {
   const reduceMotion = useReducedMotion();
+  const { GET_REAL_MODULES } = useGetRealContent();
+  const { locale } = useLocale();
+  const isEn = locale === 'en';
+
+  const T = isEn
+    ? {
+        trust: ['Free', 'Anonymous', 'No account needed', 'Based on reliable information'],
+        heroSub: 'How much control do you actually have?',
+        heroText: 'Some habits seem innocent. Until you discover what they can really do to your body, your head and your future.',
+        heroMotto: 'No judgement. No sermon. Just the facts.',
+        startCta: 'Start your Reality Check',
+        factsCta: 'Discover the facts',
+        modulesLabel: 'Prevention modules',
+        available: 'Available',
+        start: 'Start the module →',
+        soon: 'Soon',
+        footerNote:
+          'GET REAL is an educational prevention platform by Project HELP for young people aged 14 to 27. No medical advice, no diagnosis — but honest information with reliable sources.',
+        footerBadges: 'Free · Anonymous · No account needed',
+      }
+    : {
+        trust: ['Gratis', 'Anoniem', 'Geen account nodig', 'Gebaseerd op betrouwbare informatie'],
+        heroSub: 'Hoeveel controle heb jij eigenlijk?',
+        heroText: 'Sommige gewoontes lijken onschuldig. Totdat je ontdekt wat ze werkelijk met je lichaam, je hoofd en je toekomst kunnen doen.',
+        heroMotto: 'Geen oordeel. Geen preek. Gewoon de feiten.',
+        startCta: 'Start jouw Reality Check',
+        factsCta: 'Ontdek de feiten',
+        modulesLabel: 'Preventie-modules',
+        available: 'Beschikbaar',
+        start: 'Start de module →',
+        soon: 'Binnenkort',
+        footerNote:
+          'GET REAL is een educatief preventieplatform van Project HELP voor jongeren van 14 tot 27. Geen medisch advies, geen diagnose — wel eerlijke informatie met betrouwbare bronnen.',
+        footerBadges: 'Gratis · Anoniem · Geen account nodig',
+      };
+
   const available = GET_REAL_MODULES.filter(m => m.status === 'available');
   const soon = GET_REAL_MODULES.filter(m => m.status === 'soon');
 
@@ -49,7 +84,7 @@ export default function GetRealLanding() {
             transition={{ duration: 0.7, delay: 0.2 }}
             className="mt-4 font-heading font-semibold text-xl sm:text-2xl md:text-3xl text-white"
           >
-            Hoeveel controle heb jij eigenlijk?
+            {T.heroSub}
           </motion.p>
 
           <motion.p
@@ -58,8 +93,7 @@ export default function GetRealLanding() {
             transition={{ duration: 0.7, delay: 0.3 }}
             className="mt-5 max-w-xl mx-auto text-white/55 leading-relaxed"
           >
-            Sommige gewoontes lijken onschuldig. Totdat je ontdekt wat ze werkelijk
-            met je lichaam, je hoofd en je toekomst kunnen doen.
+            {T.heroText}
           </motion.p>
           <motion.p
             initial={reduceMotion ? false : { opacity: 0 }}
@@ -67,7 +101,7 @@ export default function GetRealLanding() {
             transition={{ duration: 0.7, delay: 0.4 }}
             className="mt-2 max-w-xl mx-auto text-white/40 text-sm leading-relaxed"
           >
-            Geen oordeel. Geen preek. Gewoon de feiten.
+            {T.heroMotto}
           </motion.p>
 
           <motion.div
@@ -80,14 +114,14 @@ export default function GetRealLanding() {
               href="/getreal/nicotine"
               className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-ember-500 text-charcoal-950 font-heading font-semibold text-base hover:bg-ember-400 transition-colors shadow-lg shadow-ember-900/30"
             >
-              Start jouw Reality Check
+              {T.startCta}
               <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
               href="/getreal/nicotine#feiten"
               className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl border border-white/15 text-white/80 hover:text-white hover:border-white/30 transition-colors text-sm font-medium"
             >
-              Ontdek de feiten
+              {T.factsCta}
             </Link>
           </motion.div>
 
@@ -97,7 +131,7 @@ export default function GetRealLanding() {
             transition={{ duration: 0.8, delay: 0.65 }}
             className="mt-9 flex flex-wrap items-center justify-center gap-x-5 gap-y-2"
           >
-            {TRUST.map(item => (
+            {T.trust.map(item => (
               <li key={item} className="text-xs text-white/40 font-medium flex items-center gap-1.5">
                 <span className="w-1 h-1 rounded-full bg-ember-500/70" aria-hidden />
                 {item}
@@ -120,7 +154,7 @@ export default function GetRealLanding() {
       <section className="px-4 sm:px-6 pb-24">
         <div className="max-w-4xl mx-auto">
           <p className="text-[11px] font-semibold tracking-[0.25em] uppercase text-white/30 font-body mb-5">
-            Preventie-modules
+            {T.modulesLabel}
           </p>
 
           <div className="space-y-3">
@@ -136,14 +170,14 @@ export default function GetRealLanding() {
                       {module.title}
                     </h2>
                     <span className="text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded-full bg-ember-500/10 border border-ember-500/25 text-ember-400">
-                      Beschikbaar
+                      {T.available}
                     </span>
                   </div>
                   <p className="mt-2 text-white/50 text-sm sm:text-base leading-relaxed max-w-xl">
                     {module.description}
                   </p>
                   <p className="mt-4 text-xs font-medium text-ember-400/90 group-hover:text-ember-300 transition-colors">
-                    Start de module →
+                    {T.start}
                   </p>
                 </motion.article>
               </Link>
@@ -160,7 +194,7 @@ export default function GetRealLanding() {
                   <h2 className="font-heading font-semibold text-lg text-white/45">{module.title}</h2>
                   <span className="text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-white/35 inline-flex items-center gap-1">
                     <Lock className="w-2.5 h-2.5" />
-                    Binnenkort
+                    {T.soon}
                   </span>
                 </div>
                 <p className="mt-1.5 text-white/30 text-sm">{module.description}</p>
@@ -174,11 +208,10 @@ export default function GetRealLanding() {
       <footer className="px-4 sm:px-6 pb-12">
         <div className="max-w-4xl mx-auto glass rounded-2xl border border-white/6 p-5 sm:p-6 text-center">
           <p className="text-white/45 text-sm leading-relaxed">
-            GET REAL is een educatief preventieplatform van Project HELP voor jongeren van 14 tot 27.
-            Geen medisch advies, geen diagnose — wel eerlijke informatie met betrouwbare bronnen.
+            {T.footerNote}
           </p>
           <p className="mt-3 text-xs text-white/30">
-            Gratis · Anoniem · Geen account nodig
+            {T.footerBadges}
           </p>
         </div>
       </footer>

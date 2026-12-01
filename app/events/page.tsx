@@ -26,24 +26,28 @@ interface Event {
   featured: boolean;
 }
 
-function formatDate(iso: string | null) {
+function formatDate(iso: string | null, locale: string) {
   if (!iso) return null;
   try {
-    return new Intl.DateTimeFormat('nl-NL', {
+    return new Intl.DateTimeFormat(locale, {
       weekday: 'short', day: 'numeric', month: 'long', year: 'numeric',
     }).format(new Date(iso));
   } catch { return iso; }
 }
 
-function formatTime(iso: string | null) {
+function formatTime(iso: string | null, locale: string) {
   if (!iso) return null;
   try {
-    return new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+    return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
   } catch { return null; }
 }
 
-function EventCard({ event, index, registrationCounts, locale }: {
+function EventCard({ event, index, registrationCounts, locale, T }: {
   event: Event; index: number; registrationCounts: Record<string, number>; locale: string;
+  T: {
+    featured: string; full: string; spotsLeft: (n: number) => string; free: (n: number) => string;
+    view: string; fullShort: string;
+  };
 }) {
   const taken = registrationCounts[event.id] ?? 0;
   const spots = event.max_participants != null ? event.max_participants - taken : null;
@@ -81,7 +85,7 @@ function EventCard({ event, index, registrationCounts, locale }: {
               <div className="absolute top-3 left-3">
                 <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500/30 text-amber-300 backdrop-blur-sm font-body">
                   <Sparkles className="w-2.5 h-2.5" />
-                  Uitgelicht
+                  {T.featured}
                 </span>
               </div>
             )}
@@ -89,14 +93,14 @@ function EventCard({ event, index, registrationCounts, locale }: {
             {full && (
               <div className="absolute top-3 right-3">
                 <span className="text-[10px] font-medium px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-500/30 text-rose-300 backdrop-blur-sm font-body">
-                  Volgeboekt
+                  {T.full}
                 </span>
               </div>
             )}
             {almostFull && !full && (
               <div className="absolute top-3 right-3">
                 <span className="text-[10px] font-medium px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500/30 text-amber-300 backdrop-blur-sm font-body">
-                  Nog {spots} plekken
+                  {T.spotsLeft(spots ?? 0)}
                 </span>
               </div>
             )}
@@ -108,12 +112,12 @@ function EventCard({ event, index, registrationCounts, locale }: {
             {event.start_date && (
               <div className="flex items-center gap-2 text-xs text-ember-400 font-body font-medium mb-3">
                 <CalendarDays className="w-3.5 h-3.5 flex-shrink-0" />
-                <span>{formatDate(event.start_date)}</span>
-                {formatTime(event.start_date) && (
+                <span>{formatDate(event.start_date, locale)}</span>
+                {formatTime(event.start_date, locale) && (
                   <span className="text-white/25">·</span>
                 )}
-                {formatTime(event.start_date) && (
-                  <span className="text-white/40">{formatTime(event.start_date)}</span>
+                {formatTime(event.start_date, locale) && (
+                  <span className="text-white/40">{formatTime(event.start_date, locale)}</span>
                 )}
               </div>
             )}
@@ -140,12 +144,12 @@ function EventCard({ event, index, registrationCounts, locale }: {
                 {spots !== null && !full && (
                   <span className="flex items-center gap-1.5 text-xs text-white/25 font-body">
                     <Users className="w-3 h-3 flex-shrink-0" />
-                    {spots} vrij
+                    {spots} {T.free(spots ?? 0)}
                   </span>
                 )}
               </div>
               <span className={`text-xs font-medium font-body flex items-center gap-1 transition-all duration-300 ${full ? 'text-white/20' : 'text-ember-400 group-hover:gap-2'}`}>
-                {full ? 'Vol' : 'Bekijk'}
+                {full ? T.fullShort : T.view}
                 {!full && <ArrowRight className="w-3 h-3" />}
               </span>
             </div>
@@ -161,6 +165,37 @@ export default function EventsPage() {
   const [registrationCounts, setRegistrationCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const { organizationId, locale } = usePublicLocale();
+  const isEn = locale === 'en';
+
+  const T = isEn
+    ? {
+        heroKicker: 'Agenda',
+        heroSub: 'Upcoming workshops, trainings and live events by Project HELP. Reserve your spot.',
+        emptyTitle: 'No events planned',
+        emptyText: 'Come back later for upcoming workshops and events.',
+        featured: 'Featured',
+        full: 'Fully booked',
+        spotsLeft: (n: number) => `${n} spots left`,
+        free: () => 'free',
+        view: 'View',
+        fullShort: 'Full',
+        allEvents: 'All events',
+        featuredEvents: 'Featured events',
+      }
+    : {
+        heroKicker: 'Agenda',
+        heroSub: 'Komende workshops, trainingen en live evenementen van Project HELP. Reserveer jouw plek.',
+        emptyTitle: 'Geen evenementen gepland',
+        emptyText: 'Kom later terug voor komende workshops en events.',
+        featured: 'Uitgelicht',
+        full: 'Volgeboekt',
+        spotsLeft: (n: number) => `Nog ${n} plekken`,
+        free: () => 'vrij',
+        view: 'Bekijk',
+        fullShort: 'Vol',
+        allEvents: 'Alle events',
+        featuredEvents: 'Uitgelichte events',
+      };
 
   useEffect(() => {
     (async () => {
@@ -214,7 +249,7 @@ export default function EventsPage() {
           <motion.div variants={staggerContainer} initial="hidden" animate="visible">
             <motion.div variants={fadeInUp} className="flex items-center gap-3 mb-6">
               <div className="h-px w-8 bg-ember-500/50" />
-              <span className="text-xs font-medium tracking-[0.22em] uppercase text-ember-400/60 font-body">Agenda</span>
+              <span className="text-xs font-medium tracking-[0.22em] uppercase text-ember-400/60 font-body">{T.heroKicker}</span>
             </motion.div>
             <motion.h1
               variants={fadeInUp}
@@ -227,7 +262,7 @@ export default function EventsPage() {
               </span>
             </motion.h1>
             <motion.p variants={fadeInUp} className="text-white/40 font-body leading-relaxed max-w-xl" style={{ fontSize: 'clamp(1rem, 2vw, 1.125rem)' }}>
-              Komende workshops, trainingen en live evenementen van Project HELP. Reserveer jouw plek.
+              {T.heroSub}
             </motion.p>
           </motion.div>
         </div>
@@ -246,8 +281,8 @@ export default function EventsPage() {
               <div className="w-14 h-14 rounded-2xl bg-white/[0.03] border border-white/6 flex items-center justify-center mb-4">
                 <CalendarDays className="w-6 h-6 text-white/15" />
               </div>
-              <p className="text-white/30 font-heading font-semibold text-base mb-1">Geen evenementen gepland</p>
-              <p className="text-white/18 font-body text-sm">Kom later terug voor komende workshops en events.</p>
+              <p className="text-white/30 font-heading font-semibold text-base mb-1">{T.emptyTitle}</p>
+              <p className="text-white/18 font-body text-sm">{T.emptyText}</p>
             </div>
           ) : (
             <>
@@ -256,11 +291,11 @@ export default function EventsPage() {
                 <div className="mb-14">
                   <div className="flex items-center gap-3 mb-7">
                     <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                    <span className="text-xs font-medium tracking-[0.18em] uppercase text-white/30 font-body">Uitgelichte events</span>
+                    <span className="text-xs font-medium tracking-[0.18em] uppercase text-white/30 font-body">{T.featuredEvents}</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     {featured.map((e, i) => (
-                      <EventCard key={e.id} event={e} index={i} registrationCounts={registrationCounts} locale={locale} />
+                      <EventCard key={e.id} event={e} index={i} registrationCounts={registrationCounts} locale={locale} T={T} />
                     ))}
                   </div>
                 </div>
@@ -272,12 +307,12 @@ export default function EventsPage() {
                   {featured.length > 0 && (
                     <div className="flex items-center gap-3 mb-7">
                       <CalendarDays className="w-3.5 h-3.5 text-white/25" />
-                      <span className="text-xs font-medium tracking-[0.18em] uppercase text-white/25 font-body">Alle events</span>
+                      <span className="text-xs font-medium tracking-[0.18em] uppercase text-white/25 font-body">{T.allEvents}</span>
                     </div>
                   )}
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                     {regular.map((e, i) => (
-                      <EventCard key={e.id} event={e} index={i} registrationCounts={registrationCounts} locale={locale} />
+                      <EventCard key={e.id} event={e} index={i} registrationCounts={registrationCounts} locale={locale} T={T} />
                     ))}
                   </div>
                 </div>

@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useGetRealSession } from '@/lib/getreal/session';
-import { COMEBACK_PHASES, COMEBACK_MESSAGES, COMEBACK_PATHS } from '@/lib/getreal/content';
+import { useGetRealContent } from '@/lib/getreal/use-content';
+import { useLocale } from '@/lib/i18n/context';
 import { SectionLabel, GetRealCard } from './shared';
 
 // My Comeback — behaviour-change timeline + optional 7-day challenge.
@@ -16,6 +17,51 @@ export default function ComebackTimeline() {
   const [path, setPath] = useState<Path | null>(answers.comebackPath ?? null);
   const [challengeOn, setChallengeOn] = useState(answers.challengeStartedAt != null);
   const reduceMotion = useReducedMotion();
+  const { COMEBACK_PHASES, COMEBACK_MESSAGES, COMEBACK_PATHS } = useGetRealContent();
+  const { locale } = useLocale();
+  const isEn = locale === 'en';
+
+  const T = isEn
+    ? {
+        head: 'What if you change something today?',
+        expectTitle: 'What can you expect?',
+        vapeNote: 'Based on nicotine withdrawal when vaping. Smoking and vaping do not have the same recovery timeline — these phases are about the nicotine itself.',
+        genericNote: 'Based on nicotine withdrawal. How intense and how long this lasts differs per person.',
+        smokerNote: ' For smokers there are also specific long-term health benefits that have not (yet) been researched the same way for vaping.',
+        disclaimer: 'Withdrawal symptoms are often temporary, but the intensity and duration differ. This is general educational information — not a personal medical prediction.',
+        smartTitle: 'Smart choice',
+        smartText: 'Awareness is not a small step — it is the step all other steps build on. You already know your most important triggers and signals from this module.',
+        challengeTitle: 'Optional: 7-day challenge',
+        challengeIntro: 'For seven days you consciously choose one moment when you normally use — and do something else instead. You check off each day yourself. This is only stored on your own device, and only if you are okay with that.',
+        join: "I'm in",
+        day: 'day',
+        day0: 'Ready for day 1. Press the button once you have done your conscious moment today.',
+        dayN: (n: number) => `Strong: ${n} of the 7 days checked off. Every day counts.`,
+        day7: 'All 7 days done. That is progress — however small it felt.',
+        undo: 'Undo today',
+        check: 'Check off today',
+        badDay: 'A difficult day does not mean everything is lost. Tomorrow you may start again.',
+      }
+    : {
+        head: 'Wat als je vandaag iets verandert?',
+        expectTitle: 'Wat kun je verwachten?',
+        vapeNote: 'Gebaseerd op nicotine-onthouding bij vapen. Roken en vapen hebben niet dezelfde hersteltijdlijn — deze fases gaan over de nicotine zelf.',
+        genericNote: 'Gebaseerd op nicotine-onthouding. Hoe intens en hoe lang dit duurt verschilt per persoon.',
+        smokerNote: ' Voor rokers gelden daarnaast specifieke gezondheidsvoordelen op langere termijn die bij vapen (nog) niet hetzelfde zijn onderzocht.',
+        disclaimer: 'Onttrekkingsverschijnselen zijn vaak tijdelijk, maar de intensiteit en duur verschillen. Dit is algemene educatieve informatie — geen persoonlijke medische voorspelling.',
+        smartTitle: 'Slimme keuze',
+        smartText: 'Bewustwording is geen kleine stap — het is de stap waar alle andere stappen op bouwen. Je kent nu al je belangrijkste triggers en signalen uit deze module.',
+        challengeTitle: 'Optioneel: 7-daagse challenge',
+        challengeIntro: 'Zeven dagen lang kies je bewust één moment waarop je normaal gebruikt — en doe je iets anders. Je vinkt zelf elke dag af. Dit wordt alleen op je eigen apparaat bewaard, en alleen als je dat oké vindt.',
+        join: 'Ik doe mee',
+        day: 'dag',
+        day0: 'Klaar voor dag 1. Druk op de knop zodra je vandaag je bewuste moment hebt gedaan.',
+        dayN: (n: number) => `Sterk: ${n} van de 7 dagen afgevinkt. Iedere dag telt.`,
+        day7: 'Alle 7 dagen af. Dat is vooruitgang — hoe klein het ook voelde.',
+        undo: 'Vandaag terugdraaien',
+        check: 'Vandaag afvinken',
+        badDay: 'Een moeilijke dag betekent niet dat alles verloren is. Morgen mag opnieuw.',
+      };
 
   const isSmoker = answers.product === 'cigarettes' || answers.product === 'both';
   const isVaper = answers.product === 'vape' || answers.product === 'both';
@@ -39,7 +85,7 @@ export default function ComebackTimeline() {
       <GetRealCard>
         <SectionLabel>My Comeback</SectionLabel>
         <h3 className="font-heading font-bold text-2xl sm:text-3xl text-white leading-tight mb-6">
-          Wat als je vandaag iets verandert?
+          {T.head}
         </h3>
 
         <div className="grid gap-2.5 sm:grid-cols-3">
@@ -63,11 +109,9 @@ export default function ComebackTimeline() {
       {/* Withdrawal phases — shown for chosen paths */}
       {path && path !== 'understand' && (
         <GetRealCard>
-          <p className="font-heading font-semibold text-lg text-white mb-1.5">Wat kun je verwachten?</p>
+          <p className="font-heading font-semibold text-lg text-white mb-1.5">{T.expectTitle}</p>
           <p className="text-xs text-white/35 mb-6">
-            {isVaper && !isSmoker
-              ? 'Gebaseerd op nicotine-onthouding bij vapen. Roken en vapen hebben niet dezelfde hersteltijdlijn — deze fases gaan over de nicotine zelf.'
-              : 'Gebaseerd op nicotine-onthouding. Hoe intens en hoe lang dit duurt verschilt per persoon.'}
+            {isVaper && !isSmoker ? T.vapeNote : T.genericNote}
           </p>
           <div className="relative pl-6 space-y-6">
             <div className="absolute left-[7px] top-2 bottom-2 w-px bg-white/10" aria-hidden />
@@ -87,19 +131,17 @@ export default function ComebackTimeline() {
             ))}
           </div>
           <p className="mt-6 pt-5 border-t border-white/8 text-xs text-white/40 leading-relaxed">
-            Onttrekkingsverschijnselen zijn vaak tijdelijk, maar de intensiteit en duur verschillen.
-            Dit is algemene educatieve informatie — geen persoonlijke medische voorspelling.
-            {isSmoker && ' Voor rokers gelden daarnaast specifieke gezondheidsvoordelen op langere termijn die bij vapen (nog) niet hetzelfde zijn onderzocht.'}
+            {T.disclaimer}
+            {isSmoker && T.smokerNote}
           </p>
         </GetRealCard>
       )}
 
       {path === 'understand' && (
         <GetRealCard>
-          <p className="font-heading font-semibold text-lg text-white mb-3">Slimme keuze</p>
+          <p className="font-heading font-semibold text-lg text-white mb-3">{T.smartTitle}</p>
           <p className="text-sm text-white/60 leading-relaxed mb-4">
-            Bewustwording is geen kleine stap — het is de stap waar alle andere stappen op bouwen.
-            Je kent nu al je belangrijkste triggers en signalen uit deze module.
+            {T.smartText}
           </p>
           <div className="space-y-2">
             {COMEBACK_MESSAGES.map((m, i) => (
@@ -113,18 +155,17 @@ export default function ComebackTimeline() {
 
       {/* 7-day challenge (opt-in, local only) */}
       <GetRealCard className={challengeOn ? 'border-ember-500/30' : ''}>
-        <p className="font-heading font-semibold text-lg text-white mb-1.5">Optioneel: 7-daagse challenge</p>
+        <p className="font-heading font-semibold text-lg text-white mb-1.5">{T.challengeTitle}</p>
         {!challengeOn ? (
           <>
             <p className="text-sm text-white/55 leading-relaxed mb-4">
-              Zeven dagen lang kies je bewust één moment waarop je normaal gebruikt — en doe je iets anders.
-              Je vinkt zelf elke dag af. Dit wordt alleen op je eigen apparaat bewaard, en alleen als je dat oké vindt.
+              {T.challengeIntro}
             </p>
             <button
               onClick={() => setChallengeOn(true)}
               className="px-5 py-2.5 rounded-xl bg-ember-500 text-charcoal-950 font-heading font-semibold text-sm hover:bg-ember-400 transition-colors"
             >
-              Ik doe mee
+              {T.join}
             </button>
           </>
         ) : (
@@ -146,26 +187,26 @@ export default function ComebackTimeline() {
                     }`}
                   >
                     <span className="font-heading font-bold text-sm">{done ? '✓' : day}</span>
-                    <span className="text-[9px] uppercase tracking-wide">{done ? 'dag' : ''}</span>
+                    <span className="text-[9px] uppercase tracking-wide">{done ? T.day : ''}</span>
                   </div>
                 );
               })}
             </div>
             <p className="mt-4 text-sm text-white/55">
-              {todayIdx === 0 && 'Klaar voor dag 1. Druk op de knop zodra je vandaag je bewuste moment hebt gedaan.'}
-              {todayIdx > 0 && todayIdx < 7 && `Sterk: ${todayIdx} van de 7 dagen afgevinkt. Iedere dag telt.`}
-              {todayIdx >= 7 && 'Alle 7 dagen af. Dat is vooruitgang — hoe klein het ook voelde.'}
+              {todayIdx === 0 && T.day0}
+              {todayIdx > 0 && todayIdx < 7 && T.dayN(todayIdx)}
+              {todayIdx >= 7 && T.day7}
             </p>
             {todayIdx < 7 && (
               <button
                 onClick={toggleToday}
                 className="mt-4 px-5 py-2.5 rounded-xl bg-ember-500 text-charcoal-950 font-heading font-semibold text-sm hover:bg-ember-400 transition-colors"
               >
-                {challengeDays.includes(todayIdx + 1) ? 'Vandaag terugdraaien' : 'Vandaag afvinken'}
+                {challengeDays.includes(todayIdx + 1) ? T.undo : T.check}
               </button>
             )}
             <p className="mt-3 text-xs text-white/30">
-              Een moeilijke dag betekent niet dat alles verloren is. Morgen mag opnieuw.
+              {T.badDay}
             </p>
           </>
         )}

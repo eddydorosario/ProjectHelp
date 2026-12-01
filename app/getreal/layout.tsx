@@ -1,19 +1,31 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { GetRealSessionProvider } from '@/lib/getreal/session';
 
-export const metadata: Metadata = {
-  title: 'GET REAL — by Project HELP',
-  description:
-    'Hoeveel controle heb jij eigenlijk? Ontdek de feiten over roken en vapen. Geen oordeel. Geen preek. Gewoon de feiten. Gratis, anoniem, geen account nodig.',
-  openGraph: {
-    title: 'GET REAL — by Project HELP',
-    description: 'Hoeveel controle heb jij eigenlijk? Geen oordeel. Geen preek. Gewoon de feiten.',
-    url: 'https://projecthelp.nl/getreal',
-    siteName: 'Project HELP',
-    locale: 'nl_NL',
-    type: 'website',
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const h = await headers();
+  const isEn = h.get('x-ph-locale') === 'en';
+
+  const title = 'GET REAL — by Project HELP';
+  const description = isEn
+    ? 'How much control do you actually have? Discover the facts about smoking and vaping. No judgement. No sermon. Just the facts. Free, anonymous, no account needed.'
+    : 'Hoeveel controle heb jij eigenlijk? Ontdek de feiten over roken en vapen. Geen oordeel. Geen preek. Gewoon de feiten. Gratis, anoniem, geen account nodig.';
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description: isEn
+        ? 'How much control do you actually have? No judgement. No sermon. Just the facts.'
+        : 'Hoeveel controle heb jij eigenlijk? Geen oordeel. Geen preek. Gewoon de feiten.',
+      url: 'https://projecthelp.nl/getreal',
+      siteName: 'Project HELP',
+      locale: isEn ? 'en_US' : 'nl_NL',
+      type: 'website',
+    },
+  };
+}
 
 export default function GetRealLayout({ children }: { children: React.ReactNode }) {
   return (

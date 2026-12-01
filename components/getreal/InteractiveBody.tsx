@@ -2,17 +2,18 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { BRAIN_AREAS, BODY_AREAS } from '@/lib/getreal/content';
+import { useGetRealContent } from '@/lib/getreal/use-content';
+import { useLocale } from '@/lib/i18n/context';
 import { SectionLabel, GetRealCard } from './shared';
 import SourceRow from './SourceReference';
 
 // Inside Your Body — clickable body illustration with product-specific info.
 
 const PRODUCT_TABS = [
-  { value: 'cigarettes', label: 'Roken' },
-  { value: 'vape', label: 'Vapen' },
-  { value: 'nicotinefree', label: 'Nicotinevrij vapen' },
-  { value: 'both', label: 'Allebei' },
+  { value: 'cigarettes', labelNl: 'Roken', labelEn: 'Smoking' },
+  { value: 'vape', labelNl: 'Vapen', labelEn: 'Vaping' },
+  { value: 'nicotinefree', labelNl: 'Nicotinevrij vapen', labelEn: 'Nicotine-free vaping' },
+  { value: 'both', labelNl: 'Allebei', labelEn: 'Both' },
 ] as const;
 
 type ProductTab = (typeof PRODUCT_TABS)[number]['value'];
@@ -20,6 +21,28 @@ type ProductTab = (typeof PRODUCT_TABS)[number]['value'];
 export default function InteractiveBody() {
   const [activeId, setActiveId] = useState<string | null>('lungs');
   const [product, setProduct] = useState<ProductTab>('cigarettes');
+  const { BODY_AREAS } = useGetRealContent();
+  const { locale } = useLocale();
+  const isEn = locale === 'en';
+  const T = isEn
+    ? {
+        head: 'What does it do to your body?',
+        tabsAria: 'Choose product',
+        svgLabel: 'Illustration of a body with six clickable areas',
+        tapHint: 'Tap a point on the body',
+        with: 'For:',
+        empty: 'Select an area. The explanation adapts to the product you choose above.',
+        disclaimer: 'Important: smoking and vaping are not identical. Smoking is generally more harmful, because burning tobacco releases many toxic substances. Vaping is not harmless — but it is not the same as smoking. This is general, educational information — not a personal medical scan or diagnosis.',
+      }
+    : {
+        head: 'Wat doet het met je lijf?',
+        tabsAria: 'Kies product',
+        svgLabel: 'Illustratie van een lichaam met zes aanklikbare gebieden',
+        tapHint: 'Tik op een punt in het lichaam',
+        with: 'Bij:',
+        empty: 'Selecteer een gebied. De uitleg past zich aan aan het product dat je hierboven kiest.',
+        disclaimer: 'Belangrijk: roken en vapen zijn niet identiek. Roken is over het algemeen schadelijker, omdat verbranding van tabak veel giftige stoffen vrijmaakt. Vapen is niet onschadelijk — maar niet hetzelfde als roken. Dit zijn algemene, educatieve uitleg — geen persoonlijke medische scan of diagnose.',
+      };
   const active = BODY_AREAS.find(a => a.id === activeId) ?? null;
 
   return (
@@ -27,11 +50,11 @@ export default function InteractiveBody() {
       <GetRealCard>
         <SectionLabel>Inside Your Body</SectionLabel>
         <h3 className="font-heading font-bold text-2xl sm:text-3xl text-white leading-tight mb-5">
-          Wat doet het met je lijf?
+          {T.head}
         </h3>
 
         {/* Product tabs */}
-        <div className="flex flex-wrap gap-2 mb-6" role="tablist" aria-label="Kies product">
+        <div className="flex flex-wrap gap-2 mb-6" role="tablist" aria-label={T.tabsAria}>
           {PRODUCT_TABS.map(t => (
             <button
               key={t.value}
@@ -44,7 +67,7 @@ export default function InteractiveBody() {
                   : 'bg-white/[0.03] border-white/10 text-white/55 hover:text-white'
               }`}
             >
-              {t.label}
+              {isEn ? t.labelEn : t.labelNl}
             </button>
           ))}
         </div>
@@ -52,7 +75,7 @@ export default function InteractiveBody() {
         <div className="grid sm:grid-cols-2 gap-6 items-start">
           {/* SVG body */}
           <div className="relative mx-auto w-full max-w-[220px]">
-            <svg viewBox="0 0 100 140" className="w-full h-auto" role="img" aria-label="Illustratie van een lichaam met zes aanklikbare gebieden">
+            <svg viewBox="0 0 100 140" className="w-full h-auto" role="img" aria-label={T.svgLabel}>
               {/* Head */}
               <circle cx="50" cy="16" r="10" fill="rgba(59,130,246,0.10)" stroke="rgba(59,130,246,0.45)" strokeWidth="1.2" />
               {/* Body */}
@@ -100,7 +123,7 @@ export default function InteractiveBody() {
                 );
               })}
             </svg>
-            <p className="text-center text-[11px] text-white/30 mt-2">Tik op een punt in het lichaam</p>
+            <p className="text-center text-[11px] text-white/30 mt-2">{T.tapHint}</p>
           </div>
 
           {/* Detail */}
@@ -118,7 +141,7 @@ export default function InteractiveBody() {
                   <p className="text-sm text-white/65 leading-relaxed mb-3">{active.text}</p>
                   <div className="px-4 py-3 rounded-xl bg-white/[0.03] border border-white/8">
                     <p className="text-[10px] uppercase tracking-wider text-white/35 font-semibold mb-1">
-                      Bij: {PRODUCT_TABS.find(t => t.value === product)?.label}
+                      {T.with} {PRODUCT_TABS.find(t => t.value === product)?.[isEn ? 'labelEn' : 'labelNl']}
                     </p>
                     <p className="text-xs sm:text-sm text-white/70 leading-relaxed">
                       {active.byProduct[product] ?? active.text}
@@ -128,7 +151,7 @@ export default function InteractiveBody() {
                 </motion.div>
               ) : (
                 <motion.p key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-sm text-white/40 leading-relaxed pt-4">
-                  Selecteer een gebied. De uitleg past zich aan aan het product dat je hierboven kiest.
+                  {T.empty}
                 </motion.p>
               )}
             </AnimatePresence>
@@ -137,10 +160,7 @@ export default function InteractiveBody() {
 
         <div className="mt-6 pt-5 border-t border-white/8">
           <p className="text-xs text-white/40 leading-relaxed">
-            Belangrijk: roken en vapen zijn niet identiek. Roken is over het algemeen schadelijker,
-            omdat verbranding van tabak veel giftige stoffen vrijmaakt. Vapen is niet onschadelijk —
-            maar niet hetzelfde als roken. Dit zijn algemene, educatieve uitleg — geen persoonlijke
-            medische scan of diagnose.
+            {T.disclaimer}
           </p>
         </div>
       </GetRealCard>
