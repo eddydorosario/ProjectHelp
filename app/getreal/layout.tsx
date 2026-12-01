@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
-import { headers } from 'next/headers';
+import { getRequestLocale } from '@/lib/i18n/request';
 import { GetRealSessionProvider } from '@/lib/getreal/session';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const h = await headers();
-  const isEn = h.get('x-ph-locale') === 'en';
+  const { locale } = await getRequestLocale();
+  const isEn = locale === 'en';
 
   const title = 'GET REAL — by Project HELP';
   const description = isEn

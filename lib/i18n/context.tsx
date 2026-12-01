@@ -12,22 +12,26 @@ const LocaleContext = createContext({
 interface LocaleProviderProps {
   children: ReactNode;
   initialLocale: Locale;
-  international: boolean;
+  international?: boolean;
 }
 
 export function LocaleProvider({ children, initialLocale, international }: LocaleProviderProps) {
   const pathname = usePathname();
+  const parent = useContext(LocaleContext);
   const [locale, setLocale] = useState(initialLocale);
+  const [browserInternational, setBrowserInternational] = useState(false);
 
   useEffect(() => {
     // Use the address bar after navigation. Next.js may resolve a rewrite to an internal path.
     const { locale: currentLocale } = parseLocaleFromPath(window.location.pathname);
     setLocale(currentLocale);
+    const hostname = window.location.hostname;
+    setBrowserInternational(hostname === 'projecthelpeu.com' || hostname.endsWith('.projecthelpeu.com'));
     document.documentElement.lang = getLocaleLangTag(currentLocale);
   }, [pathname]);
 
   return (
-    <LocaleContext.Provider value={{ locale, international }}>
+    <LocaleContext.Provider value={{ locale, international: international ?? (parent.international || browserInternational) }}>
       {children}
     </LocaleContext.Provider>
   );

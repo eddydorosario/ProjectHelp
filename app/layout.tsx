@@ -1,6 +1,5 @@
 import './globals.css';
 import type { Metadata } from 'next';
-import { headers } from 'next/headers';
 import { Inter, Space_Grotesk } from 'next/font/google';
 import { TawkProvider } from '@/lib/tawk-context';
 import { LocaleProvider } from '@/lib/i18n/context';
@@ -63,9 +62,8 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const locale = getRequestLocale();
-  const international = headers().get('x-ph-domain') === 'intl';
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const { locale, international } = await getRequestLocale();
   return (
     <html lang={getLocaleLangTag(locale)} className="dark">
       <body className={`${inter.variable} ${spaceGrotesk.variable} font-body antialiased`}>

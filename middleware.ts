@@ -51,7 +51,9 @@ function rewriteLocalized(request: NextRequest, pathname: string, locale: string
   headers.set('x-ph-locale', locale);
   headers.set('x-ph-domain', onIntl ? 'intl' : 'nl');
 
-  const response = NextResponse.rewrite(url, { request: { headers } });
+  const response = pathname === request.nextUrl.pathname
+    ? NextResponse.next({ request: { headers } })
+    : NextResponse.rewrite(url, { request: { headers } });
   if (onIntl) {
     response.cookies.set('ph-locale', locale, {
       path: '/',
@@ -80,6 +82,9 @@ export function middleware(request: NextRequest) {
   const segments = pathname.split('/').filter(Boolean);
   const firstSegment = segments[0];
   const onIntl = isIntlDomain(hostname);
+
+  // The English homepage has its own route and metadata, including in Bolt Preview.
+  if (pathname === '/en') return rewriteLocalized(request, pathname, 'en', onIntl);
 
   // ── International domain (projecthelpeu.com) ─────────────────────────────
   if (onIntl) {
