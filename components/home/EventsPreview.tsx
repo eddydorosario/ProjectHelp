@@ -14,6 +14,8 @@ import { LOCALE_LANG_TAG, localePath } from '@/lib/i18n/config';
 interface EventRow {
   id: string;
   title: string;
+  title_en?: string | null;
+  short_description_en?: string | null;
   slug: string;
   short_description: string | null;
   cover_image: string | null;
@@ -186,6 +188,7 @@ export default function EventsPreview() {
   const [loading, setLoading] = useState(true);
   const { t, locale, organizationId } = usePublicLocale();
   const langTag = LOCALE_LANG_TAG[locale];
+  const isEnglish = locale === 'en';
 
   const cardLabels: EventCardLabels = {
     featured:    t('home.events.featured'),
@@ -201,16 +204,25 @@ export default function EventsPreview() {
       try {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const sb = supabase as any;
-        const { data } = await sb
+        let query = sb
           .from('events')
-          .select('id,title,slug,short_description,cover_image,city,location_name,start_date,max_participants,featured,event_type,price_cents')
+          .select('id,title,slug,short_description,cover_image,city,location_name,start_date,max_participants,featured,event_type,price_cents' + (isEnglish ? ',title_en,short_description_en' : ''))
           .eq('published', true)
           .eq('organization_id', organizationId)
           .order('featured', { ascending: false })
-          .order('start_date', { ascending: true, nullsFirst: false })
+          .order('start_date', { ascending: true, nullsFirst: false });
+        if (isEnglish) query = query.not('title_en', 'is', null).neq('title_en', '');
+        const { data } = await query
           .limit(4);
 
-        const list: EventRow[] = data ?? [];
+        const rows: EventRow[] = data ?? [];
+        const list = isEnglish
+          ? rows.filter(event => event.title_en?.trim()).map(event => ({
+              ...event,
+              title: event.title_en!.trim(),
+              short_description: event.short_description_en?.trim() || null,
+            }))
+          : rows;
         setEvents(list);
 
         if (list.length > 0) {
@@ -229,10 +241,9 @@ export default function EventsPreview() {
         setLoading(false);
       }
     })();
-  }, [organizationId]);
+  }, [organizationId, isEnglish]);
 
-  // Don't render if no events exist yet
-  if (!loading && events.length === 0) return null;
+  if (!loading && events.length === 0 && locale !== 'nl' && !isEnglish) return null;
 
   return (
     <SectionContainer className="relative">
@@ -271,7 +282,7 @@ export default function EventsPreview() {
             <div key={i} className="rounded-2xl border border-white/5 bg-white/[0.02] animate-pulse" style={{ aspectRatio: '4/3' }} />
           ))}
         </div>
-      ) : (
+      ) : events.length > 0 && (
         <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportOnce}
           className="grid grid-cols-1 sm:grid-cols-2 gap-5"
         >
