@@ -1,57 +1,38 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { DEFAULT_LOCALE, isValidLocale, parseLocaleFromPath, type Locale } from './config';
+import { DEFAULT_LOCALE, getLocaleLangTag, parseLocaleFromPath, type Locale } from './config';
 
-interface LocaleContextValue {
-  locale: Locale;
-  setLocale: (locale: Locale) => void;
-}
-
-const LocaleContext = createContext<LocaleContextValue>({
-  locale: DEFAULT_LOCALE,
-  setLocale: () => {},
+const LocaleContext = createContext({
+  locale: DEFAULT_LOCALE as Locale,
+  international: false,
 });
 
-const STORAGE_KEY = 'ph_locale';
+interface LocaleProviderProps {
+  children: ReactNode;
+  initialLocale: Locale;
+  international: boolean;
+}
 
-export function LocaleProvider({ children }: { children: ReactNode }) {
+export function LocaleProvider({ children, initialLocale, international }: LocaleProviderProps) {
   const pathname = usePathname();
-  const [locale, setLocaleState] = useState<Locale>(DEFAULT_LOCALE);
+  const [locale, setLocale] = useState(initialLocale);
 
-  // Derive locale from URL path first, then fall back to stored preference
   useEffect(() => {
-    const { locale: pathLocale } = parseLocaleFromPath(pathname ?? '/');
-    if (pathLocale !== DEFAULT_LOCALE) {
-      setLocaleState(pathLocale);
-      return;
-    }
-    // Default locale path — check stored preference
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored && isValidLocale(stored)) {
-        setLocaleState(stored);
-      } else {
-        setLocaleState(DEFAULT_LOCALE);
-      }
-    } catch {
-      setLocaleState(DEFAULT_LOCALE);
-    }
+    // Use the address bar after navigation. Next.js may resolve a rewrite to an internal path.
+    const { locale: currentLocale } = parseLocaleFromPath(window.location.pathname);
+    setLocale(currentLocale);
+    document.documentElement.lang = getLocaleLangTag(currentLocale);
   }, [pathname]);
 
-  const setLocale = (next: Locale) => {
-    setLocaleState(next);
-    try { localStorage.setItem(STORAGE_KEY, next); } catch { /* noop */ }
-  };
-
   return (
-    <LocaleContext.Provider value={{ locale, setLocale }}>
+    <LocaleContext.Provider value={{ locale, international }}>
       {children}
     </LocaleContext.Provider>
   );
 }
 
-export function useLocale(): LocaleContextValue {
+export function useLocale() {
   return useContext(LocaleContext);
 }
