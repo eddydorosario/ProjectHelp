@@ -16,7 +16,7 @@ type SettingsMap = Record<string, LanguageSetting>;
 const DEFAULTS: SettingsMap = {
   nl: { locale: 'nl', label: 'Nederlands',  enabled: true,  coming_soon_mode: false },
   fr: { locale: 'fr', label: 'Français',    enabled: true,  coming_soon_mode: false },
-  en: { locale: 'en', label: 'English',     enabled: true,  coming_soon_mode: true  },
+  en: { locale: 'en', label: 'English',     enabled: true,  coming_soon_mode: false },
   pt: { locale: 'pt', label: 'Português',   enabled: true,  coming_soon_mode: true  },
   es: { locale: 'es', label: 'Español',     enabled: true,  coming_soon_mode: true  },
 };
