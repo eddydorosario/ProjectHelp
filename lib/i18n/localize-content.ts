@@ -25,6 +25,11 @@ export function enText(locale: Locale, nl: string | null | undefined, enVal: str
   return v || null;
 }
 
+const ENGLISH_VIDEO_POSTERS: Record<string, string> = {
+  'ik-wilde-erbij-horen': '/video-stories/luima-en.jpg',
+  'van-toxic-liefde-naar-zelfwaarde': '/video-stories/naomy-en.jpg',
+};
+
 /** Story with all text fields localized. Returns null when untranslated on EN. */
 export function localizeStory(locale: Locale, story: Story): Story | null {
   if (locale !== 'en') return story;
@@ -39,6 +44,7 @@ export function localizeStory(locale: Locale, story: Story): Story | null {
   return {
     ...story,
     title,
+    cover_image: story.format === 'video' ? (ENGLISH_VIDEO_POSTERS[story.slug] ?? story.cover_image) : story.cover_image,
     excerpt: enText(locale, story.excerpt, story.excerpt_en),
     video_intro: enText(locale, story.video_intro, story.video_intro_en),
     video_reflection: enText(locale, story.video_reflection, story.video_reflection_en),
