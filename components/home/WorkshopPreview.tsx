@@ -14,6 +14,9 @@ import { LOCALE_LANG_TAG, localePath } from '@/lib/i18n/config';
 interface WorkshopRow {
   id: string;
   title: string;
+  title_en?: string | null;
+  short_description_en?: string | null;
+  description_en?: string | null;
   slug: string;
   short_description: string | null;
   description: string | null;
@@ -31,50 +34,64 @@ function formatDate(d: string | null, langTag: string) {
   } catch { return d; }
 }
 
-// NL demo workshops — shown ONLY on the Dutch route when DB returns no published workshops
-const NL_FALLBACK_WORKSHOPS = [
+const FALLBACK_WORKSHOPS = [
   {
     title: 'Verborgen kracht',
+    titleEn: 'Hidden strength',
     description: 'Een sessie over het omgaan met zware ervaringen en het vinden van je eigen stem.',
+    descriptionEn: 'A session about coping with difficult experiences and finding your own voice.',
     location: 'Den Haag',
     category: 'Identiteit',
+    categoryEn: 'Identity',
     image: 'https://images.pexels.com/photos/3184398/pexels-photo-3184398.jpeg?auto=compress&cs=tinysrgb&w=800',
   },
   {
     title: 'Kalm in de storm',
+    titleEn: 'Calm in the storm',
     description: 'Praktische tools voor als alles tegelijkertijd aanvoelt. Mindfulness zonder zweverigheid.',
+    descriptionEn: 'Practical tools for when everything feels overwhelming. A down-to-earth approach to mindfulness.',
     location: 'Almere',
     category: 'Mentale gezondheid',
+    categoryEn: 'Mental health',
     image: 'https://images.pexels.com/photos/3757942/pexels-photo-3757942.jpeg?auto=compress&cs=tinysrgb&w=800',
   },
 ];
 
 export default function WorkshopPreview() {
   const [workshops, setWorkshops] = useState<WorkshopRow[]>([]);
-  const [loaded, setLoaded] = useState(false);
   const { isEnabled } = useSiteModules();
   const { t, locale, organizationId } = usePublicLocale();
   const langTag = LOCALE_LANG_TAG[locale];
-  const isNl = locale === 'nl';
+  const isEnglish = locale === 'en';
+  const hasFallback = locale === 'nl' || isEnglish;
 
   useEffect(() => {
     (async () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data } = await (supabase.from('workshops') as any)
-        .select('id,title,slug,short_description,description,workshop_date,location,cover_image,category,featured')
+      let query = (supabase.from('workshops') as any)
+        .select('id,title,slug,short_description,description,workshop_date,location,cover_image,category,featured' + (isEnglish ? ',title_en,short_description_en,description_en' : ''))
         .eq('published', true)
         .eq('organization_id', organizationId)
         .order('featured', { ascending: false })
-        .order('workshop_date', { ascending: true })
+        .order('workshop_date', { ascending: true });
+      if (isEnglish) query = query.not('title_en', 'is', null).neq('title_en', '');
+      const { data } = await query
         .limit(2);
-      setWorkshops(data ?? []);
-      setLoaded(true);
+      const rows: WorkshopRow[] = data ?? [];
+      setWorkshops(isEnglish
+        ? rows.filter(ws => ws.title_en?.trim()).map(ws => ({
+            ...ws,
+            title: ws.title_en!.trim(),
+            short_description: ws.short_description_en?.trim() || null,
+            description: ws.description_en?.trim() || null,
+            category: null,
+          }))
+        : rows);
     })();
-  }, [organizationId]);
+  }, [organizationId, isEnglish]);
 
   if (!isEnabled('workshops')) return null;
-  // Non-NL with no content — hide section
-  if (loaded && workshops.length === 0 && !isNl) return null;
+  if (!hasFallback && workshops.length === 0) return null;
 
   return (
     <SectionContainer className="relative">
@@ -120,7 +137,6 @@ export default function WorkshopPreview() {
       </motion.div>
 
       {workshops.length === 0 ? (
-        // NL fallback demo workshops (only reached when isNl === true due to early return above)
         <motion.div
           variants={staggerContainer}
           initial="hidden"
@@ -128,14 +144,14 @@ export default function WorkshopPreview() {
           viewport={viewportOnce}
           className="grid grid-cols-1 sm:grid-cols-2 gap-5"
         >
-          {NL_FALLBACK_WORKSHOPS.map((ws, i) => (
+          {FALLBACK_WORKSHOPS.map((ws, i) => (
             <motion.div key={i} variants={fadeInUp}>
               <WorkshopCard
-                title={ws.title}
-                description={ws.description}
+                title={isEnglish ? ws.titleEn : ws.title}
+                description={isEnglish ? ws.descriptionEn : ws.description}
                 date={t('common.soon')}
                 location={ws.location}
-                category={ws.category}
+                category={isEnglish ? ws.categoryEn : ws.category}
                 image={ws.image}
                 href={localePath('/groei', locale)}
                 featuredLabel={t('home.workshops.featured')}
