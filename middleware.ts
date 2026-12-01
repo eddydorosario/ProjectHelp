@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { DEFAULT_LOCALE, isValidLocale } from '@/lib/i18n/config';
-import { resolveLocalizedSlug, resolveBarePath, localizePath, type RouteId } from '@/lib/i18n/routes';
+import { resolveLocalizedSlug, type RouteId } from '@/lib/i18n/routes';
 
 // Paths that should never be rewritten
 const BYPASS_PREFIXES = ['/admin', '/super-admin', '/api', '/_next', '/static', '/fonts', '/images'];
@@ -44,6 +44,24 @@ function isIntlDomain(hostname: string): boolean {
   return hostname === INTL_DOMAIN || hostname.endsWith('.' + INTL_DOMAIN);
 }
 
+function rewriteLocalized(request: NextRequest, pathname: string, locale: string, onIntl: boolean) {
+  const url = request.nextUrl.clone();
+  url.pathname = pathname;
+  const headers = new Headers(request.headers);
+  headers.set('x-ph-locale', locale);
+  headers.set('x-ph-domain', onIntl ? 'intl' : 'nl');
+
+  const response = NextResponse.rewrite(url, { request: { headers } });
+  if (onIntl) {
+    response.cookies.set('ph-locale', locale, {
+      path: '/',
+      sameSite: 'lax',
+      maxAge: 60 * 60 * 24 * 365,
+    });
+  }
+  return response;
+}
+
 export function middleware(request: NextRequest) {
   const { pathname, hostname } = request.nextUrl;
 
@@ -79,65 +97,8 @@ export function middleware(request: NextRequest) {
       return NextResponse.redirect(url, { status: 302 });
     }
 
-    // Any valid 2-letter locale prefix → rewrite internally to the bare path
-    // so the Next.js page renders. The locale is passed via header + request
-    // cookie for downstream consumption.
     if (isValidLocale(firstSegment)) {
-      const restSegments = segments.slice(1);
-      const localizedSlug = restSegments.length > 0 ? '/' + restSegments.join('/') : '/';
-
-      // Check if the localized slug matches a known route for this locale
-      const resolved = resolveLocalizedSlug(localizedSlug);
-      if (resolved) {
-        // Rewrite to the Dutch internal path
-        const barePath = resolved.barePath;
-        const url = request.nextUrl.clone();
-        url.pathname = barePath;
-        const response = NextResponse.rewrite(url);
-        response.headers.set('x-ph-locale', firstSegment);
-        response.headers.set('x-ph-domain', 'intl');
-        response.cookies.set('ph-locale', firstSegment, {
-          path: '/',
-          sameSite: 'lax',
-          maxAge: 60 * 60 * 24 * 365,
-        });
-        return response;
-      }
-
-      // Check for dynamic route parent (e.g. /lutas-invisiveis/some-slug)
-      if (restSegments.length >= 2) {
-        const parentSlug = '/' + restSegments[0];
-        const parentResolved = resolveLocalizedSlug(parentSlug);
-        if (parentResolved) {
-          const rest = restSegments.slice(1).join('/');
-          const barePath = `${parentResolved.barePath}/${rest}`;
-          const url = request.nextUrl.clone();
-          url.pathname = barePath;
-          const response = NextResponse.rewrite(url);
-          response.headers.set('x-ph-locale', firstSegment);
-          response.headers.set('x-ph-domain', 'intl');
-          response.cookies.set('ph-locale', firstSegment, {
-            path: '/',
-            sameSite: 'lax',
-            maxAge: 60 * 60 * 24 * 365,
-          });
-          return response;
-        }
-      }
-
-      // No route match — rewrite to bare path as before (fallback behavior)
-      const barePath = '/' + restSegments.join('/') || '/';
-      const url = request.nextUrl.clone();
-      url.pathname = barePath;
-      const response = NextResponse.rewrite(url);
-      response.headers.set('x-ph-locale', firstSegment);
-      response.headers.set('x-ph-domain', 'intl');
-      response.cookies.set('ph-locale', firstSegment, {
-        path: '/',
-        sameSite: 'lax',
-        maxAge: 60 * 60 * 24 * 365,
-      });
-      return response;
+      return rewriteLocalized(request, resolveBareSlug(segments.slice(1)), firstSegment, onIntl);
     }
 
     // Unknown first segment on intl domain → let Next.js show a 404
@@ -156,7 +117,6 @@ export function middleware(request: NextRequest) {
   // Any non-default locale prefix (/fr/*, /pl/*, /de/*, /pt/*, etc.)
   if (isValidLocale(firstSegment) && firstSegment !== DEFAULT_LOCALE) {
     const restSegments = segments.slice(1);
-    const localizedSlug = restSegments.length > 0 ? '/' + restSegments.join('/') : '/';
 
     // For PT: check legacy Dutch slugs and redirect to new PT slugs
     if (firstSegment === 'pt') {
@@ -206,45 +166,25 @@ export function middleware(request: NextRequest) {
       }
     }
 
-    // Check if the localized slug matches a known route for this locale
-    const resolved = resolveLocalizedSlug(localizedSlug);
-    if (resolved) {
-      const barePath = resolved.barePath;
-      const url = request.nextUrl.clone();
-      url.pathname = barePath;
-      const response = NextResponse.rewrite(url);
-      response.headers.set('x-ph-locale', firstSegment);
-      response.headers.set('x-ph-domain', 'nl');
-      return response;
-    }
-
-    // Check for dynamic route parent
-    if (restSegments.length >= 2) {
-      const parentSlug = '/' + restSegments[0];
-      const parentResolved = resolveLocalizedSlug(parentSlug);
-      if (parentResolved) {
-        const rest = restSegments.slice(1).join('/');
-        const barePath = `${parentResolved.barePath}/${rest}`;
-        const url = request.nextUrl.clone();
-        url.pathname = barePath;
-        const response = NextResponse.rewrite(url);
-        response.headers.set('x-ph-locale', firstSegment);
-        response.headers.set('x-ph-domain', 'nl');
-        return response;
-      }
-    }
-
-    // Fallback: rewrite to bare Dutch path
-    const dutchPath = '/' + restSegments.join('/') || '/';
-    const url = request.nextUrl.clone();
-    url.pathname = dutchPath;
-    const response = NextResponse.rewrite(url);
-    response.headers.set('x-ph-locale', firstSegment);
-    response.headers.set('x-ph-domain', 'nl');
-    return response;
+    return rewriteLocalized(request, resolveBareSlug(restSegments), firstSegment, onIntl);
   }
 
-  return NextResponse.next();
+  const headers = new Headers(request.headers);
+  headers.set('x-ph-locale', DEFAULT_LOCALE);
+  headers.set('x-ph-domain', 'nl');
+  return NextResponse.next({ request: { headers } });
+}
+
+function resolveBareSlug(segments: string[]): string {
+  const slug = '/' + segments.join('/');
+  const exact = resolveLocalizedSlug(slug);
+  if (exact) return exact.barePath;
+
+  if (segments.length >= 2) {
+    const parent = resolveLocalizedSlug('/' + segments[0]);
+    if (parent) return parent.barePath + '/' + segments.slice(1).join('/');
+  }
+  return slug;
 }
 
 export const config = {
