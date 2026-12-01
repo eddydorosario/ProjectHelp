@@ -1,9 +1,11 @@
 import './globals.css';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { Inter, Space_Grotesk } from 'next/font/google';
 import { TawkProvider } from '@/lib/tawk-context';
 import { LocaleProvider } from '@/lib/i18n/context';
-import LocaleHtmlSetup from '@/components/layout/LocaleHtmlSetup';
+import { getRequestLocale } from '@/lib/i18n/request';
+import { getLocaleLangTag } from '@/lib/i18n/config';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -18,9 +20,6 @@ const spaceGrotesk = Space_Grotesk({
   display: 'swap',
 });
 
-// Static metadata — no request-only APIs (headers(), cookies(), etc.).
-// The middleware handles hostname-aware routing at runtime. Individual pages
-// can override canonical/OG URLs per-route if needed.
 export const metadata: Metadata = {
   metadataBase: new URL('https://projecthelp.nl'),
   title: {
@@ -65,11 +64,12 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = getRequestLocale();
+  const international = headers().get('x-ph-domain') === 'intl';
   return (
-    <html lang="nl-NL" className="dark">
+    <html lang={getLocaleLangTag(locale)} className="dark">
       <body className={`${inter.variable} ${spaceGrotesk.variable} font-body antialiased`}>
-        <LocaleProvider>
-          <LocaleHtmlSetup />
+        <LocaleProvider initialLocale={locale} international={international}>
           <TawkProvider>
             {children}
           </TawkProvider>
