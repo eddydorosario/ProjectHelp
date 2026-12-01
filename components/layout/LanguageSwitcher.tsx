@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 import {
@@ -18,11 +17,9 @@ interface LanguageSwitcherProps {
 }
 
 export default function LanguageSwitcher({ variant = 'desktop' }: LanguageSwitcherProps) {
-  const { locale, setLocale } = useLocale();
+  const { locale, international } = useLocale();
   const { settings } = useLanguageSettings();
   const { t } = usePublicLocale();
-  const router = useRouter();
-  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -42,13 +39,14 @@ export default function LanguageSwitcher({ variant = 'desktop' }: LanguageSwitch
   const handleSelect = (next: Locale) => {
     setOpen(false);
     if (next === locale) return;
-    setLocale(next);
 
     // Build the new URL using the route registry to translate slugs
-    const { path, locale: pathLocale } = parseLocaleFromPath(pathname ?? '/');
+    const { pathname, search, hash } = window.location;
+    const { path, locale: pathLocale } = parseLocaleFromPath(pathname);
     const localizedPath = switchLocalePath(path, pathLocale, next);
     const newHref = localePath(localizedPath, next);
-    router.push(newHref);
+    const origin = international && next === DEFAULT_LOCALE ? 'https://projecthelp.nl' : '';
+    window.location.assign(origin + newHref + search + hash);
   };
 
   if (visibleLocales.length <= 1) return null;
