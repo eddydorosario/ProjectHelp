@@ -139,7 +139,7 @@ export default function TipsOverviewPage() {
                 <button
                   onClick={() => setQuery('')}
                   className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded-lg text-white/30 hover:text-white/70 transition-colors"
-                  aria-label="Zoek wissen"
+                  aria-label={t('tips.searchPlaceholder')}
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>

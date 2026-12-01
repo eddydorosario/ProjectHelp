@@ -15,6 +15,7 @@ import SupportCTA from '@/components/story/SupportCTA';
 import SupportTrigger from '@/components/support/SupportTrigger';
 import { supabase } from '@/lib/supabase';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
+import { localizeStory } from '@/lib/i18n/localize-content';
 import type { Story, StorySection } from '@/lib/types';
 
 interface PageProps {
@@ -38,7 +39,7 @@ function ChapterDivider({ index }: { index: number }) {
 
 export default function StoryDetailPage({ params }: PageProps) {
   const [story, setStory] = useState<Story | null | 'loading'>('loading');
-  const { t, organizationId } = usePublicLocale();
+  const { t, organizationId, locale } = usePublicLocale();
 
   useEffect(() => {
     (async () => {
@@ -57,9 +58,11 @@ export default function StoryDetailPage({ params }: PageProps) {
         );
       }
 
-      setStory(data ?? null);
+      // English pages exclude untranslated stories (no Dutch fallback text)
+      const localized = data ? localizeStory(locale, data as Story) : null;
+      setStory(localized ?? null);
     })();
-  }, [params.slug, organizationId]);
+  }, [params.slug, organizationId, locale]);
 
   if (story === 'loading') {
     return (

@@ -5,6 +5,7 @@ import { motion, useScroll, useTransform } from 'framer-motion';
 import Link from 'next/link';
 import type { Story } from '@/lib/types';
 import { CATEGORY_LABELS, CATEGORY_COLORS } from '@/lib/stories-data';
+import { CATEGORY_LABELS_EN } from '@/lib/i18n/localize-content';
 import { ArrowLeft, Clock } from 'lucide-react';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
 import { localePath } from '@/lib/i18n/config';
@@ -25,7 +26,9 @@ export default function StoryHero({ story, revealProgress }: StoryHeroProps) {
   const textY       = useTransform(scrollYProgress, [0, 0.6], ['0%', '8%']);
   const textOpacity = useTransform(scrollYProgress, [0, 0.55], [1, 0]);
 
-  const catLabel = story.category ? CATEGORY_LABELS[story.category] : story.emotional_tag;
+  const catLabel = story.category
+    ? (locale === 'en' ? CATEGORY_LABELS_EN[story.category] ?? story.category : CATEGORY_LABELS[story.category] ?? story.category)
+    : story.emotional_tag;
   const catColor = story.category ? CATEGORY_COLORS[story.category] : CATEGORY_COLORS['loneliness'];
   const preset   = (story.reveal_preset as RevealPreset | null) ?? 'anonymous';
 

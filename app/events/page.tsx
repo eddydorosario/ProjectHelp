@@ -14,8 +14,10 @@ import { localePath } from '@/lib/i18n/config';
 interface Event {
   id: string;
   title: string;
+  title_en?: string | null;
   slug: string;
   short_description: string | null;
+  short_description_en?: string | null;
   cover_image: string | null;
   city: string | null;
   location_name: string | null;
@@ -202,14 +204,31 @@ export default function EventsPage() {
       try {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const sb = supabase as any;
-        const { data: eventsData } = await sb
+        const baseCols = 'id,title,slug,short_description,cover_image,city,location_name,start_date,end_date,max_participants,reservations_enabled,featured';
+        let res = await sb
           .from('events')
-          .select('id,title,slug,short_description,cover_image,city,location_name,start_date,end_date,max_participants,reservations_enabled,featured')
+          .select(`${baseCols},title_en,short_description_en`)
           .eq('published', true)
           .eq('organization_id', organizationId)
           .order('start_date', { ascending: true, nullsFirst: false });
+        // English columns not migrated yet — retry with base columns only
+        if (res.error) {
+          res = await sb
+            .from('events')
+            .select(baseCols)
+            .eq('published', true)
+            .eq('organization_id', organizationId)
+            .order('start_date', { ascending: true, nullsFirst: false });
+        }
+        const eventsData = res.data;
 
-        const list: Event[] = eventsData ?? [];
+        const list: Event[] = ((eventsData ?? []) as Event[])
+          // English pages exclude untranslated events entirely (no Dutch fallback)
+          .filter((e) => locale !== 'en' || Boolean((e.title_en ?? '').trim()))
+          .map((e) => locale === 'en'
+            ? { ...e, title: e.title_en!.trim(), short_description: (e.short_description_en ?? e.short_description) }
+            : e,
+          );
         setEvents(list);
 
         if (list.length > 0) {
@@ -232,7 +251,7 @@ export default function EventsPage() {
         setLoading(false);
       }
     })();
-  }, [organizationId]);
+  }, [organizationId, locale]);
 
   const featured = events.filter(e => e.featured);
   const regular = events.filter(e => !e.featured);

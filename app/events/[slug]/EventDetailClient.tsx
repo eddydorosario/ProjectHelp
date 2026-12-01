@@ -41,6 +41,9 @@ export interface EventFull {
   cta_enabled: boolean;
   cta_text: string | null;
   cta_url: string | null;
+  title_en?: string | null;
+  short_description_en?: string | null;
+  description_en?: string | null;
 }
 
 // ─── Constants ──────────────────────────────────────────────────
@@ -63,19 +66,19 @@ function safeExternalUrl(url: string): string {
   return `https://${url}`;
 }
 
-function fmtDate(iso: string | null) {
+function fmtDate(iso: string | null, locale: string) {
   if (!iso) return null;
   try {
-    return new Intl.DateTimeFormat('nl-NL', {
+    return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'nl-NL', {
       weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
     }).format(new Date(iso));
   } catch { return iso; }
 }
 
-function fmtTime(iso: string | null) {
+function fmtTime(iso: string | null, locale: string) {
   if (!iso) return null;
   try {
-    return new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+    return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'nl-NL', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
   } catch { return null; }
 }
 
@@ -344,11 +347,11 @@ function EventSidebar({ event, registrationCount, spotsLeft, isFull, onRegistrat
                 <CalendarDays className="w-4 h-4 text-ember-400" />
               </div>
               <div>
-                <p className="text-white/85 font-body text-sm font-semibold leading-snug">{fmtDate(event.start_date)}</p>
+                <p className="text-white/85 font-body text-sm font-semibold leading-snug">{fmtDate(event.start_date, locale)}</p>
                 <div className="flex items-center gap-1.5 mt-1 text-xs text-white/45 font-body flex-wrap">
-                  {fmtTime(event.start_date) && <span>{fmtTime(event.start_date)} {t('eventDetail.hourSuffix')}</span>}
-                  {event.end_date && fmtTime(event.end_date) && fmtTime(event.end_date) !== fmtTime(event.start_date) && (
-                    <><span className="text-white/20">–</span><span>{fmtTime(event.end_date)} {t('eventDetail.hourSuffix')}</span></>
+                  {fmtTime(event.start_date, locale) && <span>{fmtTime(event.start_date, locale)} {t('eventDetail.hourSuffix')}</span>}
+                  {event.end_date && fmtTime(event.end_date, locale) && fmtTime(event.end_date, locale) !== fmtTime(event.start_date, locale) && (
+                    <><span className="text-white/20">–</span><span>{fmtTime(event.end_date, locale)} {t('eventDetail.hourSuffix')}</span></>
                   )}
                 </div>
               </div>
@@ -473,10 +476,24 @@ export default function EventDetailClient() {
       const { data } = await (supabase as any).from('events').select('*')
         .eq('slug', slug).eq('published', true).eq('organization_id', organizationId).maybeSingle();
       if (!data) { setNotFound404(true); setEvent(null); return; }
-      setEvent(data);
+
+      // English pages exclude untranslated events entirely (no Dutch fallback)
+      if (locale === 'en' && !((data.title_en ?? '') as string).trim()) {
+        setNotFound404(true); setEvent(null); return;
+      }
+
+      const ev: EventFull = locale === 'en'
+        ? {
+            ...data,
+            title: ((data.title_en ?? '') as string).trim(),
+            short_description: (data.short_description_en ?? data.short_description) as string | null,
+            description: (data.description_en ?? data.description) as string | null,
+          }
+        : data;
+      setEvent(ev);
       await loadCounts(data.id);
     })();
-  }, [slug, loadCounts, organizationId]);
+  }, [slug, loadCounts, organizationId, locale]);
 
   if (notFound404) {
     return (
@@ -549,9 +566,9 @@ export default function EventDetailClient() {
             {event.start_date && (
               <div className="flex items-center gap-2 text-ember-300 text-sm font-body font-semibold mb-3">
                 <CalendarDays className="w-4 h-4 flex-shrink-0" />
-                <span>{fmtDate(event.start_date)}</span>
-                {fmtTime(event.start_date) && (
-                  <><span className="text-white/25">·</span><span className="text-white/55">{fmtTime(event.start_date)} {t('eventDetail.hourSuffix')}</span></>
+                <span>{fmtDate(event.start_date, locale)}</span>
+                {fmtTime(event.start_date, locale) && (
+                  <><span className="text-white/25">·</span><span className="text-white/55">{fmtTime(event.start_date, locale)} {t('eventDetail.hourSuffix')}</span></>
                 )}
               </div>
             )}

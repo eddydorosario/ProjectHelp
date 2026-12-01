@@ -88,6 +88,9 @@ export function useWebsiteContent(
  * With org-scoped rows, the base field already holds the correct language
  * for that organization (Dutch for NL, Portuguese for PT). The locale-specific
  * columns (e.g. title_pt) are only checked for legacy NL rows that still use them.
+ *
+ * English rule: untranslated sections must NOT show Dutch text on /en pages.
+ * Returns '' when locale is 'en' and no English translation exists.
  */
 export function cms(
   data: ContentMap,
@@ -99,11 +102,13 @@ export function cms(
   const block = data[key];
   if (!block) return fallback;
 
-  // Try locale-specific field first (e.g. title_en) — for legacy NL rows
+  // Try locale-specific field first (e.g. title_en)
   if (locale !== DEFAULT_LOCALE) {
     const localeKey = `${String(field)}_${locale}` as keyof ContentBlock;
     const localeVal = block[localeKey];
     if (typeof localeVal === 'string' && localeVal.trim()) return localeVal;
+    // English pages never fall back to Dutch content
+    if (locale === 'en') return '';
   }
 
   // Fall back to base field (now org-scoped, holds the correct language)

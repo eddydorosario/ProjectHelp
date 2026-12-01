@@ -6,6 +6,7 @@ import AppLayout from '@/components/layout/AppLayout';
 import PageWrapper from '@/components/layout/PageWrapper';
 import StoryCard from '@/components/story/StoryCard';
 import { CATEGORY_LABELS, CATEGORY_COLORS } from '@/lib/stories-data';
+import { CATEGORY_LABELS_EN, localizeStory } from '@/lib/i18n/localize-content';
 import { supabase } from '@/lib/supabase';
 import type { Story, StoryCategory } from '@/lib/types';
 import { staggerContainer, fadeInUp, viewportOnce } from '@/lib/animations';
@@ -37,16 +38,20 @@ export default function HiddenBattlesPage() {
         .eq('organization_id', organizationId)
         .order('created_at', { ascending: false });
 
-      const stories: Story[] = (data ?? []).map((s: Story & { story_sections: Story['story_sections'] }) => ({
-        ...s,
-        story_sections: s.story_sections
-          ? [...s.story_sections].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
-          : [],
-      }));
+      const stories: Story[] = ((data ?? []) as Story[])
+        .map((s) => ({
+          ...s,
+          story_sections: s.story_sections
+            ? [...s.story_sections].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
+            : [],
+        }))
+        // English pages exclude untranslated stories entirely (no Dutch fallback)
+        .map((s) => localizeStory(locale, s))
+        .filter((s): s is Story => s !== null);
       setAllStories(stories);
       setLoading(false);
     })();
-  }, [organizationId]);
+  }, [organizationId, locale]);
 
   const featured = allStories[0] ?? null;
   const filtered = activeCategory
@@ -230,7 +235,7 @@ export default function HiddenBattlesPage() {
                   whileHover={{ scale: 1.04 }}
                   whileTap={{ scale: 0.97 }}
                 >
-                  {CATEGORY_LABELS[cat]}
+                  {locale === 'en' ? (CATEGORY_LABELS_EN[cat] ?? cat) : (CATEGORY_LABELS[cat] ?? cat)}
                 </motion.button>
               );
             })}

@@ -560,6 +560,9 @@ export const en: TranslationDict = {
     adminRelated:    'Related content',
     adminSlugHint:   'URL: /tips/<topic>/<slug>',
   },
+  adminEvents: {
+    sharedFieldsHint: 'Shared fields (images, video, dates, locations, links) are the same for both languages and are edited in Dutch only below. Entries without a complete English translation are hidden on the English website.',
+  },
   adminDashboard: {
     subtitle:          'Admin environment',
     title:             'Project HELP Studio',

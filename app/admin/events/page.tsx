@@ -6,6 +6,7 @@ import AdminShell from '@/components/admin/AdminShell';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import AdminCard from '@/components/admin/AdminCard';
 import { AdminInput, AdminField, AdminDivider } from '@/components/admin/AdminField';
+import BilingualEditor, { publishWarningMessage, translationStatus } from '@/components/admin/BilingualEditor';
 import ImageUpload from '@/components/admin/ImageUpload';
 import { supabase } from '@/lib/supabase';
 import { useOrgFilter } from '@/hooks/useOrgFilter';
@@ -29,6 +30,7 @@ interface Event {
   video_url: string | null; event_type: string | null;
   price_cents: number | null; age_group: string | null;
   cta_enabled: boolean; cta_text: string | null; cta_url: string | null;
+  title_en?: string | null; short_description_en?: string | null; description_en?: string | null;
   created_at: string;
 }
 
@@ -60,6 +62,7 @@ function emptyEvent(): Partial<Event> {
     featured: false, published: false, gallery_images: [], video_url: '',
     event_type: null, price_cents: 0, age_group: '',
     cta_enabled: false, cta_text: '', cta_url: '',
+    title_en: '', short_description_en: '', description_en: '',
   };
 }
 
@@ -271,21 +274,35 @@ export default function AdminEventsPage() {
       cta_enabled: editing.cta_enabled ?? false,
       cta_text: editing.cta_text?.trim() || null,
       cta_url: editing.cta_url?.trim() || null,
+      title_en: editing.title_en?.trim() || null,
+      short_description_en: editing.short_description_en?.trim() || null,
+      description_en: editing.description_en?.trim() || null,
       updated_at: new Date().toISOString(),
     };
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const sb = supabase as any;
+    // If the English columns are not migrated yet (PGRST204), retry without them
+    const stripEn = (p: typeof payload) => {
+      const { title_en, short_description_en, description_en, ...rest } = p;
+      return rest;
+    };
     if (editingId) {
       const target = events.find(e => e.id === editingId);
       if (!isGlobal && target && (target as Event & { organization_id?: string }).organization_id && (target as Event & { organization_id?: string }).organization_id !== ownOrgId) {
         setSaveError(t('adminEvents.noAccessOtherOrg')); setSaving(false); return;
       }
-      const { error } = await sb.from('events').update(payload).eq('id', editingId);
+      let { error } = await sb.from('events').update(payload).eq('id', editingId);
+      if (error && (error as { code?: string }).code === 'PGRST204') {
+        ({ error } = await sb.from('events').update(stripEn(payload)).eq('id', editingId));
+      }
       if (error) { console.error('[EventsAdmin] save failed:', error); setSaveError(t('adminEvents.saveFailed')); setSaving(false); return; }
     } else {
       const insertPayload = isGlobal ? payload : { ...payload, organization_id: ownOrgId };
-      const { error } = await sb.from('events').insert(insertPayload);
+      let { error } = await sb.from('events').insert(insertPayload);
+      if (error && (error as { code?: string }).code === 'PGRST204') {
+        ({ error } = await sb.from('events').insert(stripEn(insertPayload)));
+      }
       if (error) { console.error('[EventsAdmin] save failed:', error); setSaveError(t('adminEvents.saveFailed')); setSaving(false); return; }
     }
     setSaving(false); closeEditor(); load();
@@ -302,6 +319,15 @@ export default function AdminEventsPage() {
 
   const togglePublish = async (ev: Event) => {
     const next = !ev.published;
+    if (next) {
+      const status = translationStatus([
+        { en: ev.title_en ?? '' },
+        { en: ev.short_description_en ?? '' },
+        { en: ev.description_en ?? '' },
+      ]);
+      const warning = publishWarningMessage(status, locale);
+      if (warning && !confirm(warning)) return;
+    }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (supabase as any).from('events').update({ published: next }).eq('id', ev.id);
     setEvents(prev => prev.map(e => e.id === ev.id ? { ...e, published: next } : e));
@@ -337,14 +363,37 @@ export default function AdminEventsPage() {
                   <p className="text-sm font-semibold text-white/70 font-body pb-1">{editingId ? t('adminEvents.editTitle') : t('adminEvents.newTitle')}</p>
 
                   <AdminDivider label={t('adminEvents.basis')} />
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <AdminInput label={t('adminEvents.titleLabel')} required value={editing.title ?? ''} onChange={e => handleTitleChange(e.target.value)} placeholder={t('adminEvents.titlePlaceholder')} />
-                    <AdminInput label={t('adminEvents.slugLabel')} required value={editing.slug ?? ''} onChange={e => setEditing(prev => ({ ...prev!, slug: e.target.value }))} placeholder={t('adminEvents.slugPlaceholder')} hint={t('adminEvents.slugHint')} />
-                  </div>
-                  <AdminInput label={t('adminEvents.shortDescLabel')} value={editing.short_description ?? ''} onChange={e => setEditing(prev => ({ ...prev!, short_description: e.target.value }))} placeholder={t('adminEvents.shortDescPlaceholder')} />
-                  <RichTextEditor value={editing.description ?? ''} onChange={v => setEditing(prev => ({ ...prev!, description: v }))} t={t} />
+                  <BilingualEditor
+                    uiLocale={locale}
+                    fields={[
+                      {
+                        key: 'title', label: t('adminEvents.titleLabel'),
+                        nl: editing.title ?? '', en: editing.title_en ?? '',
+                        onNl: v => handleTitleChange(v),
+                        onEn: val => setEditing(prev => ({ ...prev!, title_en: val })),
+                        placeholderNl: t('adminEvents.titlePlaceholder'),
+                      },
+                      {
+                        key: 'short_description', label: t('adminEvents.shortDescLabel'),
+                        nl: editing.short_description ?? '', en: editing.short_description_en ?? '',
+                        onNl: v => setEditing(prev => ({ ...prev!, short_description: v })),
+                        onEn: val => setEditing(prev => ({ ...prev!, short_description_en: val })),
+                        multiline: true, rows: 2,
+                        placeholderNl: t('adminEvents.shortDescPlaceholder'),
+                      },
+                      {
+                        key: 'description', label: t('adminEvents.fullDescLabel'),
+                        nl: editing.description ?? '', en: editing.description_en ?? '',
+                        onNl: v => setEditing(prev => ({ ...prev!, description: v })),
+                        onEn: val => setEditing(prev => ({ ...prev!, description_en: val })),
+                        multiline: true, rows: 8,
+                      },
+                    ]}
+                    sharedNote={t('adminEvents.sharedFieldsHint')}
+                  />
 
                   <AdminDivider label={t('adminEvents.dateLocation')} />
+                  <AdminInput label={t('adminEvents.slugLabel')} required value={editing.slug ?? ''} onChange={e => setEditing(prev => ({ ...prev!, slug: e.target.value }))} placeholder={t('adminEvents.slugPlaceholder')} hint={t('adminEvents.slugHint')} />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <AdminInput label={t('adminEvents.startDateLabel')} type="datetime-local" value={toDatetimeLocal(editing.start_date ?? null)} onChange={e => setEditing(prev => ({ ...prev!, start_date: fromDatetimeLocal(e.target.value) }))} />
                     <AdminInput label={t('adminEvents.endDateLabel')} type="datetime-local" value={toDatetimeLocal(editing.end_date ?? null)} onChange={e => setEditing(prev => ({ ...prev!, end_date: fromDatetimeLocal(e.target.value) }))} />
@@ -459,6 +508,17 @@ export default function AdminEventsPage() {
                         <span className={`text-sm font-semibold font-body truncate ${ev.published ? 'text-white/85' : 'text-white/40'}`}>{ev.title}</span>
                         {ev.featured && <Star className="w-3 h-3 text-amber-400 flex-shrink-0" />}
                         {!ev.published && <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-white/[0.04] text-white/25 font-body border border-white/6">{t('adminEvents.draft')}</span>}
+                        {(() => {
+                          const enDone = Boolean((ev.title_en ?? '').trim());
+                          return (
+                            <span title={enDone ? 'English vertaald' : 'Geen Engelse vertaling — verborgen op de Engelse site'}
+                              className={`inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-md font-body border ${
+                                enDone ? 'bg-emerald-500/10 text-emerald-400/80 border-emerald-500/20' : 'bg-white/[0.04] text-white/25 border-white/6'
+                              }`}>
+                              EN
+                            </span>
+                          );
+                        })()}
                         {ev.cta_enabled && <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-ember-500/10 text-ember-400/70 font-body border border-ember-500/20">CTA</span>}
                       </div>
                       <div className="flex items-center gap-3 text-[11px] text-white/28 font-body flex-wrap">

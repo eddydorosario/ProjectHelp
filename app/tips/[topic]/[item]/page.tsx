@@ -19,7 +19,7 @@ import { TIP_TOPIC_ICONS, tipAccent, tipTypeMeta, tipDurationLabel } from '@/lib
 export default function TipDetailPage() {
   const params = useParams<{ topic: string; item: string }>();
   const { topic: topicSlug, item: itemSlug } = params ?? {};
-  const { t } = usePublicLocale();
+  const { t, locale } = usePublicLocale();
   const reducedMotion = useReducedMotionPreference();
 
   const [state, setState] = useState<'loading' | 'missing' | { topic: TipTopic; item: TipContent; siblings: TipContent[] }>('loading');
@@ -248,7 +248,7 @@ export default function TipDetailPage() {
                 </h4>
                 <p className="text-white/60 font-body text-sm italic leading-relaxed">{item.reflection_question}</p>
                 <p className="text-white/25 font-body text-[11px] mt-2">
-                  Je antwoord blijft bij jou — we slaan niets op.
+                  {locale === 'en' ? 'Your answer stays with you — we store nothing.' : 'Je antwoord blijft bij jou — we slaan niets op.'}
                 </p>
               </motion.div>
             )}

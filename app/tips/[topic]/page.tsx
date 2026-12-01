@@ -20,7 +20,7 @@ export default function TopicPage() {
   const params = useParams<{ topic: string }>();
   const topicSlug = params?.topic;
   const router = useRouter();
-  const { t } = usePublicLocale();
+  const { t, locale } = usePublicLocale();
   const reducedMotion = useReducedMotionPreference();
 
   const [topic, setTopic] = useState<TipTopic | null | 'loading'>('loading');
@@ -268,7 +268,7 @@ export default function TopicPage() {
                                   </h4>
                                   <p className="text-white/60 font-body text-sm italic leading-relaxed">{item.reflection_question}</p>
                                   <p className="text-white/25 font-body text-[11px] mt-2">
-                                    Je antwoord blijft bij jou — we slaan niets op.
+                                    {locale === 'en' ? 'Your answer stays with you — we store nothing.' : 'Je antwoord blijft bij jou — we slaan niets op.'}
                                   </p>
                                 </div>
                               )}

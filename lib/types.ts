@@ -21,6 +21,7 @@ export interface StorySection {
   id: string;
   story_id: string;
   content: string;
+  content_en?: string | null;
   section_type: StorySectionType;
   order_index: number;
   metadata?: {
@@ -41,8 +42,10 @@ export type StoryFormat = 'written' | 'video';
 export interface Story {
   id: string;
   title: string;
+  title_en?: string | null;
   slug: string;
   excerpt: string | null;
+  excerpt_en?: string | null;
   cover_image: string | null;
   cover_focal_desktop: string | null;
   cover_focal_mobile: string | null;
@@ -57,7 +60,9 @@ export interface Story {
   video_url: string | null;
   video_duration_seconds: number | null;
   video_intro: string | null;
+  video_intro_en?: string | null;
   video_reflection: string | null;
+  video_reflection_en?: string | null;
   created_at: string;
   updated_at: string;
   story_sections?: StorySection[];

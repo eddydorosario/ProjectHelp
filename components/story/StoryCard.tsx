@@ -6,6 +6,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import type { Story } from '@/lib/types';
 import { CATEGORY_LABELS, CATEGORY_COLORS } from '@/lib/stories-data';
+import { CATEGORY_LABELS_EN } from '@/lib/i18n/localize-content';
 import { Clock, ArrowRight, Play } from 'lucide-react';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
 import { localePath } from '@/lib/i18n/config';
@@ -54,7 +55,9 @@ function TiltCard({ children, className }: { children: React.ReactNode; classNam
 export default function StoryCard({ story, featured = false, index = 0 }: StoryCardProps) {
   const { t, locale } = usePublicLocale();
   const isVideo   = story.format === 'video';
-  const catLabel  = story.category ? CATEGORY_LABELS[story.category] : (story.emotional_tag ?? '');
+  const catLabel  = story.category
+    ? (locale === 'en' ? CATEGORY_LABELS_EN[story.category] ?? story.category : CATEGORY_LABELS[story.category] ?? story.category)
+    : (story.emotional_tag ?? '');
   const catColor  = story.category ? CATEGORY_COLORS[story.category] : CATEGORY_COLORS['loneliness'];
   const quoteLine = story.story_sections?.find((s) => s.section_type === 'quote')?.content;
 

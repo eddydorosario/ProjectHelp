@@ -395,6 +395,7 @@ export const nl = {
     toolbarQuote: 'Citaat',
     toolbarLink: 'Link',
     toolbarHr: 'Scheidslijn',
+    sharedFieldsHint: 'Gedeelde velden (afbeeldingen, video, datums, locaties, links) zijn voor beide talen hetzelfde en worden hieronder alleen in het Nederlands bewerkt. Items zonder volledige Engelse vertaling worden verborgen op de Engelse website.',
   },
   adminWorkshops: {
     title: 'Workshops',
