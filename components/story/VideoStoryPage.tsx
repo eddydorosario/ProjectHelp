@@ -14,6 +14,7 @@ import SupportTrigger from '@/components/support/SupportTrigger';
 import { staggerContainer, fadeInUp, viewportOnce } from '@/lib/animations';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
 import { localePath } from '@/lib/i18n/config';
+import { CATEGORY_LABELS_EN } from '@/lib/i18n/localize-content';
 
 interface VideoStoryPageProps {
   story: Story;
@@ -32,7 +33,9 @@ export default function VideoStoryPage({ story }: VideoStoryPageProps) {
   const heroY       = useTransform(scrollYProgress, [0, 1], ['0%', '25%']);
   const heroOpacity = useTransform(scrollYProgress, [0, 0.65], [1, 0]);
 
-  const catLabel = story.category ? CATEGORY_LABELS[story.category] : story.emotional_tag;
+  const catLabel = locale === 'en'
+    ? (story.category ? CATEGORY_LABELS_EN[story.category] : undefined)
+    : (story.category ? CATEGORY_LABELS[story.category] : story.emotional_tag);
   const catColor = story.category ? CATEGORY_COLORS[story.category] : CATEGORY_COLORS['loneliness'];
 
   // Prefer direct storage URL; fall back to nothing (no more YoloCast iframes)

@@ -12,6 +12,7 @@ import { Play, Clock, ArrowRight } from 'lucide-react';
 import { fadeInUp, staggerContainer, viewportOnce } from '@/lib/animations';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
 import { localePath } from '@/lib/i18n/config';
+import { CATEGORY_LABELS_EN, localizeStory } from '@/lib/i18n/localize-content';
 
 function formatDuration(seconds: number): string {
   const m = Math.floor(seconds / 60);
@@ -21,7 +22,9 @@ function formatDuration(seconds: number): string {
 
 function VideoCard({ story, index, t, locale }: { story: Story; index: number; t: (key: string) => string; locale: string }) {
   const catColor = story.category ? CATEGORY_COLORS[story.category] : CATEGORY_COLORS['loneliness'];
-  const catLabel = story.category ? CATEGORY_LABELS[story.category] : (story.emotional_tag ?? '');
+  const catLabel = locale === 'en'
+    ? (story.category ? CATEGORY_LABELS_EN[story.category] : undefined)
+    : (story.category ? CATEGORY_LABELS[story.category] : story.emotional_tag);
 
   return (
     <motion.div
@@ -180,9 +183,12 @@ export default function VideoVerhalenPage() {
   const heroY = useTransform(scrollYProgress, [0, 1], ['0%', '20%']);
   const heroOpacity = useTransform(scrollYProgress, [0, 0.75], [1, 0]);
 
-  const [stories, setStories] = useState<Story[]>([]);
+  const [sourceStories, setSourceStories] = useState<Story[]>([]);
   const [loading, setLoading] = useState(true);
   const { t, organizationId, locale } = usePublicLocale();
+  const stories = sourceStories
+    .map(story => localizeStory(locale, story))
+    .filter((story): story is Story => story !== null);
 
   useEffect(() => {
     (async () => {
@@ -193,7 +199,7 @@ export default function VideoVerhalenPage() {
         .eq('published', true)
         .eq('organization_id', organizationId)
         .order('created_at', { ascending: false });
-      setStories(data ?? []);
+      setSourceStories(data ?? []);
       setLoading(false);
     })();
   }, [organizationId]);

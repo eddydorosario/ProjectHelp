@@ -9,14 +9,18 @@ import { supabase } from '@/lib/supabase';
 import { useContentView } from '@/hooks/use-analytics';
 import { usePublicLocale } from '@/hooks/usePublicLocale';
 import type { Story } from '@/lib/types';
+import { localizeStory } from '@/lib/i18n/localize-content';
 
 interface PageProps {
   params: { slug: string };
 }
 
 export default function VideoStoryDetailPage({ params }: PageProps) {
-  const [story, setStory] = useState<Story | null | 'loading'>('loading');
+  const [sourceStory, setSourceStory] = useState<Story | null | 'loading'>('loading');
   const { organizationId, locale } = usePublicLocale();
+  const story = sourceStory && sourceStory !== 'loading'
+    ? localizeStory(locale, sourceStory)
+    : sourceStory;
 
   useEffect(() => {
     (async () => {
@@ -38,7 +42,7 @@ export default function VideoStoryDetailPage({ params }: PageProps) {
         }
       }
 
-      setStory(data ?? null);
+      setSourceStory(data ?? null);
     })();
    }, [params.slug, organizationId]);
 
