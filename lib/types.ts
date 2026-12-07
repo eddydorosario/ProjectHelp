@@ -168,6 +168,36 @@ export interface HelpWallReaction {
 import type { TipContent, TipTopic } from './tips';
 export type { TipContent, TipTopic };
 
+// ─── Sociale Kaart domain ────────────────────────────────────────────────────
+
+export type SocialContactCategory =
+  | 'overig'
+  | 'geld'
+  | 'wonen'
+  | 'zorg'
+  | 'jongeren'
+  | 'werk'
+  | 'ontmoeten'
+  | 'juridisch';
+
+export interface SocialContact {
+  id: string;
+  owner_id: string;
+  name: string;
+  organization: string;
+  category: SocialContactCategory | string;
+  city: string;
+  district: string;
+  nationwide: boolean;
+  phone: string;
+  email: string;
+  website: string;
+  description: string;
+}
+
+export type SocialContactFields = Pick<SocialContact,
+  'name' | 'organization' | 'category' | 'city' | 'district' | 'nationwide' | 'phone' | 'email' | 'website' | 'description'>;
+
 // ─── Database schema ─────────────────────────────────────────────────────────
 
 export interface Database {
@@ -485,6 +515,12 @@ export interface Database {
         };
         Insert: Omit<Database['public']['Tables']['winter_coat_settings']['Row'], 'created_at' | 'updated_at'>;
         Update: Partial<Database['public']['Tables']['winter_coat_settings']['Insert']>;
+      };
+      socialekaart_contacts: {
+        Row: SocialContact;
+        Insert: Omit<SocialContact, 'id'>;
+        Update: Partial<SocialContactFields>;
+        Relationships: [];
       };
     };
     Functions: {

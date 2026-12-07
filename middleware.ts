@@ -66,11 +66,21 @@ function rewriteLocalized(request: NextRequest, pathname: string, locale: string
 
 export function middleware(request: NextRequest) {
   const { pathname, hostname } = request.nextUrl;
+  const onIntl = isIntlDomain(hostname);
 
   if (shouldBypass(pathname)) return NextResponse.next();
 
   // Skip files with extensions (public assets)
   if (/\.\w+$/.test(pathname)) return NextResponse.next();
+
+  // Sociale Kaart runs as a standalone app, always in Dutch, without locale chrome.
+  if (pathname === '/socialekaart' || pathname.startsWith('/socialekaart/')) {
+    const headers = new Headers(request.headers);
+    headers.set('x-ph-locale', DEFAULT_LOCALE);
+    headers.set('x-ph-domain', onIntl ? 'intl' : 'nl');
+    headers.set('x-ph-socialekaart', '1');
+    return NextResponse.next({ request: { headers } });
+  }
 
   // Legacy /eng/* → /en/* permanent redirect (both domains)
   if (pathname === '/eng' || pathname.startsWith('/eng/')) {
@@ -81,7 +91,6 @@ export function middleware(request: NextRequest) {
 
   const segments = pathname.split('/').filter(Boolean);
   const firstSegment = segments[0];
-  const onIntl = isIntlDomain(hostname);
 
   // The English homepage has its own route and metadata, including in Bolt Preview.
   if (pathname === '/en') return rewriteLocalized(request, pathname, 'en', onIntl);

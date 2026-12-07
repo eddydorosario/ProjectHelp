@@ -10,12 +10,13 @@ export async function getRequestLocale() {
     if (!(error instanceof Error) || !error.message.includes('headers() expects to have requestAsyncStorage, none available')) {
       throw error;
     }
-    return { locale: DEFAULT_LOCALE, international: undefined };
+    return { locale: DEFAULT_LOCALE, international: undefined, socialekaart: false };
   }
 
   const locale = requestHeaders.get('x-ph-locale');
   return {
     locale: isValidLocale(locale) ? locale : DEFAULT_LOCALE,
     international: requestHeaders.get('x-ph-domain') === 'intl',
+    socialekaart: requestHeaders.get('x-ph-socialekaart') === '1',
   };
 }

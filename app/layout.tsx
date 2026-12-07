@@ -48,8 +48,8 @@ export const metadata: Metadata = {
       { url: '/favicon.ico', sizes: 'any' },
     ],
     apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
-    other: [{ rel: 'manifest', url: '/site.webmanifest' }],
   },
+  manifest: '/site.webmanifest',
   alternates: {
     canonical: 'https://projecthelp.nl',
     languages: {
@@ -63,14 +63,12 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const { locale, international } = await getRequestLocale();
+  const { locale, international, socialekaart } = await getRequestLocale();
   return (
     <html lang={getLocaleLangTag(locale)} className="dark">
       <body className={`${inter.variable} ${spaceGrotesk.variable} font-body antialiased`}>
         <LocaleProvider initialLocale={locale} international={international}>
-          <TawkProvider>
-            {children}
-          </TawkProvider>
+          {socialekaart ? children : <TawkProvider>{children}</TawkProvider>}
         </LocaleProvider>
       </body>
     </html>
